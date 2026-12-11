@@ -23,3 +23,7 @@ off-chain/.env
 # OS
 .DS_Store
 Thumbs.db
+
+# Local devnet: its log and its throwaway deployment record
+devnet/.yaci-devnet.log
+deployments/devnet.json

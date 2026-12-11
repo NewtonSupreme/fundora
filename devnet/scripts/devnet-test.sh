@@ -22,6 +22,28 @@ LOG=".yaci-devnet.log"
 # PID it names.
 YACI_PIDFILE="$HOME/.yaci-cli/yaci-cli.pid"
 
+# The smoke test, then every off-chain suite (its integration tests pick up
+# INDEXER_URL and self-skip when no devnet is set).
+run_tests() {
+  INDEXER_URL="$API_URL" node integration.test.mjs
+  for component in off-chain protocol; do
+    if [ -f "../$component/Justfile" ]; then
+      echo "Running $component integration tests against the devnet ..."
+      INDEXER_URL="$API_URL" YACI_ADMIN_URL="http://localhost:10000" \
+        just -f "../$component/Justfile" test
+    fi
+  done
+}
+
+# A devnet already serving on the default ports (for instance Yaci DevKit's
+# Docker distribution, the way to run it on Windows) is used as it is, and
+# left running.
+if node -e "fetch('${API_URL}blocks/latest',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" 2>/dev/null; then
+  echo "• A devnet is already running at $API_URL; using it."
+  run_tests
+  exit 0
+fi
+
 if ! command -v yaci-devkit >/dev/null 2>&1; then
   if [ -n "${CARDANO_INIT_REQUIRE_DEVNET:-}" ]; then
     echo "✗ yaci-devkit is not installed, but CARDANO_INIT_REQUIRE_DEVNET is set."
@@ -181,16 +203,5 @@ const probe = async () => {
 probe();
 " || { echo "✗ Devnet did not become ready."; exit 1; }
 
-# Devnet is up. Point the test at it explicitly (overrides ../.env) and run the
-# standalone smoke test.
-INDEXER_URL="$API_URL" node integration.test.mjs
-
-# Run any off-chain or fullstack component's suite against this devnet too. Its
-# integration tests pick up INDEXER_URL and self-skip when no devnet is set.
-for component in off-chain protocol; do
-  if [ -f "../$component/Justfile" ]; then
-    echo "Running $component integration tests against the devnet ..."
-    INDEXER_URL="$API_URL" YACI_ADMIN_URL="http://localhost:10000" \
-      just -f "../$component/Justfile" test
-  fi
-done
+# Devnet is up: run the tests against it.
+run_tests

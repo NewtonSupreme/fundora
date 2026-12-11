@@ -1,7 +1,7 @@
 {
   "name": "fundora-off-chain",
   "version": "0.0.0",
-  "description": "Off-chain GiftCard + contracts-library Settings bindings for fundora — importable as a library",
+  "description": "Fundora off-chain: buy-now-pay-later transactions on Cardano (MeshJS + contracts-library Settings) — importable as a library",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
