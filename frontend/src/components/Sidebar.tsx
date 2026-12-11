@@ -10,10 +10,12 @@ import {
   HelpCircle,
   Home,
   IconCalendar,
+  IconScales,
   IconUser,
   PiggyBank,
   QrCode,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   Store,
   Wallet,
@@ -26,8 +28,10 @@ const ITEMS: { id: Page; label: string; icon: AppIcon }[] = [
   { id: "explorar", label: "Explorar", icon: Compass },
   { id: "cuotas", label: "Mis cuotas", icon: CalendarClock },
   { id: "comercios", label: "Comercios", icon: Store },
+  { id: "seguros", label: "Seguros", icon: ShieldCheck },
   { id: "club", label: "Fundora Club", icon: Crown },
   { id: "invertir", label: "Invertir", icon: PiggyBank },
+  { id: "modalidades", label: "Cómo funciona", icon: IconScales },
   { id: "actividad", label: "Actividad", icon: Activity },
   { id: "wallet", label: "Wallet", icon: Wallet },
   { id: "configuracion", label: "Configuración", icon: Settings },
@@ -48,7 +52,7 @@ export function Sidebar({ page, nav }: { page: Page; nav: Nav }) {
               key={id}
               onClick={() => nav.go(id)}
               aria-current={active ? "page" : undefined}
-              className={`group flex h-12 items-center gap-3.5 rounded-full px-4 text-[15px] font-semibold transition ${
+              className={`group flex h-11 items-center gap-3.5 rounded-full px-4 text-[15px] font-semibold transition ${
                 active ? "bg-neon text-ink" : "text-white/75 hover:bg-white/[0.06] hover:text-white"
               }`}
             >
@@ -95,9 +99,9 @@ export function CardanoDots({ size = 44, color = "#1ee38a" }: { size?: number; c
 
 const TABS: { id: Page; label: string; icon: AppIcon; also?: Page[] }[] = [
   { id: "inicio", label: "Inicio", icon: Home },
-  { id: "explorar", label: "Comprar", icon: ShoppingBag, also: ["comercios"] },
+  { id: "explorar", label: "Comprar", icon: ShoppingBag, also: ["comercios", "seguros"] },
   { id: "cuotas", label: "Pagos", icon: IconCalendar, also: ["financiacion"] },
-  { id: "perfil", label: "Perfil", icon: IconUser, also: ["club", "wallet", "configuracion", "soporte", "actividad", "invertir"] },
+  { id: "perfil", label: "Perfil", icon: IconUser, also: ["club", "wallet", "configuracion", "soporte", "actividad", "invertir", "modalidades"] },
 ];
 
 /** Mobile tab bar, as in a shopping app, with the in-store QR payment in the middle. */

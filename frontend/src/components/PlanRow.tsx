@@ -1,6 +1,6 @@
 import { nextDueAmount, type Plan, planStatus } from "fundora-off-chain";
 
-import { planProduct } from "../lib/activity";
+import { planLabelFor, planProduct } from "../lib/activity";
 import { ProductPhoto } from "./Art";
 import { PRODUCTS, productImageFor } from "../lib/catalog";
 import { date, usd } from "../lib/format";
@@ -17,10 +17,11 @@ const hexToText = (hex: string) => {
 
 export function planLabel(plan: Plan, merchantName?: string) {
   const product = PRODUCTS.find((p) => p.id === planProduct(plan.planId));
+  const custom = product ? null : planLabelFor(plan.planId);
   const merchantId = hexToText(plan.merchantId);
   return {
-    title: product?.name ?? `Compra en ${merchantName ?? merchantId}`,
-    picture: product ? product.image : productImageFor(merchantId),
+    title: product?.name ?? custom?.name ?? `Compra en ${merchantName ?? merchantId}`,
+    picture: product ? product.image : (custom?.image ?? productImageFor(merchantId)),
     merchant: merchantName ?? merchantId,
   };
 }

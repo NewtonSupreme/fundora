@@ -34,3 +34,15 @@ export function rememberPlanProduct(planId: string, productId: string) {
   localStorage.setItem(`fundora.plan.${planId}`, productId);
 }
 export const planProduct = (planId: string) => localStorage.getItem(`fundora.plan.${planId}`);
+
+/** Name and picture of a one-off purchase (a policy, an in-store sale), per plan id. */
+export function rememberPlanLabel(planId: string, label: { name: string; image: string }) {
+  localStorage.setItem(`fundora.planlabel.${planId}`, JSON.stringify(label));
+}
+export function planLabelFor(planId: string): { name: string; image: string } | null {
+  try {
+    return JSON.parse(localStorage.getItem(`fundora.planlabel.${planId}`) ?? "null") as { name: string; image: string } | null;
+  } catch {
+    return null;
+  }
+}

@@ -5,12 +5,15 @@ import { parseUnits } from "fundora-off-chain";
 // catalogue. Product photos are CC0 stock photography from StockSnap.io (see
 // public/img/products/CREDITS.txt).
 
-export type Category = "tech" | "home" | "fashion" | "health" | "education" | "sports" | "daily";
+export type Category = "tech" | "home" | "fashion" | "health" | "education" | "sports" | "daily" | "insurance";
 
 /** A file from public/, under the app's base path (it may be served from a sub-folder). */
 export const asset = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\//, "")}`;
 
 export const photo = (name: string) => asset(`img/products/${name}.webp`);
+
+/** Cut-out product shots (transparent background) live under img/products/cut/. */
+export const isCutout = (name: string) => name.startsWith("cut/");
 
 export const CATEGORIES: { id: Category; label: string; photo: string }[] = [
   { id: "tech", label: "Tecnología", photo: "laptop" },
@@ -20,6 +23,7 @@ export const CATEGORIES: { id: Category; label: string; photo: string }[] = [
   { id: "education", label: "Educación", photo: "english" },
   { id: "sports", label: "Deportes", photo: "ball" },
   { id: "daily", label: "Cotidiano", photo: "groceries" },
+  { id: "insurance", label: "Seguros", photo: "cars" },
 ];
 
 export const MERCHANT_CATEGORY: Record<string, Category> = {
@@ -31,6 +35,7 @@ export const MERCHANT_CATEGORY: Record<string, Category> = {
   farmaciasalud: "health",
   mercadocentral: "daily",
   saborcriollo: "daily",
+  escudoseguros: "insurance",
 };
 
 /** Display names, matching the demo merchants `just deploy` registers. */
@@ -43,6 +48,7 @@ export const MERCHANT_NAMES: Record<string, string> = {
   farmaciasalud: "Farmacia Salud",
   mercadocentral: "Mercado Central",
   saborcriollo: "Sabor Criollo",
+  escudoseguros: "Escudo Seguros",
 };
 
 /**
@@ -58,6 +64,7 @@ export const MERCHANT_BRAND: Record<string, { bg: string; fg: string; logo: stri
   farmaciasalud: { bg: "#e4f8ee", fg: "#0b6b3f", logo: "+farmacia salud", style: "font-display font-bold tracking-tight", tagline: "Farmacia y bienestar", photo: "pharmacy" },
   mercadocentral: { bg: "#fff0e2", fg: "#b8400b", logo: "mercado central", style: "font-serif font-bold tracking-tight", tagline: "Mercado y víveres", photo: "groceries" },
   saborcriollo: { bg: "#3a1407", fg: "#ffb26b", logo: "Sabor Criollo", style: "font-serif italic font-bold", tagline: "Comida criolla", photo: "dinner" },
+  escudoseguros: { bg: "#0f2b5b", fg: "#ffffff", logo: "ESCUDO\nseguros", style: "font-display font-extrabold tracking-[0.06em]", tagline: "Pólizas de vehículos, personas y hogar", photo: "cars" },
 };
 
 export type Product = {
@@ -71,6 +78,8 @@ export type Product = {
   image: string;
   blurb: string;
   featured?: boolean;
+  /** Set for an insurance policy: issued when the purchase goes through. */
+  policy?: import("./insurance").PolicyDraft;
 };
 
 const p = (
@@ -93,26 +102,32 @@ const p = (
 });
 
 export const PRODUCTS: Product[] = [
-  p("laptop", "Laptop Pro 14\"", "techstore", "700", "laptop", "16 GB RAM, 512 GB SSD, pantalla Retina.", { featured: true }),
-  p("headphones", "Audífonos Premium", "techstore", "200", "headphones", "Cancelación de ruido, 40 h de batería.", { was: "249" }),
-  p("phone", "Smartphone X12 256 GB", "techstore", "480", "phone", "Triple cámara de 50 MP y carga rápida.", { was: "560", featured: true }),
-  p("tv", "Smart TV 50\" 4K", "techstore", "520", "tv", "HDR, apps incluidas y control por voz."),
-  p("console", "Consola de videojuegos", "techstore", "450", "console", "Edición digital con dos controles.", { featured: true }),
-  p("watch", "Reloj inteligente", "techstore", "160", "watch", "Salud, GPS y 7 días de batería.", { was: "199" }),
-  p("camera", "Cámara mirrorless", "techstore", "620", "camera", "Sensor APS-C y video 4K."),
-  p("sofa", "Sofá Nórdico 3 puestos", "casahogar", "600", "sofa", "Tela antimanchas, entrega incluida.", { featured: true }),
+  p("iphone-15-pro", "iPhone 15 Pro 128 GB", "techstore", "799", "cut/iphone-15-pro", "Titanio negro, chip A17 Pro, cámara de 48 MP y USB-C.", { was: "899", featured: true }),
+  p("galaxy-s24-ultra", "Samsung Galaxy S24 Ultra 256 GB", "techstore", "869", "cut/galaxy-s24-ultra", "Pantalla 6,8\" QHD+, S Pen integrado y cámara de 200 MP.", { was: "999", featured: true }),
+  p("macbook-air", "MacBook Air 13\" M1 256 GB", "techstore", "699", "cut/macbook-air", "Oro, chip M1, 8 GB RAM y hasta 18 horas de batería.", { featured: true }),
+  p("ps5", "PlayStation 5 + DualSense", "techstore", "499", "cut/ps5", "825 GB SSD, 4K a 120 Hz y control háptico.", { featured: true }),
+  p("iphone-15-pro-max", "iPhone 15 Pro Max 256 GB", "techstore", "949", "cut/iphone-15-pro-max", "Titanio natural, 6,7\" y teleobjetivo 5×.", { was: "1099" }),
+  p("poco-x3-pro", "Xiaomi POCO X3 Pro 256 GB", "techstore", "229", "cut/poco-x3-pro", "Snapdragon 860, 120 Hz y batería de 5.160 mAh.", { was: "269" }),
+  p("ipad-air", "iPad Air 10,9\" + Magic Keyboard", "techstore", "749", "cut/ipad-air", "Chip M1, 64 GB y teclado con trackpad."),
+  p("switch-oled", "Nintendo Switch OLED", "techstore", "329", "cut/switch-oled", "Pantalla OLED de 7\", Joy-Con blancos y 64 GB.", { was: "349" }),
+  p("airpods-pro", "AirPods Pro 3", "techstore", "249", "cut/airpods-pro", "Cancelación activa de ruido y estuche MagSafe."),
+  p("poco-m4-pro", "Xiaomi POCO M4 Pro 128 GB", "techstore", "189", "cut/poco-m4-pro", "AMOLED 90 Hz y carga rápida de 33 W.", { was: "219" }),
+  p("tv", "Smart TV 55\" 4K UHD", "techstore", "520", "cut/tv", "HDR10+, apps incluidas y control por voz."),
+  p("watch", "Reloj inteligente", "techstore", "160", "cut/watch", "Salud, GPS y 7 días de batería.", { was: "199" }),
+  p("headphones", "Audífonos over-ear", "techstore", "200", "cut/headphones", "Sonido de estudio y almohadillas de espuma.", { was: "249" }),
+  p("sofa", "Sofá Nórdico 3 puestos", "casahogar", "600", "cut/sofa", "Tela antimanchas, entrega incluida.", { featured: true }),
   p("bed", "Cama Queen + colchón", "casahogar", "540", "bed", "Colchón ortopédico de resortes."),
-  p("lamp", "Lámpara de escritorio LED", "casahogar", "120", "lamp", "Luz cálida regulable, bajo consumo.", { was: "150" }),
-  p("jacket", "Chaqueta de invierno", "modaurbana", "180", "jacket", "Edición limitada de temporada."),
-  p("sneakers", "Zapatos urbanos", "modaurbana", "95", "sneakers", "Comodidad para todo el día.", { was: "120" }),
+  p("lamp", "Lámpara de pie", "casahogar", "120", "lamp", "Luz cálida regulable, bajo consumo.", { was: "150" }),
+  p("sneakers", "Zapatos deportivos", "modaurbana", "95", "cut/sneakers", "Comodidad para todo el día.", { was: "120" }),
+  p("jacket", "Chaqueta de cuero", "modaurbana", "180", "jacket", "Edición limitada de temporada."),
   p("dress", "Vestido de fiesta", "modaurbana", "130", "dress", "Diseño local, tallas XS a XL."),
   p("bag", "Bolso de cuero", "modaurbana", "150", "bag", "Cuero genuino hecho a mano."),
-  p("sunglasses", "Lentes de sol polarizados", "modaurbana", "70", "sunglasses", "Protección UV400."),
+  p("sunglasses", "Lentes de sol polarizados", "modaurbana", "70", "cut/sunglasses", "Protección UV400."),
   p("course", "Bootcamp de programación", "academiaplus", "450", "course", "12 semanas, certificado incluido.", { featured: true }),
   p("english", "Curso de inglés online", "academiaplus", "150", "english", "6 meses con tutor personal."),
   p("guitar", "Guitarra eléctrica + 10 clases", "academiaplus", "260", "guitar", "Con amplificador y clases online."),
-  p("bike", "Bicicleta urbana", "deportesya", "380", "bike", "Cuadro de aluminio, 21 velocidades.", { was: "430" }),
-  p("ball", "Kit de fútbol", "deportesya", "60", "ball", "Balón profesional y accesorios."),
+  p("bike", "Bicicleta de ruta", "deportesya", "380", "cut/bike", "Cuadro de aluminio, 21 velocidades.", { was: "430" }),
+  p("ball", "Balón de fútbol profesional", "deportesya", "60", "cut/ball", "Talla 5, costura térmica."),
   p("backpack", "Morral deportivo", "deportesya", "55", "backpack", "Impermeable, 30 litros."),
   p("pharmacy", "Vitaminas del mes", "farmaciasalud", "45", "pharmacy", "Línea cotidiana, sin intereses."),
   p("checkup", "Chequeo médico completo", "farmaciasalud", "60", "checkup", "Consulta y exámenes de laboratorio."),

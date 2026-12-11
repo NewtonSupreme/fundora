@@ -1,0 +1,574 @@
+import { installments, levelInfo, lineLimit, nextDueAmount, quote, UNIT } from "fundora-off-chain";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+
+import type { Nav } from "../App";
+import { Doodle } from "../components/Art";
+import {
+  type AppIcon,
+  ArrowRight,
+  Check,
+  ChevronRight,
+  IconCar,
+  IconCertificate,
+  IconCountdown,
+  IconHandshake,
+  IconHeartbeat,
+  IconHouse,
+  IconLifebuoy,
+  IconLotus,
+  IconMoto,
+  IconShield,
+  IconUmbrella,
+  Info,
+  ShieldCheck,
+} from "../components/icons";
+import { usePay } from "../components/PlanRow";
+import { Modal, PageHeader, Panel, Progress, SectionTitle, TxButton } from "../components/ui";
+import type { Product } from "../lib/catalog";
+import { date, usd } from "../lib/format";
+import {
+  INSURANCE_LINES,
+  type InsuranceGroup,
+  type InsuranceKind,
+  INSURER_ID,
+  INSURER_NAME,
+  lineOf,
+  loadPolicies,
+  type Policy,
+  type PolicyOption,
+  POLICY_STATE,
+  policyState,
+  quoteAccidents,
+  quoteFuneral,
+  quoteHealth,
+  quoteHome,
+  quoteLife,
+  quoteVehicle,
+  usdUnits,
+  VEHICLE_LIMITS,
+  type VehicleType,
+} from "../lib/insurance";
+import { useFundora } from "../lib/store";
+
+const FEE_BPS = 500;
+
+export const INSURANCE_ICON: Record<InsuranceKind, AppIcon> = {
+  auto: IconCar,
+  moto: IconMoto,
+  salud: IconHeartbeat,
+  vida: IconUmbrella,
+  accidentes: IconLifebuoy,
+  funerario: IconLotus,
+  hogar: IconHouse,
+};
+
+const GROUPS: { id: InsuranceGroup | "todos"; label: string }[] = [
+  { id: "todos", label: "Todos" },
+  { id: "vehiculos", label: "Vehículos" },
+  { id: "personas", label: "Personas" },
+  { id: "hogar", label: "Hogar" },
+];
+
+const pictureFor = (kind: InsuranceKind) => (kind === "auto" || kind === "moto" ? "cars" : kind === "hogar" ? "bed" : "checkup");
+
+/** The policies issued from this browser for the connected key, kept fresh. */
+export function usePolicies(): Policy[] {
+  const { keyHash } = useFundora();
+  const [list, setList] = useState<Policy[]>(() => loadPolicies(keyHash));
+  useEffect(() => {
+    const load = () => setList(loadPolicies(keyHash));
+    load();
+    window.addEventListener("fundora:policies", load);
+    window.addEventListener("storage", load);
+    return () => {
+      window.removeEventListener("fundora:policies", load);
+      window.removeEventListener("storage", load);
+    };
+  }, [keyHash]);
+  return list;
+}
+
+export function InsurancePage({ nav }: { nav: Nav }) {
+  const { profile } = useFundora();
+  const level = profile?.profile.level ?? 1;
+  const [group, setGroup] = useState<InsuranceGroup | "todos">("todos");
+  const [quoting, setQuoting] = useState<InsuranceKind | null>(null);
+  const policies = usePolicies();
+  const lines = INSURANCE_LINES.filter((l) => group === "todos" || l.group === group);
+
+  return (
+    <>
+      <PageHeader title="Seguros" subtitle="Protege tu carro, tu salud y tu hogar, y paga la prima en cuotas sin intereses. La aseguradora cobra completo hoy; tú pagas cada 14 días." />
+      <Panel>
+        <section className="card-dark on-dark relative overflow-hidden px-5 py-6 md:px-10 md:py-9">
+          <div className="relative z-10 max-w-xl">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[12px] font-bold uppercase tracking-wider text-neon">
+              <ShieldCheck size={15} weight="bold" /> Fundora Seguros
+            </span>
+            <h2 className="mt-3 font-display text-[28px] font-bold leading-[1.08] tracking-tight md:text-[40px]">
+              Tu póliza, <span className="text-neon">en cuotas sin intereses.</span>
+            </h2>
+            <p className="mt-3 hidden text-[15px] leading-relaxed text-white/75 sm:block">
+              Cotiza en segundos, paga solo la inicial y quedas protegido desde hoy. Tu póliza digital llega al instante y su estado sigue tus pagos.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2 sm:mt-5 sm:gap-2.5">
+              {["Vigente desde el día 1", "0% de interés", "Póliza digital al instante"].map((t) => (
+                <span key={t} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[12.5px] font-semibold sm:text-[13px]">
+                  <Check size={14} weight="bold" className="text-neon" /> {t}
+                </span>
+              ))}
+            </div>
+          </div>
+          <Doodle name="levitate" ink="#ffffff" className="pointer-events-none absolute -bottom-3 right-2 hidden h-[92%] w-[34%] md:block" />
+        </section>
+
+        <div className="mt-7 flex flex-wrap items-end justify-between gap-3">
+          <h2 className="font-display text-[22px] font-bold tracking-tight md:text-[24px]">Elige qué proteger</h2>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Tipo de seguro">
+            {GROUPS.map((g) => (
+              <button key={g.id} role="tab" aria-selected={group === g.id} aria-pressed={group === g.id} onClick={() => setGroup(g.id)} className="chip h-10 px-4 text-[14px]">
+                {g.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {lines.map((l) => {
+            const Icon = INSURANCE_ICON[l.kind];
+            const q = quote(level, usdUnits(l.from), FEE_BPS);
+            return (
+              <button key={l.kind} onClick={() => setQuoting(l.kind)} className="card card-hover group flex flex-col p-5 text-left">
+                <span className="grid h-14 w-14 place-items-center rounded-2xl bg-mint">
+                  <Icon duo size={32} />
+                </span>
+                <p className="mt-4 font-display text-[18px] font-bold leading-tight">{l.name}</p>
+                <p className="mt-1 text-[14px] leading-snug text-slate">{l.headline}</p>
+                <div className="mt-auto pt-5">
+                  <div className="flex items-end justify-between gap-2">
+                    <div>
+                      <p className="text-[12.5px] text-slate">Desde</p>
+                      <p className="tabular font-display text-[22px] font-bold leading-none">
+                        {usd(usdUnits(l.from), 0)}
+                        <span className="text-[13px] font-semibold text-slate"> /año</span>
+                      </p>
+                    </div>
+                    <span className="inline-flex h-10 items-center gap-1 rounded-full bg-ink px-4 text-[13.5px] font-bold text-white transition group-hover:bg-moss">
+                      Cotizar <ChevronRight size={15} weight="bold" />
+                    </span>
+                  </div>
+                  <p className="tabular mt-2.5 border-t border-mist pt-2.5 text-[13px] text-slate">
+                    <b className="text-ink">{usd(q.downPayment)}</b> hoy + {q.installments} cuotas de {usd(q.installment)}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <MyPolicies policies={policies} onQuote={() => setQuoting("auto")} />
+
+        <section className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {[
+            [IconCertificate, "Cotiza y elige", "Compara coberturas, sumas aseguradas y deducibles. Ves la inicial y cada cuota antes de decidir."],
+            [IconHandshake, "Paga solo la inicial", "La aseguradora recibe la prima completa al instante desde el pool de Fundora. Tú pagas el resto en cuotas, sin intereses."],
+            [IconCountdown, "Protegido mientras pagas", "Con tus cuotas al día la póliza sigue vigente. Si te atrasas más de 3 días se suspende hasta que pagues."],
+          ].map(([Icon, title, body], i) => {
+            const I = Icon as AppIcon;
+            return (
+              <div key={title as string} className="card flex gap-4 p-5">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sky-soft">
+                  <I duo size={28} className="duo-sky" />
+                </span>
+                <div>
+                  <p className="text-[12px] font-bold uppercase tracking-wider text-slate">Paso {i + 1}</p>
+                  <p className="font-display text-[16px] font-bold">{title as string}</p>
+                  <p className="mt-1 text-[14px] leading-relaxed text-slate">{body as string}</p>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+
+        <p className="mt-6 flex items-start gap-2 text-[12.5px] leading-relaxed text-slate">
+          <Info size={16} className="mt-0.5" />
+          {INSURER_NAME} es una aseguradora de demostración registrada como comercio en Fundora (comisión 5%). Las tarifas son ilustrativas: en producción las primas, coberturas y condiciones las emite la aseguradora aliada.
+        </p>
+      </Panel>
+
+      {quoting && <QuoteModal kind={quoting} level={level} nav={nav} onClose={() => setQuoting(null)} />}
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ my policies
+
+function MyPolicies({ policies, onQuote }: { policies: Policy[]; onQuote: () => void }) {
+  const { plans } = useFundora();
+  const pay = usePay();
+  const now = Date.now();
+  if (policies.length === 0) {
+    return (
+      <section className="mt-8">
+        <SectionTitle title="Mis pólizas" />
+        <div className="card flex flex-col items-center gap-2 p-8 text-center">
+          <Doodle name="reading" className="h-32 w-40" />
+          <p className="font-display text-[18px] font-bold">Aún no tienes pólizas</p>
+          <p className="max-w-sm text-[14px] text-slate">Cotiza tu primer seguro: lo pagas en cuotas y queda vigente desde hoy.</p>
+          <button onClick={onQuote} className="btn-ink mt-2 h-11 px-6 text-[14.5px]">
+            Cotizar seguro de carro
+          </button>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section className="mt-8">
+      <SectionTitle title="Mis pólizas" />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        {policies.map((p) => {
+          const located = plans.find((l) => l.plan.planId === p.planId);
+          const state = policyState(p, located?.plan, now);
+          const s = POLICY_STATE[state];
+          const Icon = INSURANCE_ICON[p.kind];
+          const elapsed = (now - p.issuedAt) / (p.endsAt - p.issuedAt);
+          const tone = { ok: "bg-mint text-deal", warn: "bg-[#fff1c2] text-[#7a5600]", bad: "bg-[#ffe2d9] text-[#a4300f]", muted: "bg-fog text-slate" }[s.tone];
+          return (
+            <article key={p.number} className="card overflow-hidden">
+              <div className="flex items-start gap-4 p-5">
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-mint">
+                  <Icon duo size={32} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-display text-[17px] font-bold leading-tight">{p.name}</p>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-bold ${tone}`}>{s.label}</span>
+                  </div>
+                  <p className="mt-0.5 truncate text-[14px] text-slate">{p.insured}</p>
+                  <p className="tabular mt-1 text-[12.5px] font-semibold tracking-wide text-ink/70">N.º {p.number}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-px border-y border-mist bg-mist text-center">
+                {[
+                  ["Suma asegurada", usd(p.sumInsured, 0)],
+                  ["Deducible", p.deductible === 0n ? "Sin deducible" : usd(p.deductible, 0)],
+                  ["Prima anual", usd(p.premium)],
+                ].map(([k, v]) => (
+                  <div key={k} className="bg-white px-2 py-3">
+                    <p className="text-[11.5px] text-slate">{k}</p>
+                    <p className="tabular font-display text-[15px] font-bold">{v}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="p-5">
+                <div className="flex items-center justify-between text-[12.5px] text-slate">
+                  <span>Desde {date(p.issuedAt)}</span>
+                  <span>Hasta {date(p.endsAt)}</span>
+                </div>
+                <Progress value={elapsed} className="mt-1.5" tone={s.tone === "bad" ? "bg-[#f0714d]" : "bg-ink"} />
+                <p className="mt-2 text-[13px] text-slate">{s.detail}</p>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                  {located ? (
+                    <p className="text-[13.5px]">
+                      Próxima cuota <b className="tabular">{usd(nextDueAmount(located.plan))}</b> · {date(Number(located.plan.nextDue))}
+                    </p>
+                  ) : (
+                    <p className="text-[13.5px] text-slate">Prima pagada por completo</p>
+                  )}
+                  {located && (
+                    <TxButton
+                      label={state === "suspendida" ? "Pagar y reactivar" : "Pagar cuota"}
+                      busyKey={`pay-${located.plan.planId}`}
+                      onClick={() => void pay(located)}
+                      className="btn-ink h-10 px-5 text-[14px]"
+                    />
+                  )}
+                </div>
+                <details className="group mt-4 rounded-2xl bg-fog px-4 py-3">
+                  <summary className="flex cursor-pointer list-none items-center justify-between text-[14px] font-semibold">
+                    Coberturas incluidas <ChevronRight size={16} weight="bold" className="transition group-open:rotate-90" />
+                  </summary>
+                  <ul className="mt-2 space-y-1.5">
+                    {p.coverages.map((c) => (
+                      <li key={c} className="flex items-start gap-2 text-[13.5px]">
+                        <Check size={15} weight="bold" className="mt-0.5 text-deal" /> {c}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// --------------------------------------------------------------------- quoting
+
+const CAR_BRANDS = ["Toyota", "Chevrolet", "Ford", "Hyundai", "Kia", "Mitsubishi", "Renault", "Chery", "Otra"];
+const MOTO_BRANDS = ["Bera", "Empire Keeway", "Suzuki", "Yamaha", "Honda", "Otra"];
+
+function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-[13.5px] font-semibold">{label}</span>
+      {children}
+      {hint && <span className="mt-1 block text-[12px] text-slate">{hint}</span>}
+    </label>
+  );
+}
+
+function Chips<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map(([v, label]) => (
+        <button type="button" key={v} aria-pressed={value === v} onClick={() => onChange(v)} className="chip h-10 px-4 text-[14px]">
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Stepper({ value, min, max, onChange, unit }: { value: number; min: number; max: number; onChange: (v: number) => void; unit: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <button type="button" aria-label="Menos" onClick={() => onChange(Math.max(min, value - 1))} className="grid h-11 w-11 place-items-center rounded-full bg-fog text-[20px] font-bold">
+        −
+      </button>
+      <span className="tabular min-w-[96px] text-center font-display text-[18px] font-bold">
+        {value} {unit}
+      </span>
+      <button type="button" aria-label="Más" onClick={() => onChange(Math.min(max, value + 1))} className="grid h-11 w-11 place-items-center rounded-full bg-fog text-[20px] font-bold">
+        +
+      </button>
+    </div>
+  );
+}
+
+const num = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
+
+function QuoteModal({ kind, level, nav, onClose }: { kind: InsuranceKind; level: number; nav: Nav; onClose: () => void }) {
+  const year = new Date().getFullYear();
+  const moto = kind === "moto";
+  const [vType, setVType] = useState<VehicleType>(moto ? "moto" : "auto");
+  const [brand, setBrand] = useState(moto ? "Bera" : "Toyota");
+  const [model, setModel] = useState(moto ? "SBR 150" : "Corolla");
+  const [vYear, setVYear] = useState(year - 5);
+  const [value, setValue] = useState(moto ? 1_800 : 14_000);
+  const [use, setUse] = useState<"particular" | "trabajo">("particular");
+  const [age, setAge] = useState(32);
+  const [deps, setDeps] = useState(1);
+  const [risk, setRisk] = useState<"oficina" | "campo">("oficina");
+  const [members, setMembers] = useState(4);
+  const [homeType, setHomeType] = useState<"casa" | "apartamento">("apartamento");
+  const [building, setBuilding] = useState(45_000);
+  const [contents, setContents] = useState(8_000);
+
+  const { options, insured } = useMemo((): { options: PolicyOption[]; insured: string } => {
+    switch (kind) {
+      case "auto":
+      case "moto":
+        return { options: quoteVehicle({ type: vType, brand, model, year: vYear, value, use }, year), insured: `${brand === "Otra" ? "" : `${brand} `}${model} ${vYear}`.trim() };
+      case "salud":
+        return { options: quoteHealth({ age, dependents: deps }), insured: deps > 0 ? `Titular de ${age} años + ${deps} ${deps === 1 ? "familiar" : "familiares"}` : `Titular de ${age} años` };
+      case "vida":
+        return { options: quoteLife(age), insured: `Asegurado de ${age} años` };
+      case "accidentes":
+        return { options: quoteAccidents(age, risk), insured: `Asegurado de ${age} años · trabajo de ${risk}` };
+      case "funerario":
+        return { options: quoteFuneral(members), insured: `Grupo familiar de ${members}` };
+      case "hogar":
+        return { options: quoteHome({ type: homeType, building, contents }), insured: `${homeType === "casa" ? "Casa" : "Apartamento"} · ${usd(usdUnits(building + contents), 0)}` };
+    }
+  }, [kind, vType, brand, model, vYear, value, use, year, age, deps, risk, members, homeType, building, contents]);
+
+  const firstPick = options.find((o) => o.available && o.recommended) ?? options.find((o) => o.available);
+  const [tier, setTier] = useState<string | undefined>(firstPick?.tier);
+  const chosen = options.find((o) => o.tier === tier && o.available) ?? firstPick;
+  const count = installments(level);
+  const { profile } = useFundora();
+  const used = profile?.profile.usedMain ?? 0n;
+  const available = lineLimit("main", level) > used ? lineLimit("main", level) - used : 0n;
+
+  const finance = () => {
+    if (!chosen) return;
+    const product: Product = {
+      id: `policy:${kind}:${chosen.tier}`,
+      name: `Póliza ${chosen.name} · ${insured}`,
+      merchantId: INSURER_ID,
+      price: chosen.premium,
+      image: pictureFor(kind),
+      blurb: `${lineOf(kind).name}: ${chosen.coverages.slice(0, 2).join(", ")}. Vigencia de 12 meses.`,
+      policy: { kind, tier: chosen.tier, name: chosen.name, insured, premium: chosen.premium, sumInsured: chosen.sumInsured, deductible: chosen.deductible, coverages: chosen.coverages },
+    };
+    onClose();
+    nav.buy(product);
+  };
+
+  const limits = VEHICLE_LIMITS[vType];
+  return (
+    <Modal title={`Cotiza: ${lineOf(kind).name}`} onClose={onClose} wide>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[1fr_1.15fr]">
+        <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
+          {(kind === "auto" || kind === "moto") && (
+            <>
+              {!moto && (
+                <Field label="Tipo de vehículo">
+                  <Chips value={vType} onChange={setVType} options={[["auto", "Carro"], ["pickup", "Camioneta"]]} />
+                </Field>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Marca">
+                  <select value={brand} onChange={(e) => setBrand(e.target.value)} className="field h-12 w-full px-3.5 text-[15px]">
+                    {(moto ? MOTO_BRANDS : CAR_BRANDS).map((b) => (
+                      <option key={b}>{b}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Modelo">
+                  <input value={model} onChange={(e) => setModel(e.target.value.slice(0, 24))} className="field h-12 w-full px-3.5 text-[15px]" />
+                </Field>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Año">
+                  <select value={vYear} onChange={(e) => setVYear(Number(e.target.value))} className="field h-12 w-full px-3.5 text-[15px]">
+                    {Array.from({ length: 31 }, (_, i) => year + 1 - i).map((y) => (
+                      <option key={y}>{y}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Valor de mercado (USD)" hint={`Entre ${usd(usdUnits(limits.min), 0)} y ${usd(usdUnits(limits.max), 0)}`}>
+                  <input inputMode="numeric" value={value.toLocaleString("en-US")} onChange={(e) => setValue(num(e.target.value))} className="field tabular h-12 w-full px-3.5 text-[15px]" />
+                </Field>
+              </div>
+              <Field label="Uso">
+                <Chips value={use} onChange={setUse} options={[["particular", "Particular"], ["trabajo", "Trabajo / taxi"]]} />
+              </Field>
+            </>
+          )}
+          {(kind === "salud" || kind === "vida" || kind === "accidentes") && (
+            <Field label="Edad del titular">
+              <Stepper value={age} min={18} max={80} onChange={setAge} unit="años" />
+            </Field>
+          )}
+          {kind === "salud" && (
+            <Field label="Familiares incluidos" hint="Cónyuge e hijos. Se cotizan con 15% de descuento familiar.">
+              <Stepper value={deps} min={0} max={6} onChange={setDeps} unit={deps === 1 ? "familiar" : "familiares"} />
+            </Field>
+          )}
+          {kind === "accidentes" && (
+            <Field label="Tipo de trabajo">
+              <Chips value={risk} onChange={setRisk} options={[["oficina", "Oficina / comercio"], ["campo", "Campo / obra"]]} />
+            </Field>
+          )}
+          {kind === "funerario" && (
+            <Field label="Personas del grupo familiar">
+              <Stepper value={members} min={1} max={8} onChange={setMembers} unit={members === 1 ? "persona" : "personas"} />
+            </Field>
+          )}
+          {kind === "hogar" && (
+            <>
+              <Field label="Tipo de vivienda">
+                <Chips value={homeType} onChange={setHomeType} options={[["apartamento", "Apartamento"], ["casa", "Casa"]]} />
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Valor del inmueble (USD)">
+                  <input inputMode="numeric" value={building.toLocaleString("en-US")} onChange={(e) => setBuilding(num(e.target.value))} className="field tabular h-12 w-full px-3.5 text-[15px]" />
+                </Field>
+                <Field label="Contenidos (USD)">
+                  <input inputMode="numeric" value={contents.toLocaleString("en-US")} onChange={(e) => setContents(num(e.target.value))} className="field tabular h-12 w-full px-3.5 text-[15px]" />
+                </Field>
+              </div>
+            </>
+          )}
+          <div className="rounded-2xl bg-sky-soft p-4 text-[13.5px] leading-relaxed text-sky-ink">
+            Con tu nivel {level} · {levelInfo(level).name} pagas <b>{Number(levelInfo(level).downPaymentBps) / 100}% de inicial y {count} cuotas</b> cada 14 días, sin intereses. Pagando a tiempo subes de nivel: menos inicial y más cuotas.
+          </div>
+        </form>
+
+        <div>
+          <p className="mb-2.5 text-[13.5px] font-semibold">Elige tu cobertura</p>
+          <div className="space-y-3" role="radiogroup" aria-label="Coberturas">
+            {options.map((o) => {
+              const q = quote(level, o.premium, FEE_BPS);
+              const selected = chosen?.tier === o.tier;
+              return (
+                <button
+                  key={o.tier}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={!o.available}
+                  onClick={() => setTier(o.tier)}
+                  className={`w-full rounded-2xl border-[1.5px] p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-55 ${selected ? "border-ink bg-white ring-1 ring-ink" : "border-mist bg-white hover:border-ink/40"}`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <span className={`mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${selected ? "border-ink bg-ink" : "border-mist"}`}>
+                        {selected && <span className="h-2 w-2 rounded-full bg-neon" />}
+                      </span>
+                      <div>
+                        <p className="flex flex-wrap items-center gap-2 font-display text-[16px] font-bold">
+                          {o.name}
+                          {o.recommended && o.available && <span className="rounded-full bg-lav-soft px-2 py-0.5 text-[11px] font-bold text-lav-ink">Recomendado</span>}
+                        </p>
+                        <p className="text-[12.5px] text-slate">
+                          Suma {usd(o.sumInsured, 0)} · {o.deductible === 0n ? "sin deducible" : `deducible ${usd(o.deductible, 0)}`}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="tabular font-display text-[18px] font-bold leading-none">{usd(o.premium)}</p>
+                      <p className="text-[11.5px] text-slate">al año</p>
+                    </div>
+                  </div>
+                  {o.available ? (
+                    <>
+                      <p className="tabular mt-2.5 rounded-xl bg-fog px-3 py-2 text-[13px]">
+                        <b>{usd(q.downPayment)}</b> hoy + {q.installments} cuotas de <b>{usd(q.installment)}</b>
+                      </p>
+                      {q.principal > available && (
+                        <p className="mt-1.5 text-[12.5px] font-semibold text-[#8a5a00]">
+                          {o.premium - available <= o.premium - BigInt(count) * UNIT
+                            ? `Para tu línea disponible (${usd(available, 0)}) la inicial sería ${usd(o.premium - available)}.`
+                            : "Supera tu línea disponible: paga cuotas para liberarla o sube de nivel."}
+                        </p>
+                      )}
+                      {selected && (
+                        <ul className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                          {o.coverages.map((c) => (
+                            <li key={c} className="flex items-start gap-1.5 text-[13px]">
+                              <Check size={14} weight="bold" className="mt-0.5 text-deal" /> {c}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  ) : (
+                    <p className="mt-2 text-[13px] font-semibold text-[#a4300f]">{o.reason}</p>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <button disabled={!chosen} onClick={finance} className="btn-neon mt-4 flex h-[52px] w-full items-center justify-center gap-2 text-[15.5px] disabled:opacity-50">
+            {chosen ? (
+              <>
+                Financiar {chosen.name} · {usd(chosen.premium)} <ArrowRight size={18} weight="bold" />
+              </>
+            ) : (
+              "No hay coberturas disponibles"
+            )}
+          </button>
+          <p className="mt-2 flex items-center justify-center gap-1.5 text-[12.5px] text-slate">
+            <IconShield size={15} /> Emitida por {INSURER_NAME} · vigencia de 12 meses
+          </p>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+

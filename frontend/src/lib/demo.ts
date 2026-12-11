@@ -19,7 +19,8 @@ import {
   toPoints,
 } from "fundora-off-chain";
 
-import { type Activity, pushActivity, rememberPlanProduct } from "./activity";
+import { type Activity, pushActivity, rememberPlanLabel, rememberPlanProduct } from "./activity";
+import { clearPolicies, INSURER_ID, issuePolicy, quoteVehicle, savePolicy } from "./insurance";
 
 // Demo mode: the whole protocol simulated in the browser, with no wallet and
 // no chain. Every rule comes from the same off-chain library the validators
@@ -32,6 +33,7 @@ export const DEMO_STABLE = "demo.fusd";
 export const DEMO_LP = "demo.flp";
 const STORE = "fundora.demo.state";
 const DAY = 86_400_000;
+const usdText = (v: bigint) => `$${(Number(v) / 1e6).toFixed(2)}`;
 
 export const DEMO_CONFIG: FundoraConfig = {
   paused: false,
@@ -50,6 +52,7 @@ const MERCHANTS: [string, string, Merchant["line"], number][] = [
   ["farmaciasalud", "Farmacia Salud", "daily", 300],
   ["mercadocentral", "Mercado Central", "daily", 300],
   ["saborcriollo", "Sabor Criollo", "daily", 500],
+  ["escudoseguros", "Escudo Seguros", "main", 500],
 ];
 
 type DemoPlan = Plan & { txHash: string };
@@ -103,16 +106,35 @@ function newPlan(merchantId: string, level: number, price: bigint, opened: numbe
   };
 }
 
-/** A believable starting point: a Plata buyer with three plans and an LP position. */
+/** A believable starting point: a Plata buyer with three plans, a car policy and an LP position. */
 function seed(): DemoState {
   const now = Date.now();
-  const laptop = newPlan("techstore", 3, parseUnits("700"), now - 12 * DAY, 1);
+  const laptop = newPlan("techstore", 3, parseUnits("699"), now - 12 * DAY, 1);
   const phones = newPlan("techstore", 2, parseUnits("200"), now - 38 * DAY, 2);
   const groceries = newPlan("mercadocentral", 3, parseUnits("75"), now - 1 * DAY, 0);
-  rememberPlanProduct(laptop.planId, "laptop");
+  rememberPlanProduct(laptop.planId, "macbook-air");
   rememberPlanProduct(phones.planId, "headphones");
   rememberPlanProduct(groceries.planId, "groceries");
-  const plans = [laptop, phones, groceries];
+
+  // A car policy (total loss + third-party liability) financed five days ago.
+  const car = { type: "auto" as const, brand: "Chevrolet", model: "Aveo", year: new Date(now).getFullYear() - 9, value: 7_000, use: "particular" as const };
+  const option = quoteVehicle(car).find((o) => o.tier === "perdida-total")!;
+  const insured = `${car.brand} ${car.model} ${car.year}`;
+  const cover = newPlan(INSURER_ID, 3, option.premium, now - 5 * DAY, 0);
+  const coverName = `Póliza ${option.name} · ${insured}`;
+  rememberPlanProduct(cover.planId, `policy:auto:${option.tier}`);
+  rememberPlanLabel(cover.planId, { name: coverName, image: "cars" });
+  clearPolicies(DEMO_KEY);
+  savePolicy(
+    DEMO_KEY,
+    issuePolicy(
+      { kind: "auto", tier: option.tier, name: option.name, insured, premium: option.premium, sumInsured: option.sumInsured, deductible: option.deductible, coverages: option.coverages },
+      cover.planId,
+      now - 5 * DAY,
+    ),
+  );
+
+  const plans = [laptop, phones, groceries, cover];
   const used = (line: Plan["line"]) => plans.filter((p) => p.line === line).reduce((n, p) => n + p.remaining, 0n);
 
   localStorage.removeItem(`fundora.activity.${DEMO_KEY}`);
@@ -123,6 +145,7 @@ function seed(): DemoState {
     { kind: "payment", title: "Cuota pagada exitosamente", detail: "Audífonos Premium", amount: "$33.33", at: now - 10 * DAY },
     { kind: "purchase", title: "Nuevo acuerdo creado", detail: "Laptop Pro 14\"", amount: "$700.00", at: now - 12 * DAY },
     { kind: "payment", title: "Cuota pagada exitosamente", detail: "Laptop Pro 14\"", amount: "$116.66", at: now - 3 * 3_600_000 },
+    { kind: "purchase", title: "Póliza emitida", detail: coverName, amount: usdText(option.premium), at: now - 5 * DAY },
     { kind: "purchase", title: "Nuevo acuerdo creado", detail: "Mercado del mes", amount: "$75.00", at: now - 1 * DAY },
   ];
   for (const a of log) pushActivity(DEMO_KEY, { ...a, txHash: hex(32) });

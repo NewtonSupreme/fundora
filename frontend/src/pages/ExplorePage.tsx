@@ -48,7 +48,7 @@ export function ExplorePage({ nav, query }: { nav: Nav; query: string }) {
           {CATEGORIES.map((c) => {
             const Icon = CATEGORY_ICON[c.id];
             return (
-              <button key={c.id} onClick={() => setCat(c.id)} aria-pressed={cat === c.id} className="chip h-12 px-5 text-[15px]">
+              <button key={c.id} onClick={() => (c.id === "insurance" ? nav.go("seguros") : setCat(c.id))} aria-pressed={cat === c.id} className="chip h-12 px-5 text-[15px]">
                 <Icon duo size={22} /> {c.label}
               </button>
             );

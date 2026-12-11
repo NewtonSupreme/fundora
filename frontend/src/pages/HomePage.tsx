@@ -6,6 +6,7 @@ import {
   CategoryTiles,
   Featured,
   HeroPromo,
+  InsuranceStrip,
   Lines,
   NextPayment,
   ProductRail,
@@ -58,6 +59,20 @@ export function HomePage({ nav }: { nav: Nav }) {
                 />
               ),
             },
+            {
+              key: "insurance",
+              node: (
+                <PromoCard
+                  bg="#e6edff"
+                  kicker="Fundora Seguros"
+                  title="Tu póliza de carro, en cuotas sin intereses."
+                  body="RCV, pérdida total o cobertura amplia. También salud, vida y hogar."
+                  cta="Cotizar seguro"
+                  doodle="levitate"
+                  onClick={() => nav.go("seguros")}
+                />
+              ),
+            },
             { key: "tech", node: <ProductsPromo nav={nav} /> },
             {
               key: "earn",
@@ -107,6 +122,8 @@ export function HomePage({ nav }: { nav: Nav }) {
         <CategoryChips nav={nav} />
         <ProductRail nav={nav} />
       </div>
+
+      <InsuranceStrip nav={nav} />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <Financings nav={nav} />

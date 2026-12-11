@@ -14,7 +14,7 @@ import {
   UnboxingDoodle,
 } from "react-open-doodles";
 
-import { type Category, MERCHANT_BRAND, MERCHANT_NAMES, photo } from "../lib/catalog";
+import { type Category, isCutout, MERCHANT_BRAND, MERCHANT_NAMES, photo } from "../lib/catalog";
 import {
   type AppIcon,
   IconBasket,
@@ -29,11 +29,31 @@ import {
   IconShirt,
   IconSoccer,
   IconStar,
+  IconShield,
   IconTrophy,
 } from "./icons";
 
-/** A product photo, cropped to fill its frame. */
+/**
+ * A product picture. Photos are cropped to fill their frame; cut-outs
+ * (transparent studio shots) float centred on a soft light stage, the way
+ * electronics stores present devices.
+ */
 export function ProductPhoto({ image, alt = "", className = "", eager = false }: { image: string; alt?: string; className?: string; eager?: boolean }) {
+  if (isCutout(image)) {
+    return (
+      <div className={`relative overflow-hidden bg-[radial-gradient(ellipse_at_50%_42%,#ffffff_0%,#f1f4f2_62%,#e7ece9_100%)] ${className}`}>
+        <img
+          src={photo(image)}
+          alt={alt}
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          width={800}
+          height={600}
+          className="zoom-img absolute inset-0 h-full w-full object-contain p-[7%] [filter:drop-shadow(0_16px_14px_rgba(14,19,17,0.16))]"
+        />
+      </div>
+    );
+  }
   return (
     <div className={`relative overflow-hidden bg-fog ${className}`}>
       <img
@@ -73,6 +93,7 @@ export const CATEGORY_ICON: Record<Category, AppIcon> = {
   education: IconGrad,
   sports: IconSoccer,
   daily: IconBasket,
+  insurance: IconShield,
 };
 
 /** The six Fundora Club levels, each with its emblem and colour. */

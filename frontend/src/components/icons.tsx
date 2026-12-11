@@ -14,6 +14,19 @@ import {
   Bicycle,
   Buildings,
   Calculator as PCalculator,
+  Car,
+  Certificate,
+  ClockCountdown,
+  FlowerLotus,
+  Handshake,
+  Heartbeat,
+  HouseLine,
+  Lifebuoy,
+  Motorcycle,
+  Scales,
+  ShieldPlus,
+  Truck,
+  Umbrella,
   CalendarBlank,
   CalendarCheck,
   CaretDown,
@@ -211,3 +224,17 @@ export const IconTv = wrap(Television);
 export const IconUser = wrap(UserCircle);
 export const IconUsers = wrap(Users);
 export const IconCrown = wrap(PCrown);
+// Insurance and financing.
+export const IconCar = wrap(Car);
+export const IconMoto = wrap(Motorcycle);
+export const IconTruck = wrap(Truck);
+export const IconHeartbeat = wrap(Heartbeat);
+export const IconUmbrella = wrap(Umbrella);
+export const IconLotus = wrap(FlowerLotus);
+export const IconHouse = wrap(HouseLine);
+export const IconLifebuoy = wrap(Lifebuoy);
+export const IconShield = wrap(ShieldPlus);
+export const IconScales = wrap(Scales);
+export const IconHandshake = wrap(Handshake);
+export const IconCountdown = wrap(ClockCountdown);
+export const IconCertificate = wrap(Certificate);

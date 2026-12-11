@@ -1,5 +1,6 @@
 import { type PlanStatus } from "fundora-off-chain";
 import { type ReactNode, useEffect } from "react";
+import { createPortal } from "react-dom";
 
 import { useFundora } from "../lib/store";
 import { Doodle, type DoodleName } from "./Art";
@@ -128,7 +129,8 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  return (
+  // Portalled to <body> so a modal opened from inside a page covers the whole app.
+  return createPortal(
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/55 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={onClose}>
       <div
         role="dialog"
@@ -148,7 +150,8 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
         </div>
         <div className="px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-1 sm:px-6 sm:pb-6">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

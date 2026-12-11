@@ -10,10 +10,11 @@
     <td><img src="docs/app-invest.jpg" alt="Fundora Earn: the liquidity pool"></td>
   </tr>
   <tr>
-    <td><img src="docs/app-explore.jpg" alt="Storefront"></td>
-    <td><img src="docs/app-mobile.jpg" alt="Mobile, with in-store QR payment"></td>
+    <td><img src="docs/app-explore.jpg" alt="Storefront with real products, financed in installments"></td>
+    <td><img src="docs/app-insurance.jpg" alt="Seguros: insurance policies paid in installments"></td>
   </tr>
 </table>
+<p align="center"><img src="docs/app-mobile.jpg" alt="Mobile storefront, with in-store QR payment" width="300"></p>
 
 ## Team
 
@@ -135,6 +136,22 @@ What the app does:
 - **Fundora Earn**: deposit or withdraw fUSD for fLP, pool composition, an
   estimated APR from the current utilization, and a yield simulator.
 - **Fundora Club**: the level ladder, your points and what the next level unlocks.
+- **Seguros**: car, motorcycle, health, life, personal accident, funeral and
+  home policies from a demo insurer, *Escudo Seguros*, financed in
+  installments like any other purchase. The insurer is just a registered
+  merchant, so no contract change is needed. A quote engine prices each
+  policy from its risk factors (vehicle value, age and use; insured age and
+  dependents; sum insured), the checkout issues a 12-month policy number, and
+  the policy's status follows its plan: *vigente*, *en gracia* when an
+  installment is late, *suspendida* if the plan is written off.
+- **Cómo funciona**: the financing modalities (installment purchase, daily
+  line, pay in store, insurance, flexible down payment, early payment), the
+  level table, an interactive "who pays what" split for any price and level,
+  and the contract rules in plain language.
+- **Catalogue**: real, current products (iPhone 15 Pro, Galaxy S24 Ultra,
+  MacBook Air, PlayStation 5, Nintendo Switch OLED, POCO, iPad Air, AirPods
+  Pro) shown front-on with the background removed, sold by fictional demo
+  stores.
 
 ### Command line
 
@@ -190,8 +207,12 @@ MeshJS bindings), MeshJS, Aiken stdlib, Yaci DevKit, React, Tailwind CSS,
 [Phosphor Icons](https://phosphoricons.com) (MIT), the Poppins and Plus Jakarta
 Sans typefaces (OFL), [Open Doodles](https://www.opendoodles.com) by Pablo
 Stanley (CC0, through the MIT `react-open-doodles` package), CC0 product
-photography from [StockSnap](https://stocksnap.io) (listed in
-`frontend/public/img/products/CREDITS.txt`) and `qrcode`. Everything in `on-chain/lib/fundora`, `on-chain/validators`,
+photography from [StockSnap](https://stocksnap.io), product photographs from
+[Wikimedia Commons](https://commons.wikimedia.org) under CC BY, CC BY-SA and
+public-domain terms (each with its author and licence in
+`frontend/public/img/products/CREDITS.txt`; the cut-outs are derivatives under
+the same licences) and `qrcode`. The demo stores and the insurer are fictional
+and not affiliated with any brand whose products appear in the catalogue. Everything in `on-chain/lib/fundora`, `on-chain/validators`,
 `off-chain/src` and `frontend/src` was written for Fundora.
 
 ## Security notes

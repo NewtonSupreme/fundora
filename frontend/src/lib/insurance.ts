@@ -1,0 +1,357 @@
+import { type Plan, planStatus, UNIT } from "fundora-off-chain";
+
+// Fundora Seguros: insurance policies whose annual premium is financed with a
+// regular Fundora plan. The insurer is an approved merchant (main line): at the
+// sale it receives the whole premium minus its discount rate, the pool carries
+// the rest, and the buyer pays the usual 0%-interest installments. The policy
+// is in force from day one; its status follows the plan's (paid on time: in
+// force; inside the grace period: in force, with a reminder; late: suspended
+// until the installment is paid; written off: cancelled).
+//
+// Rates below are a demo tariff for illustration, not an insurer's filed
+// tariff. The structure (what drives a premium, what each tier covers, who is
+// eligible) is what a real integration would take from the insurer's API.
+
+export const INSURER_ID = "escudoseguros";
+export const INSURER_NAME = "Escudo Seguros";
+
+export type InsuranceKind = "auto" | "moto" | "salud" | "vida" | "accidentes" | "funerario" | "hogar";
+export type InsuranceGroup = "vehiculos" | "personas" | "hogar";
+
+/** A whole-dollar figure to stablecoin base units, rounded to the cent. */
+export const usdUnits = (usd: number): bigint => BigInt(Math.round(usd * 100)) * (UNIT / 100n);
+
+export type PolicyOption = {
+  /** Tier id, unique within a kind ("rcv", "amplia", ...). */
+  tier: string;
+  name: string;
+  /** Annual premium. */
+  premium: bigint;
+  /** Main sum insured (what the policy pays at most for its main cover). */
+  sumInsured: bigint;
+  deductible: bigint;
+  coverages: string[];
+  available: boolean;
+  /** Why the option is not offered, when it is not. */
+  reason?: string;
+  recommended?: boolean;
+};
+
+/** What a policy needs before it is issued: the chosen option and who/what it covers. */
+export type PolicyDraft = {
+  kind: InsuranceKind;
+  tier: string;
+  name: string;
+  insured: string;
+  premium: bigint;
+  sumInsured: bigint;
+  deductible: bigint;
+  coverages: string[];
+};
+
+export type Policy = PolicyDraft & { number: string; planId: string; issuedAt: number; endsAt: number };
+
+export const INSURANCE_LINES: {
+  kind: InsuranceKind;
+  group: InsuranceGroup;
+  name: string;
+  headline: string;
+  /** Cheapest annual premium, for "desde". */
+  from: number;
+}[] = [
+  { kind: "auto", group: "vehiculos", name: "Carros y camionetas", headline: "RCV, pérdida total o cobertura amplia", from: 48 },
+  { kind: "moto", group: "vehiculos", name: "Motos", headline: "RCV y pérdida total para tu moto", from: 28 },
+  { kind: "salud", group: "personas", name: "Salud", headline: "Emergencias, hospitalización y consultas", from: 108 },
+  { kind: "vida", group: "personas", name: "Vida", headline: "Protege a tu familia si faltas", from: 11 },
+  { kind: "accidentes", group: "personas", name: "Accidentes personales", headline: "Muerte, invalidez y gastos médicos por accidente", from: 30 },
+  { kind: "funerario", group: "personas", name: "Funerario", headline: "Servicio completo para todo tu grupo familiar", from: 42 },
+  { kind: "hogar", group: "hogar", name: "Hogar", headline: "Incendio, robo, agua y responsabilidad civil", from: 45 },
+];
+
+export const lineOf = (kind: InsuranceKind) => INSURANCE_LINES.find((l) => l.kind === kind)!;
+
+// ------------------------------------------------------------------ vehicles
+
+export type VehicleType = "auto" | "pickup" | "moto";
+export type VehicleInput = {
+  type: VehicleType;
+  brand: string;
+  model: string;
+  year: number;
+  /** Market value in dollars. */
+  value: number;
+  use: "particular" | "trabajo";
+};
+
+export const VEHICLE_LIMITS: Record<VehicleType, { min: number; max: number }> = {
+  auto: { min: 2_000, max: 80_000 },
+  pickup: { min: 3_000, max: 90_000 },
+  moto: { min: 500, max: 15_000 },
+};
+
+const RCV_BASE: Record<VehicleType, number> = { auto: 48, pickup: 62, moto: 28 };
+const AMPLIA_RATE: Record<VehicleType, number> = { auto: 0.036, pickup: 0.039, moto: 0.052 };
+const AMPLIA_MAX_AGE: Record<VehicleType, number> = { auto: 12, pickup: 12, moto: 8 };
+const TOTAL_MAX_AGE = 20;
+
+export function vehicleAgeFactor(age: number): number {
+  if (age <= 3) return 1;
+  if (age <= 7) return 1.1;
+  if (age <= 12) return 1.22;
+  return 1.35;
+}
+
+export function quoteVehicle(v: VehicleInput, year = new Date().getFullYear()): PolicyOption[] {
+  const age = Math.max(0, year - v.year);
+  const use = v.use === "trabajo" ? 1.35 : 1;
+  const value = Math.min(Math.max(v.value, VEHICLE_LIMITS[v.type].min), VEHICLE_LIMITS[v.type].max);
+  const moto = v.type === "moto";
+  const rcv = RCV_BASE[v.type] * use;
+  const things = moto ? 1_500 : 3_000;
+  const people = moto ? 3_000 : 6_000;
+  const rcvCover = [`Daños a terceros (cosas) hasta $${things.toLocaleString("en-US")}`, `Daños a terceros (personas) hasta $${people.toLocaleString("en-US")}`, "Asistencia legal y defensa penal", "Grúa 24 h dentro de la ciudad"];
+
+  const totalAvailable = age <= TOTAL_MAX_AGE;
+  const ampliaAvailable = age <= AMPLIA_MAX_AGE[v.type];
+  const total = rcv + value * 0.014 * vehicleAgeFactor(age) * use;
+  const amplia = rcv + value * AMPLIA_RATE[v.type] * vehicleAgeFactor(age) * use;
+
+  return [
+    {
+      tier: "rcv",
+      name: "RCV",
+      premium: usdUnits(rcv),
+      sumInsured: usdUnits(people),
+      deductible: 0n,
+      coverages: rcvCover,
+      available: true,
+    },
+    {
+      tier: "perdida-total",
+      name: "Pérdida total + RCV",
+      premium: usdUnits(total),
+      sumInsured: usdUnits(value),
+      deductible: usdUnits(Math.max(moto ? 100 : 200, value * 0.1)),
+      coverages: ["Todo lo del RCV", "Robo o hurto total del vehículo", "Daños mayores al 75% de su valor", "Indemnización por el valor asegurado"],
+      available: totalAvailable,
+      reason: totalAvailable ? undefined : `Solo para vehículos de hasta ${TOTAL_MAX_AGE} años.`,
+      recommended: totalAvailable && !ampliaAvailable,
+    },
+    {
+      tier: "amplia",
+      name: "Cobertura amplia",
+      premium: usdUnits(amplia),
+      sumInsured: usdUnits(value),
+      deductible: usdUnits(Math.max(moto ? 100 : 150, value * 0.02)),
+      coverages: ["Todo lo de pérdida total", "Choques y daños parciales", "Robo de partes y accesorios", "Fenómenos naturales y motín", "Vehículo sustituto 7 días"],
+      available: ampliaAvailable,
+      reason: ampliaAvailable ? undefined : `Solo para vehículos de hasta ${AMPLIA_MAX_AGE[v.type]} años.`,
+      recommended: ampliaAvailable,
+    },
+  ];
+}
+
+// ------------------------------------------------------------------- people
+
+export type HealthInput = { age: number; dependents: number };
+export const HEALTH_MAX_AGE = 75;
+
+/** Monthly premium per person for the base tier, by age band. */
+export function healthMonthly(age: number): number {
+  if (age < 18) return 9;
+  if (age <= 35) return 14;
+  if (age <= 50) return 22;
+  if (age <= 65) return 38;
+  return 64;
+}
+
+const HEALTH_TIERS = [
+  { tier: "esencial", name: "Esencial", factor: 1, sum: 5_000, deductible: 100, coverages: ["Emergencias 24 h", "Hospitalización y cirugía", "Consultas con especialistas", "Laboratorio e imagenología básica"] },
+  { tier: "plus", name: "Plus", factor: 1.65, sum: 15_000, deductible: 50, coverages: ["Todo lo de Esencial", "Maternidad", "Odontología preventiva", "Telemedicina ilimitada"] },
+  { tier: "premium", name: "Premium", factor: 2.6, sum: 40_000, deductible: 0, coverages: ["Todo lo de Plus", "Enfermedades graves", "Medicamentos ambulatorios al 50%", "Emergencias en el exterior"] },
+];
+
+export function quoteHealth({ age, dependents }: HealthInput): PolicyOption[] {
+  const ok = age >= 18 && age <= HEALTH_MAX_AGE;
+  const deps = Math.max(0, Math.min(6, Math.floor(dependents)));
+  // Dependents are priced at the 18–35 band with a 15% family discount.
+  const monthly = healthMonthly(age) + deps * healthMonthly(30) * 0.85;
+  return HEALTH_TIERS.map((t, i) => ({
+    tier: t.tier,
+    name: t.name,
+    premium: usdUnits(monthly * t.factor * 12),
+    sumInsured: usdUnits(t.sum),
+    deductible: usdUnits(t.deductible),
+    coverages: t.coverages,
+    available: ok,
+    reason: ok ? undefined : `El titular debe tener entre 18 y ${HEALTH_MAX_AGE} años.`,
+    recommended: ok && i === 1,
+  }));
+}
+
+export const LIFE_MAX_AGE = 70;
+/** Annual rate per $1,000 insured, by age band. */
+export function lifeRate(age: number): number {
+  if (age < 30) return 1.1;
+  if (age < 45) return 1.6;
+  if (age < 60) return 3.2;
+  return 6.5;
+}
+
+export function quoteLife(age: number): PolicyOption[] {
+  const ok = age >= 18 && age <= LIFE_MAX_AGE;
+  return [10_000, 25_000, 50_000].map((sum, i) => ({
+    tier: `vida-${sum / 1000}k`,
+    name: `Vida $${(sum / 1000).toFixed(0)}k`,
+    premium: usdUnits((sum / 1000) * lifeRate(age)),
+    sumInsured: usdUnits(sum),
+    deductible: 0n,
+    coverages: ["Fallecimiento por cualquier causa", "Invalidez total y permanente", "Anticipo del 30% por enfermedad terminal", ...(sum >= 25_000 ? ["Doble indemnización por accidente"] : [])],
+    available: ok,
+    reason: ok ? undefined : `El asegurado debe tener entre 18 y ${LIFE_MAX_AGE} años.`,
+    recommended: ok && i === 1,
+  }));
+}
+
+export function quoteAccidents(age: number, risk: "oficina" | "campo"): PolicyOption[] {
+  const ok = age >= 18 && age <= 70;
+  const k = risk === "campo" ? 1.4 : 1;
+  return [
+    [5_000, 30],
+    [10_000, 48],
+    [20_000, 84],
+  ].map(([sum, premium], i) => ({
+    tier: `ap-${sum! / 1000}k`,
+    name: `Accidentes $${sum! / 1000}k`,
+    premium: usdUnits(premium! * k),
+    sumInsured: usdUnits(sum!),
+    deductible: 0n,
+    coverages: ["Muerte accidental", "Invalidez parcial o total por accidente", `Gastos médicos por accidente hasta $${((sum! * 0.2) / 1000).toFixed(0)}k`, "Cobertura 24 h, en el trabajo y fuera de él"],
+    available: ok,
+    reason: ok ? undefined : "El asegurado debe tener entre 18 y 70 años.",
+    recommended: ok && i === 1,
+  }));
+}
+
+export function quoteFuneral(members: number): PolicyOption[] {
+  const n = Math.max(1, Math.min(8, Math.floor(members)));
+  return [
+    { tier: "funerario-basico", name: "Básico", monthly: 3.5, coverages: ["Servicio funerario completo", "Capilla velatoria 24 h", "Traslado dentro del estado"] },
+    { tier: "funerario-plus", name: "Plus", monthly: 5, coverages: ["Todo lo de Básico", "Traslado nacional", "Parcela o cremación", "Asistencia psicológica"] },
+  ].map((t, i) => ({
+    tier: t.tier,
+    name: `Funerario ${t.name}`,
+    premium: usdUnits(t.monthly * n * 12),
+    sumInsured: usdUnits(t.monthly === 5 ? 3_000 : 1_800),
+    deductible: 0n,
+    coverages: t.coverages,
+    available: true,
+    recommended: i === 1,
+  }));
+}
+
+// --------------------------------------------------------------------- home
+
+export type HomeInput = { type: "casa" | "apartamento"; building: number; contents: number };
+
+export function quoteHome({ type, building, contents }: HomeInput): PolicyOption[] {
+  const b = Math.max(0, building), c = Math.max(0, contents);
+  const ok = b + c >= 5_000 && b <= 500_000;
+  const base = b * (type === "casa" ? 0.0022 : 0.0016);
+  return [
+    { tier: "hogar-basico", name: "Hogar Básico", premium: Math.max(45, base + c * 0.0035), coverages: ["Incendio y explosión", "Daños por agua", "Responsabilidad civil familiar $5k"] },
+    { tier: "hogar-total", name: "Hogar Total", premium: Math.max(65, base * 1.35 + c * 0.0055), coverages: ["Todo lo de Básico", "Robo de contenidos", "Terremoto e inundación", "Cerrajería, plomería y electricidad 24 h"] },
+  ].map((t, i) => ({
+    tier: t.tier,
+    name: t.name,
+    premium: usdUnits(t.premium),
+    sumInsured: usdUnits(b + c),
+    deductible: usdUnits(Math.max(100, b * 0.01)),
+    coverages: t.coverages,
+    available: ok,
+    reason: ok ? undefined : "La suma asegurada debe estar entre $5.000 y $500.000.",
+    recommended: ok && i === 1,
+  }));
+}
+
+// ----------------------------------------------------------------- policies
+
+/** A policy number: insurer prefix, line, issue month and a serial. */
+export function policyNumber(kind: InsuranceKind, at: number, serial = Math.floor(Math.random() * 90_000) + 10_000): string {
+  const d = new Date(at);
+  const ym = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return `ESC-${kind.slice(0, 3).toUpperCase()}-${ym}-${serial}`;
+}
+
+export const POLICY_MONTHS = 12;
+const addMonths = (at: number, months: number) => {
+  const d = new Date(at);
+  d.setMonth(d.getMonth() + months);
+  return d.getTime();
+};
+
+export function issuePolicy(draft: PolicyDraft, planId: string, at = Date.now()): Policy {
+  return { ...draft, number: policyNumber(draft.kind, at), planId, issuedAt: at, endsAt: addMonths(at, POLICY_MONTHS) };
+}
+
+export type PolicyState = "vigente" | "pagada" | "gracia" | "suspendida" | "anulada" | "vencida";
+
+export const POLICY_STATE: Record<PolicyState, { label: string; tone: "ok" | "warn" | "bad" | "muted"; detail: string }> = {
+  vigente: { label: "Vigente", tone: "ok", detail: "Cuotas al día: estás protegido." },
+  pagada: { label: "Vigente · pagada", tone: "ok", detail: "Prima pagada por completo." },
+  gracia: { label: "Vigente · paga pronto", tone: "warn", detail: "Tu cuota venció: estás en los días de gracia." },
+  suspendida: { label: "Suspendida", tone: "bad", detail: "Cuota en mora: la cobertura se reactiva al pagarla." },
+  anulada: { label: "Anulada", tone: "bad", detail: "El plan pasó a pérdida por mora." },
+  vencida: { label: "Vencida", tone: "muted", detail: "Terminó su año de vigencia. Renuévala." },
+};
+
+/**
+ * Where a policy stands. `plan` is its open plan, or undefined once the plan
+ * is closed (fully paid). `writtenOff` marks a plan that was written off.
+ */
+export function policyState(policy: Policy, plan: Plan | undefined, now: number, writtenOff = false): PolicyState {
+  if (now > policy.endsAt) return "vencida";
+  if (writtenOff) return "anulada";
+  if (!plan) return "pagada";
+  switch (planStatus(plan, now)) {
+    case "current":
+    case "closed":
+      return "vigente";
+    case "grace":
+      return "gracia";
+    case "late":
+      return "suspendida";
+    case "default":
+      return "anulada";
+  }
+}
+
+// ------------------------------------------------------------- persistence
+
+const json = {
+  stringify: (v: unknown) => JSON.stringify(v, (_, x) => (typeof x === "bigint" ? { $big: x.toString() } : x)),
+  parse: <T>(s: string): T => JSON.parse(s, (_, x) => (x && typeof x === "object" && "$big" in x ? BigInt(x.$big as string) : x)) as T,
+};
+const KEY = (owner: string) => `fundora.policies.${owner}`;
+
+export function loadPolicies(owner: string | null): Policy[] {
+  if (!owner) return [];
+  try {
+    return json.parse<Policy[]>(localStorage.getItem(KEY(owner)) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
+export function savePolicy(owner: string, policy: Policy) {
+  const list = [policy, ...loadPolicies(owner).filter((p) => p.number !== policy.number)];
+  localStorage.setItem(KEY(owner), json.stringify(list));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("fundora:policies"));
+}
+
+export function clearPolicies(owner: string) {
+  localStorage.removeItem(KEY(owner));
+}
+
+/** The policy a plan pays for, if any. */
+export const policyForPlan = (owner: string | null, planId: string) => loadPolicies(owner).find((p) => p.planId === planId);

@@ -12,7 +12,8 @@ Object.assign(globalThis, {
   },
 });
 
-const { DemoLedger, DEMO_LP, DEMO_STABLE } = await import("./demo");
+const { DemoLedger, DEMO_KEY, DEMO_LP, DEMO_STABLE } = await import("./demo");
+const { loadPolicies } = await import("./insurance");
 
 
 describe("demo ledger", () => {
@@ -22,10 +23,13 @@ describe("demo ledger", () => {
     ledger = new DemoLedger(() => {});
   });
 
-  it("starts from a Plata buyer with three plans", () => {
+  it("starts from a Plata buyer with three purchases and a car policy", () => {
     const s = ledger.snapshot();
     expect(s.profile?.profile.level).toBe(3);
-    expect(s.plans).toHaveLength(3);
+    expect(s.plans).toHaveLength(4);
+    const policies = loadPolicies(DEMO_KEY);
+    expect(policies).toHaveLength(1);
+    expect(s.plans.some((p) => p.plan.planId === policies[0]!.planId)).toBe(true);
     expect(s.balance[DEMO_STABLE]).toBe(parseUnits("1250"));
   });
 
@@ -48,7 +52,7 @@ describe("demo ledger", () => {
     const { built, plan } = await ledger.purchase({ merchantId: "modaurbana", price });
     await built.submit();
     const after = ledger.snapshot();
-    expect(after.plans).toHaveLength(4);
+    expect(after.plans).toHaveLength(5);
     expect(after.balance[DEMO_STABLE]).toBe(before.balance[DEMO_STABLE]! - plan.downPayment);
     expect(after.pool!.state.outstanding).toBe(before.pool!.state.outstanding + plan.principal);
     expect(after.profile!.profile.points).toBe(before.profile!.profile.points + plan.downPayment / 1_000_000n);

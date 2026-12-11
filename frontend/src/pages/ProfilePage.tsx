@@ -9,6 +9,8 @@ import {
   IconBag,
   IconChart,
   IconCrown,
+  IconScales,
+  IconShield,
   IconStore,
   IconUser,
   Activity,
@@ -39,7 +41,9 @@ export function ProfilePage({ nav }: { nav: Nav }) {
   ];
   const rows: { icon: AppIcon; label: string; hint?: string; go: Page }[] = [
     { icon: IconCrown, label: "Fundora Club", hint: "Niveles, beneficios y puntos", go: "club" },
+    { icon: IconShield, label: "Mis seguros", hint: "Pólizas de carro, salud y hogar en cuotas", go: "seguros" },
     { icon: IconChart, label: "Fundora Earn", hint: "Invierte en el pool de crédito", go: "invertir" },
+    { icon: IconScales, label: "Cómo funciona", hint: "Modalidades, niveles y reglas", go: "modalidades" },
     { icon: IconStore, label: "Comercios", hint: "Tiendas y cobros con QR", go: "comercios" },
     { icon: Activity, label: "Actividad", hint: "Tus transacciones on-chain", go: "actividad" },
     { icon: Settings, label: "Configuración", hint: `Red ${NETWORK_LABEL}`, go: "configuracion" },

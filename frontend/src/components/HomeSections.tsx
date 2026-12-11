@@ -13,14 +13,23 @@ import {
   ChevronLeft,
   ChevronRight,
   IconCalendar,
+  IconCar,
   IconCrown,
   IconHandCoins,
+  IconHeartbeat,
+  IconHouse,
+  IconLifebuoy,
+  IconLotus,
+  IconMoto,
   IconReceipt,
   IconScan,
+  IconShield,
   IconStore,
+  IconUmbrella,
   ShieldCheck,
   Sparkles,
 } from "./icons";
+import { INSURANCE_LINES, type InsuranceKind, usdUnits } from "../lib/insurance";
 import { planLabel, usePay } from "./PlanRow";
 import { useMerchantIds } from "./StoreModal";
 import { Sparkline, TxButton } from "./ui";
@@ -452,14 +461,15 @@ export function NextPayment({ nav }: { nav: Nav }) {
 export function QuickActions({ nav }: { nav: Nav }) {
   const actions: { icon: AppIcon; label: string; onClick: () => void; wide?: boolean }[] = [
     { icon: IconScan, label: "Pagar en tienda", onClick: nav.payInStore },
-    { icon: IconReceipt, label: "Simular compra", onClick: nav.simulate },
+    { icon: IconShield, label: "Seguros", onClick: () => nav.go("seguros") },
     { icon: IconCalendar, label: "Pagar cuotas", onClick: () => nav.go("cuotas") },
-    { icon: IconHandCoins, label: "Invertir y ganar", onClick: () => nav.go("invertir") },
+    { icon: IconReceipt, label: "Simular compra", onClick: nav.simulate },
+    { icon: IconHandCoins, label: "Invertir y ganar", onClick: () => nav.go("invertir"), wide: true },
     { icon: IconCrown, label: "Fundora Club", onClick: () => nav.go("club"), wide: true },
     { icon: IconStore, label: "Comercios", onClick: () => nav.go("comercios"), wide: true },
   ];
   return (
-    <div className="grid grid-cols-4 gap-2.5 md:gap-3 lg:grid-cols-6">
+    <div className="grid grid-cols-4 gap-2.5 md:gap-3 lg:grid-cols-7">
       {actions.map(({ icon: Icon, label, onClick, wide }) => (
         <button key={label} onClick={onClick} className={`card card-hover flex-col items-center gap-2 px-1.5 pb-3.5 pt-4 text-center ${wide ? "hidden lg:flex" : "flex"}`}>
           <Icon duo size={36} />
@@ -467,6 +477,50 @@ export function QuickActions({ nav }: { nav: Nav }) {
         </button>
       ))}
     </div>
+  );
+}
+
+// ------------------------------------------------------ insurance
+
+const LINE_ICON: Record<InsuranceKind, AppIcon> = {
+  auto: IconCar,
+  moto: IconMoto,
+  salud: IconHeartbeat,
+  vida: IconUmbrella,
+  accidentes: IconLifebuoy,
+  funerario: IconLotus,
+  hogar: IconHouse,
+};
+
+/** "Protege lo que más quieres": the insurance lines, financed like any purchase. */
+export function InsuranceStrip({ nav }: { nav: Nav }) {
+  return (
+    <section className="card overflow-hidden">
+      <div className="flex flex-col gap-5 p-5 md:p-6 xl:flex-row xl:items-center">
+        <div className="xl:w-[300px] xl:shrink-0">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-mint px-2.5 py-1 text-[12px] font-bold uppercase tracking-wider text-deal">
+            <ShieldCheck size={14} weight="bold" /> Fundora Seguros
+          </span>
+          <h2 className="mt-2.5 font-display text-[22px] font-bold leading-tight tracking-tight md:text-[24px]">Protege lo que más quieres</h2>
+          <p className="mt-1.5 text-[14.5px] leading-relaxed text-slate">Tu póliza en cuotas sin intereses, vigente desde hoy.</p>
+          <button onClick={() => nav.go("seguros")} className="btn-ink mt-4 inline-flex h-11 items-center gap-2 px-5 text-[14.5px]">
+            Cotizar ahora <ArrowRight size={16} weight="bold" />
+          </button>
+        </div>
+        <div className="rail -mx-5 min-w-0 flex-1 !gap-3 px-5 md:-mx-6 md:px-6 xl:mx-0 xl:px-0">
+          {INSURANCE_LINES.map((l) => {
+            const Icon = LINE_ICON[l.kind];
+            return (
+              <button key={l.kind} onClick={() => nav.go("seguros")} className="flex w-[148px] shrink-0 flex-col rounded-2xl bg-fog p-4 text-left transition hover:bg-mint">
+                <Icon duo size={36} />
+                <span className="mt-3 text-[15px] font-semibold leading-tight">{l.name}</span>
+                <span className="tabular mt-1 text-[12.5px] text-slate">desde {usd(usdUnits(l.from), 0)}/año</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -488,7 +542,7 @@ export function ProductWideCard({ p, onClick, count }: { p: Product; onClick: ()
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between py-4 pr-4">
         <div>
-          <p className="line-clamp-2 text-[14px] font-medium uppercase leading-snug tracking-wide text-ink/85">{p.name}</p>
+          <p className="line-clamp-2 text-[14.5px] font-semibold leading-snug text-ink">{p.name}</p>
           <Money value={p.price} whole className="mt-1.5 block font-display text-[24px] font-bold" />
         </div>
         <p className="flex items-center gap-1.5 text-[13px] font-semibold text-deal">
@@ -546,7 +600,7 @@ export function CategoryChips({ nav }: { nav: Nav }) {
       {CATEGORIES.map((c) => {
         const Icon = CATEGORY_ICON[c.id];
         return (
-          <button key={c.id} onClick={() => nav.go("explorar", `cat:${c.id}`)} className="chip h-12 px-5 text-[15px]">
+          <button key={c.id} onClick={() => (c.id === "insurance" ? nav.go("seguros") : nav.go("explorar", `cat:${c.id}`))} className="chip h-12 px-5 text-[15px]">
             <Icon duo size={22} /> {c.label}
           </button>
         );
@@ -594,12 +648,12 @@ export function Featured({ nav }: { nav: Nav }) {
 /** A photo tile per category. */
 export function CategoryTiles({ nav }: { nav: Nav }) {
   return (
-    <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
-      {CATEGORIES.filter((c) => c.id !== "daily").map((c) => (
-        <button key={c.id} onClick={() => nav.go("explorar", `cat:${c.id}`)} className="group relative aspect-[4/5] overflow-hidden rounded-2xl text-left">
+    <div className="grid grid-cols-4 gap-2 sm:gap-2.5 xl:grid-cols-8">
+      {CATEGORIES.map((c) => (
+        <button key={c.id} onClick={() => (c.id === "insurance" ? nav.go("seguros") : nav.go("explorar", `cat:${c.id}`))} className="group relative aspect-[3/4] overflow-hidden rounded-2xl text-left">
           <ProductPhoto image={c.photo} className="absolute inset-0" />
           <span className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent" />
-          <span className="absolute inset-x-2.5 bottom-2.5 text-[13.5px] font-bold text-white">{c.label}</span>
+          <span className="absolute inset-x-2 bottom-2 text-[12.5px] font-bold leading-tight text-white sm:text-[13.5px]">{c.label}</span>
         </button>
       ))}
     </div>

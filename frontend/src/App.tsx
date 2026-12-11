@@ -18,7 +18,9 @@ import { HomePage } from "./pages/HomePage";
 import { InstallmentsPage } from "./pages/InstallmentsPage";
 import { InvestPage } from "./pages/InvestPage";
 import { MerchantsPage } from "./pages/MerchantsPage";
+import { ModalitiesPage } from "./pages/ModalitiesPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { InsurancePage } from "./pages/InsurancePage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SupportPage } from "./pages/SupportPage";
 import { WalletPage } from "./pages/WalletPage";
@@ -36,6 +38,8 @@ export type Page =
   | "configuracion"
   | "soporte"
   | "perfil"
+  | "seguros"
+  | "modalidades"
   | "pagar";
 
 export type Nav = {
@@ -102,6 +106,8 @@ export function App() {
     configuracion: <SettingsPage />,
     soporte: <SupportPage nav={nav} />,
     perfil: <ProfilePage nav={nav} />,
+    seguros: <InsurancePage nav={nav} />,
+    modalidades: <ModalitiesPage nav={nav} />,
     pagar: <HomePage nav={nav} />,
   };
 

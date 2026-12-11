@@ -3,8 +3,9 @@ import { BPS, installments, LEVEL_NAMES, levelForPoints, levelInfo, lineLimit, m
 import { type CSSProperties, useMemo, useState } from "react";
 
 import type { Nav } from "../App";
-import { rememberPlanProduct } from "../lib/activity";
-import { MERCHANT_NAMES, type Product } from "../lib/catalog";
+import { rememberPlanLabel, rememberPlanProduct } from "../lib/activity";
+import { issuePolicy, type Policy, savePolicy } from "../lib/insurance";
+import { MERCHANT_NAMES, type Product, PRODUCTS } from "../lib/catalog";
 import { date, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
 import { Doodle, LevelBadge, ProductPhoto } from "./Art";
@@ -17,7 +18,7 @@ const clamp = (v: bigint, lo: bigint, hi: bigint) => (v < lo ? lo : v > hi ? hi 
 const roundUp = (v: bigint) => ((v + UNIT - 1n) / UNIT) * UNIT;
 
 export function BuyModal({ product, onClose, nav }: { product: Product; onClose: () => void; nav: Nav }) {
-  const { merchants, profile, pool, config, balance, stableUnit, wallet, run, demo } = useFundora();
+  const { merchants, profile, pool, config, balance, stableUnit, wallet, run, demo, keyHash } = useFundora();
   const merchant = merchants.find((m) => m.merchant.merchantId === stringToHex(product.merchantId))?.merchant;
   const level = profile?.profile.level ?? 1;
   const info = levelInfo(level);
@@ -25,6 +26,7 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
   const maxDown = product.price - BigInt(installments(level)) * UNIT;
   const [down, setDown] = useState(minDown);
   const [done, setDone] = useState<{ down: bigint; first: number; count: number; each: bigint } | null>(null);
+  const [issued, setIssued] = useState<Policy | undefined>();
 
   const q = useMemo(() => quote(level, product.price, Number(merchant?.feeBps ?? 0n), down), [level, product.price, merchant, down]);
   const interval = config?.intervalMs ?? 14 * DAY;
@@ -62,6 +64,12 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
       async (c) => {
         const { built, plan } = await c.purchase({ merchantId: product.merchantId, price: product.price, downPayment: down });
         rememberPlanProduct(plan.planId, product.id);
+        if (!PRODUCTS.some((p) => p.id === product.id)) rememberPlanLabel(plan.planId, { name: product.name, image: product.image });
+        if (product.policy && keyHash) {
+          const policy = issuePolicy(product.policy, plan.planId);
+          savePolicy(keyHash, policy);
+          setIssued(policy);
+        }
         return built;
       },
       { kind: "purchase", title: "Nuevo acuerdo creado", detail: product.name, amount: usd(product.price), success: "¡Compra financiada!" },
@@ -74,17 +82,29 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
 
   if (done) {
     return (
-      <Modal title="Compra financiada" onClose={onClose}>
+      <Modal title={issued ? "Póliza emitida" : "Compra financiada"} onClose={onClose}>
         <div className="flex flex-col items-center py-2 text-center">
-          <Doodle name="dancing" className="pop h-44 w-56" />
-          <h3 className="mt-3 font-display text-[26px] font-bold tracking-tight">¡Listo! Ya es tuyo</h3>
+          <Doodle name={issued ? "loving" : "dancing"} className="pop h-44 w-56" />
+          <h3 className="mt-3 font-display text-[26px] font-bold tracking-tight">{issued ? "¡Ya estás protegido!" : "¡Listo! Ya es tuyo"}</h3>
+          {issued && (
+            <div className="mt-3 w-full rounded-2xl border border-mist bg-white p-4 text-left">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[12.5px] font-semibold uppercase tracking-wider text-slate">Póliza N.º</p>
+                <span className="rounded-full bg-mint px-2.5 py-0.5 text-[12px] font-bold text-deal">Vigente</span>
+              </div>
+              <p className="tabular mt-0.5 font-display text-[19px] font-bold">{issued.number}</p>
+              <p className="mt-1 text-[13.5px] text-slate">
+                {issued.name} · {issued.insured} · vigente hasta el {date(issued.endsAt)}
+              </p>
+            </div>
+          )}
           <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-slate">
             Pagaste <b className="text-ink">{usd(done.down)}</b> hoy por <b className="text-ink">{product.name}</b>. Te quedan {done.count} cuotas de{" "}
             <b className="text-ink">{usd(done.each)}</b>, la primera el {date(done.first)}.
           </p>
           <div className="mt-5 grid w-full grid-cols-2 gap-3 text-left">
             <div className="rounded-2xl bg-fog p-3.5">
-              <p className="text-[12.5px] text-slate">El comercio recibió</p>
+              <p className="text-[12.5px] text-slate">{issued ? "La aseguradora recibió" : "El comercio recibió"}</p>
               <p className="tabular font-display text-lg font-bold">{usd(q.price - q.merchantFee)}</p>
             </div>
             <div className="rounded-2xl bg-mint p-3.5">

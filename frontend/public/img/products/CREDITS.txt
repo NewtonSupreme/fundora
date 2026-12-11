@@ -20,6 +20,7 @@ bike.webp: "Bike Bicycle" by Markus Spiske (CC0), https://stocksnap.io/photo/bik
 sunglasses.webp: "Sunglasses Summer" by Jakub Rostkowski (CC0), https://stocksnap.io/photo/sunglasses-summer-EVAARS1W4M
 course.webp: "Developer Discuss" by Christina Morillo (CC0), https://stocksnap.io/photo/developer-discuss-OEIJJX36TI
 ball.webp: "Soccer Ball" by Michal Jarmoluk (CC0), https://stocksnap.io/photo/soccer-ball-1Q2U0J72YG
+cars.webp: "Cars Traffic" by Nabeel Syed (CC0), https://stocksnap.io/photo/cars-traffic-OEP6DXZE7T
 checkup.webp: "Stethoscope Medical" by Negative Space (CC0), https://stocksnap.io/photo/stethoscope-medical-9M1HWW2JFV
 groceries.webp: "Basket Groceries" by leonie wise (CC0), https://stocksnap.io/photo/basket-groceries-CUPJ7AU7JD
 bakery.webp: "Baking Bread" by Igor Trepeshchenok (CC0), https://stocksnap.io/photo/baking-bread-XXNL0MZLOR
@@ -32,3 +33,29 @@ hero_shop.webp: "People Woman" by Freestocks.org (CC0), https://stocksnap.io/pho
 hero_shop2.webp: "Elegant Woman" by Bruce Mars (CC0), https://stocksnap.io/photo/elegant-woman-GE7GGDMILW
 market.webp: "Market Fruits" by Agnieszka%20Wal%u0119dziak (CC0), https://stocksnap.io/photo/market-fruits-VBQSBXBAO8
 pay.webp: "Laptop Work" by Matt Moloney (CC0), https://stocksnap.io/photo/laptop-work-DIHXDJ07WY
+
+Cut-out product images (cut/)
+-----------------------------
+cut/tv, cut/watch:
+  original 3D studio renders made for Fundora (three.js, brand-neutral devices). Same licence as the repository.
+cut/headphones, cut/ball, cut/bike, cut/sunglasses, cut/sofa, cut/sneakers:
+  backgrounds removed from the CC0 StockSnap photos credited above (headphones, ball, bike,
+  sunglasses, sofa and sneakers respectively).
+
+Real branded products (cut/), from Wikimedia Commons
+----------------------------------------------------
+These are photographs of real retail products, used to show what a purchase looks like.
+Fundora and its demo stores are not affiliated with, sponsored or endorsed by Apple, Samsung,
+Xiaomi, Sony or Nintendo; product names and marks belong to their owners. Each file below is a
+derivative of the credited photo (background removed, cropped and resized) and is distributed
+under the same licence as its source.
+cut/iphone-15-pro.webp: "IPhone 15 pro.png" by Ka Kit Pang (CC BY-SA 4.0), https://commons.wikimedia.org/wiki/File:IPhone_15_pro.png
+cut/iphone-15-pro-max.webp: "IPhone 15 pro max.png" by Ka Kit Pang (CC BY-SA 4.0), https://commons.wikimedia.org/wiki/File:IPhone_15_pro_max.png
+cut/galaxy-s24-ultra.webp: "Samsung Galaxy S24 Ultra and Pen with grey Background.jpg" by SimonWaldherr (CC BY-SA 4.0), https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_S24_Ultra_and_Pen_with_grey_Background.jpg
+cut/macbook-air.webp: "Macbook Air.png" by 嘉傑 (Public domain), https://commons.wikimedia.org/wiki/File:Macbook_Air.png
+cut/ps5.webp: "PlayStation 5 and DualSense with transparent background.png" by Soberian (this retouched file), Osh33m (original photograph) (CC BY-SA 4.0), https://commons.wikimedia.org/wiki/File:PlayStation_5_and_DualSense_with_transparent_background.png
+cut/switch-oled.webp: "Nintendo Switch – OLED-Modell-Konsole 20230506 HOF01643 RAW-Export.png" by PantheraLeo1359531 (CC BY 4.0), https://commons.wikimedia.org/wiki/File:Nintendo_Switch_%E2%80%93_OLED-Modell-Konsole_20230506_HOF01643_RAW-Export.png
+cut/airpods-pro.webp: "AirPods Pro 3 with case.jpg" by Auggie G (CC BY 3.0), https://commons.wikimedia.org/wiki/File:AirPods_Pro_3_with_case.jpg
+cut/poco-x3-pro.webp: "Poco X3 Pro.jpg" by LOOOKI (CC BY-SA 4.0), https://commons.wikimedia.org/wiki/File:Poco_X3_Pro.jpg
+cut/poco-m4-pro.webp: "Front of POCO M4 Pro (1).jpg" by Maksdroider (CC BY-SA 4.0), https://commons.wikimedia.org/wiki/File:Front_of_POCO_M4_Pro_(1).jpg
+cut/ipad-air.webp: "IPad Air 5th Generation 2024.jpg" by Captainmorlypogi1959 (CC BY-SA 4.0), https://commons.wikimedia.org/wiki/File:IPad_Air_5th_Generation_2024.jpg
