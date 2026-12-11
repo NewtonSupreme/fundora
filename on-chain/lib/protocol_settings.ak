@@ -1,39 +1,49 @@
+use aiken/crypto.{VerificationKeyHash}
 use cardano/assets.{AssetName, PolicyId}
 use cardano/transaction.{Transaction}
 use contracts_library/settings/utils.{get_settings_datum}
 
-// This module only *reads* the Settings UTxO. The Settings validator itself is
-// not compiled here and is not in blueprint/plutus.json: it ships precompiled in
-// the `@contracts-library/meshjs` npm package, which the off-chain component
-// uses to deploy and update it (from the project root):
+// Fundora's protocol-wide configuration lives in a contracts-library Settings
+// UTxO. Fundora only *reads* it (as a reference input); the Settings validator
+// ships precompiled in `@contracts-library/meshjs`, and changes go through its
+// two-step propose → apply flow, so borrowers, merchants and liquidity
+// providers always get `applyDelay` of notice before a parameter changes.
 //
-//   just -f off-chain/Justfile settings-init   # launch it (pause_protocol = false)
-//   just -f off-chain/Justfile pause           # set pause_protocol = true
-//   just -f off-chain/Justfile unpause         # set pause_protocol = false
-//
-// The gift card is bound to that deployment's settings NFT through the
-// `redeem` validator's parameters.
+//   just -f off-chain/Justfile settings-init   # launch it
+//   just -f off-chain/Justfile pause           # pause new credit
+//   just -f off-chain/Justfile unpause
 
-/// The protocol-wide settings stored in the contracts-library Settings UTxO
-/// (its datum's `current` field). A single-field record encodes as
-/// `Constr(0, [_])`, the shape the library's `settings_typed` validator
-/// requires (the variant this project deploys). To hold more settings, wrap
-/// them in that single field (e.g. `ProtocolSettings { params: Params }`), or
-/// build your own Settings validator with contracts-library-aiken.
+/// The value stored in the Settings datum's `current` field. The typed
+/// Settings validator only accepts a single-field record (`Constr(0, [_])`),
+/// so every parameter is wrapped in `config`.
 pub type ProtocolSettings {
-  pause_protocol: Bool,
+  config: FundoraConfig,
 }
 
-/// Read the settings from the transaction's reference input that holds the
-/// settings NFT. Fails if that reference input is missing or malformed.
-/// `settings_policy` and `settings_token_name` must come from validator
-/// parameters, never from a datum or redeemer.
+/// Governed protocol parameters.
+pub type FundoraConfig {
+  /// While `True`, no new profile, purchase or liquidity deposit is accepted.
+  /// Repayments and liquidity withdrawals always stay open.
+  paused: Bool,
+  /// Key that approves merchants (KYB) and manages the merchant registry.
+  admin: VerificationKeyHash,
+  /// Time between installments, in milliseconds (14 days on preprod).
+  interval_ms: Int,
+  /// Extra time after a due date before a payment counts as late.
+  grace_ms: Int,
+  /// Late fee charged on an overdue installment, in basis points.
+  late_fee_bps: Int,
+}
+
+/// Read the configuration from the reference input holding the settings NFT.
+/// Fails if that reference input is missing or malformed. `settings_policy`
+/// and `settings_token_name` must come from validator parameters.
 pub fn read(
   tx: Transaction,
   settings_policy: PolicyId,
   settings_token_name: AssetName,
-) -> ProtocolSettings {
+) -> FundoraConfig {
   let datum = get_settings_datum(tx, settings_policy, settings_token_name)
-  expect settings: ProtocolSettings = datum.current
-  settings
+  expect ProtocolSettings { config }: ProtocolSettings = datum.current
+  config
 }
