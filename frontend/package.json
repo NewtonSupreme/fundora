@@ -1,0 +1,39 @@
+{
+  "name": "fundora-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Fundora web app: buy now, pay later on Cardano (preprod)",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "blueprint": "node ../off-chain/scripts/bundle-blueprint.mjs",
+    "predev": "npm run blueprint",
+    "dev": "vite",
+    "prebuild": "npm run blueprint",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "pretest": "npm run blueprint",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@contracts-library/meshjs": "0.2.0",
+    "@fontsource-variable/plus-jakarta-sans": "^5.1.0",
+    "@meshsdk/core": "2.0.1",
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.0",
+    "vite-plugin-node-polyfills": "^0.28.0",
+    "vitest": "^2.1.9"
+  }
+}

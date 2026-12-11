@@ -33,8 +33,22 @@ test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'
     @just -f devnet/Justfile test
 
+# --- Frontend (Vite + React) ---
+build-frontend:
+    @echo '{{BOLD + CYAN}}▶ frontend · building · Vite{{NORMAL}}'
+    @just -f frontend/Justfile build
+
+# Serve the Fundora web app against preprod at http://localhost:5173
+frontend: build-on-chain
+    @just -f frontend/Justfile dev
+
+# Deploy Fundora (Settings, pool, reference script, merchants, liquidity) to
+# CARDANO_NETWORK, or to the local devnet when one is running.
+deploy: build-on-chain
+    @just -f off-chain/Justfile deploy
+
 # --- Aggregate tasks ---
-build: build-on-chain build-off-chain
+build: build-on-chain build-off-chain build-frontend
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'
 
 # Build the blueprint first (consumers read ../blueprint/plutus.json), then run
@@ -47,5 +61,6 @@ clean:
     just -f on-chain/Justfile clean
     just -f off-chain/Justfile clean
     just -f devnet/Justfile clean
+    just -f frontend/Justfile clean
     rm -f blueprint/plutus.json
     @echo '{{BOLD + GREEN}}✓ Clean complete{{NORMAL}}'

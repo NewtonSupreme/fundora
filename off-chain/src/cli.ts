@@ -37,10 +37,12 @@ import { chainTime, DAY_MS, launchSettings } from "./settings.js";
 /** Demo merchants, with Cashea-like discount rates (MDR) per category. */
 export const DEMO_MERCHANTS: { id: string; name: string; line: Line; feeBps: number }[] = [
   { id: "techstore", name: "TechStore", line: "main", feeBps: 400 },
-  { id: "motoexpress", name: "MotoExpress", line: "main", feeBps: 400 },
+  { id: "casahogar", name: "Casa & Hogar", line: "main", feeBps: 400 },
   { id: "modaurbana", name: "Moda Urbana", line: "main", feeBps: 400 },
-  { id: "mercadocentral", name: "Mercado Central", line: "daily", feeBps: 300 },
+  { id: "academiaplus", name: "Academia+", line: "main", feeBps: 400 },
+  { id: "deportesya", name: "Deportes Ya", line: "main", feeBps: 400 },
   { id: "farmaciasalud", name: "Farmacia Salud", line: "daily", feeBps: 300 },
+  { id: "mercadocentral", name: "Mercado Central", line: "daily", feeBps: 300 },
   { id: "saborcriollo", name: "Sabor Criollo", line: "daily", feeBps: 500 },
 ];
 

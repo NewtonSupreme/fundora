@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #06110d;
+  --color-ink-2: #0b1a15;
+  --color-ink-3: #11251e;
+  --color-line: #1c3a2f;
+  --color-neon: #1ee38a;
+  --color-neon-2: #14c477;
+  --color-moss: #0e7c4a;
+  --color-paper: #f3f6f5;
+  --color-mist: #e6ecea;
+  --color-slate: #5b6b66;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--color-ink);
+  color: #0b1a15;
+  -webkit-font-smoothing: antialiased;
+}
+
+.glow {
+  box-shadow: 0 0 0 1px rgb(30 227 138 / 0.25), 0 10px 40px -10px rgb(30 227 138 / 0.45);
+}
+.card {
+  background: white;
+  border-radius: 1.1rem;
+  border: 1px solid #e3e9e7;
+  box-shadow: 0 1px 2px rgb(6 17 13 / 0.04), 0 8px 24px -16px rgb(6 17 13 / 0.18);
+}
+.card-dark {
+  background: radial-gradient(120% 120% at 100% 0%, #123d2c 0%, #0b1a15 45%, #06110d 100%);
+  border-radius: 1.1rem;
+  border: 1px solid #1c3a2f;
+  color: white;
+}
+.btn-neon {
+  background: linear-gradient(180deg, #2af29a, #14c477);
+  color: #04140c;
+  font-weight: 700;
+  border-radius: 0.8rem;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s;
+  box-shadow: 0 8px 24px -10px rgb(30 227 138 / 0.7);
+}
+.btn-neon:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+.btn-neon:disabled {
+  filter: grayscale(0.6) brightness(0.8);
+  transform: none;
+  cursor: not-allowed;
+}
+.btn-moss {
+  background: #0e7c4a;
+  color: white;
+  font-weight: 700;
+  border-radius: 0.6rem;
+  transition: background 0.15s;
+}
+.btn-moss:hover {
+  background: #0b6a3f;
+}
+.btn-moss:disabled {
+  background: #8aa79a;
+  cursor: not-allowed;
+}
+.btn-ghost {
+  border: 1px solid #d5dfdb;
+  border-radius: 0.7rem;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+.btn-ghost:hover {
+  background: #eef3f1;
+}
+.mark {
+  -webkit-mask: url(/img/mark.png) center / contain no-repeat;
+  mask: url(/img/mark.png) center / contain no-repeat;
+  background: linear-gradient(135deg, #5bffb7 0%, #1ee38a 45%, #0e9f5f 100%);
+}
+.text-gradient {
+  background: linear-gradient(90deg, #2af29a, #1ee38a 60%, #9dffd2);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.scroll-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: #c9d6d1;
+  border-radius: 8px;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #e8eeec;
+  border-radius: 0.5rem;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  animation: shimmer 1.4s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .skeleton::after {
+    animation: none;
+  }
+}

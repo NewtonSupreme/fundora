@@ -337,11 +337,15 @@ export class Fundora {
   }
 
   /** The connected wallet's change address and payment key hash. */
-  async walletKey(): Promise<{ address: string; keyHash: string; utxos: UTxO[] }> {
+  async walletKey(): Promise<{ address: string; keyHash: string; balance: Record<string, bigint> }> {
     const { changeAddress, utxos } = await this.builder.readPayer(this.requireWallet());
     const { pubKeyHash } = deserializeAddress(changeAddress);
     if (!pubKeyHash) throw new Error("The wallet's address has no payment key");
-    return { address: changeAddress, keyHash: pubKeyHash, utxos: utxos as unknown as UTxO[] };
+    const balance: Record<string, bigint> = {};
+    for (const u of utxos) {
+      for (const [unit, q] of Object.entries(u.value)) balance[unit] = (balance[unit] ?? 0n) + q;
+    }
+    return { address: changeAddress, keyHash: pubKeyHash, balance };
   }
 
   private build(parts: Parameters<TxBuilder["build"]>[0]): Promise<BuiltTx> {

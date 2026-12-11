@@ -1,0 +1,20 @@
+# Frontend component: the Fundora web app (Vite + React), against preprod.
+# Part of fundora. Reads ../deployments/<network>.json and the bundled
+# blueprint (../blueprint/plutus.json, built by the on-chain component).
+# Configure the chain provider in .env.local (see .env.example).
+
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+build: _install
+    @npm run --silent build
+
+test: _install
+    @npm run --silent test
+
+# Serve the app at http://localhost:5173
+dev: _install
+    npm run dev
+
+clean:
+    @rm -rf node_modules dist
