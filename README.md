@@ -187,9 +187,11 @@ blueprint/     CIP-57 blueprint produced by the on-chain build
 Scaffolded with **cardano-init** (`--contracts-library`, Aiken + MeshJS + Yaci).
 Open-source parts used: IOG's contracts-library (Settings validator and its
 MeshJS bindings), MeshJS, Aiken stdlib, Yaci DevKit, React, Tailwind CSS,
-lucide icons, [Fluent Emoji 3D](https://github.com/microsoft/fluentui-emoji)
-artwork by Microsoft (MIT, see `frontend/public/img/3d/LICENSE-fluentui-emoji.txt`)
-and `qrcode`. Everything in `on-chain/lib/fundora`, `on-chain/validators`,
+[Phosphor Icons](https://phosphoricons.com) (MIT), the Poppins and Plus Jakarta
+Sans typefaces (OFL), [Open Doodles](https://www.opendoodles.com) by Pablo
+Stanley (CC0, through the MIT `react-open-doodles` package), CC0 product
+photography from [StockSnap](https://stocksnap.io) (listed in
+`frontend/public/img/products/CREDITS.txt`) and `qrcode`. Everything in `on-chain/lib/fundora`, `on-chain/validators`,
 `off-chain/src` and `frontend/src` was written for Fundora.
 
 ## Security notes

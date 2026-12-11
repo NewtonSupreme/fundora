@@ -1,23 +1,26 @@
+import type { Nav, Page } from "../App";
 import { asset } from "../lib/catalog";
 import {
   Activity,
+  type AppIcon,
   CalendarClock,
   Compass,
   Crown,
   FileText,
   HelpCircle,
   Home,
+  IconCalendar,
+  IconUser,
   PiggyBank,
   QrCode,
   Settings,
+  ShoppingBag,
   Store,
   Wallet,
-} from "lucide-react";
-
-import type { Nav, Page } from "../App";
+} from "./icons";
 import { Logo } from "./Logo";
 
-const ITEMS: { id: Page; label: string; icon: typeof Home }[] = [
+const ITEMS: { id: Page; label: string; icon: AppIcon }[] = [
   { id: "inicio", label: "Inicio", icon: Home },
   { id: "financiacion", label: "Mi financiación", icon: FileText },
   { id: "explorar", label: "Explorar", icon: Compass },
@@ -33,35 +36,33 @@ const ITEMS: { id: Page; label: string; icon: typeof Home }[] = [
 
 export function Sidebar({ page, nav }: { page: Page; nav: Nav }) {
   return (
-    <aside className="scroll-thin hidden w-[236px] shrink-0 flex-col overflow-y-auto bg-ink px-4 pb-5 pt-9 lg:flex">
-      <button onClick={() => nav.go("inicio")} className="px-3 text-left">
+    <aside className="on-dark scroll-thin hidden w-[244px] shrink-0 flex-col overflow-y-auto bg-ink px-4 pb-5 pt-8 lg:flex">
+      <button onClick={() => nav.go("inicio")} className="px-3 text-left" aria-label="Fundora, inicio">
         <Logo />
       </button>
-      <nav className="mt-9 flex flex-col gap-1.5">
+      <nav className="mt-8 flex flex-col gap-1" aria-label="Principal">
         {ITEMS.map(({ id, label, icon: Icon }) => {
-          const active = page === id;
+          const active = page === id || (id === "club" && page === "perfil");
           return (
             <button
               key={id}
               onClick={() => nav.go(id)}
               aria-current={active ? "page" : undefined}
-              className={`group flex items-center gap-4 rounded-xl px-4 py-3 text-[15.5px] font-medium transition ${
-                active
-                  ? "glow bg-gradient-to-r from-neon-2 to-[#0fa362] text-white"
-                  : "text-white/80 hover:bg-white/5 hover:text-white"
+              className={`group flex h-12 items-center gap-3.5 rounded-full px-4 text-[15px] font-semibold transition ${
+                active ? "bg-neon text-ink" : "text-white/75 hover:bg-white/[0.06] hover:text-white"
               }`}
             >
-              <Icon size={21} strokeWidth={1.8} className={active ? "" : "text-white/75 group-hover:text-neon"} />
+              <Icon size={21} weight={active ? "fill" : "regular"} className={active ? "" : "text-white/70 group-hover:text-neon"} />
               {label}
             </button>
           );
         })}
       </nav>
-      <div className="relative mt-8 overflow-hidden rounded-2xl border border-line bg-gradient-to-b from-ink-2 to-ink px-4 pb-32 pt-6 text-center">
+      <div className="relative mt-8 overflow-hidden rounded-[1.375rem] border border-line bg-gradient-to-b from-ink-2 to-ink px-4 pb-32 pt-6 text-center">
         <CardanoDots />
-        <p className="mt-3 text-[15px] font-semibold text-neon">Powered by</p>
-        <p className="text-lg font-extrabold leading-tight text-white">Cardano</p>
-        <p className="relative mt-3 text-[12.5px] leading-snug text-white/75">
+        <p className="mt-3 text-[14px] font-semibold text-neon">Powered by</p>
+        <p className="font-display text-lg font-bold leading-tight text-white">Cardano</p>
+        <p className="relative mt-3 text-[12.5px] leading-snug text-white/70">
           Transparencia.
           <br />
           Confianza. Futuro.
@@ -73,7 +74,7 @@ export function Sidebar({ page, nav }: { page: Page; nav: Nav }) {
 }
 
 /** The Cardano mark, drawn as rings of dots. */
-export function CardanoDots({ size = 44 }: { size?: number }) {
+export function CardanoDots({ size = 44, color = "#1ee38a" }: { size?: number; color?: string }) {
   const rings = [
     { r: 0, n: 1, d: 3.2 },
     { r: 7, n: 6, d: 2.6 },
@@ -85,49 +86,53 @@ export function CardanoDots({ size = 44 }: { size?: number }) {
       {rings.flatMap(({ r, n, d }) =>
         Array.from({ length: n }, (_, i) => {
           const a = (i / n) * Math.PI * 2;
-          return <circle key={`${r}-${i}`} cx={Math.cos(a) * r} cy={Math.sin(a) * r} r={d} fill="#1ee38a" />;
+          return <circle key={`${r}-${i}`} cx={Math.cos(a) * r} cy={Math.sin(a) * r} r={d} fill={color} />;
         }),
       )}
     </svg>
   );
 }
 
-const TABS: { id: Page; label: string; icon: typeof Home }[] = [
+const TABS: { id: Page; label: string; icon: AppIcon; also?: Page[] }[] = [
   { id: "inicio", label: "Inicio", icon: Home },
-  { id: "explorar", label: "Comprar", icon: Compass },
-  { id: "cuotas", label: "Pagos", icon: CalendarClock },
-  { id: "club", label: "Perfil", icon: Crown },
+  { id: "explorar", label: "Comprar", icon: ShoppingBag, also: ["comercios"] },
+  { id: "cuotas", label: "Pagos", icon: IconCalendar, also: ["financiacion"] },
+  { id: "perfil", label: "Perfil", icon: IconUser, also: ["club", "wallet", "configuracion", "soporte", "actividad", "invertir"] },
 ];
 
-/** Mobile tab bar, as in a banking app, with the in-store QR payment in the middle. */
+/** Mobile tab bar, as in a shopping app, with the in-store QR payment in the middle. */
 export function BottomNav({ page, nav }: { page: Page; nav: Nav }) {
-  const tab = ({ id, label, icon: Icon }: (typeof TABS)[number]) => {
-    const active = page === id;
+  const tab = ({ id, label, icon: Icon, also = [] }: (typeof TABS)[number]) => {
+    const active = page === id || also.includes(page);
     return (
       <button
         key={id}
         onClick={() => nav.go(id)}
         aria-current={active ? "page" : undefined}
-        className={`relative flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold transition ${active ? "text-neon" : "text-white/55"}`}
+        className={`relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 text-[12px] font-semibold transition ${active ? "text-ink" : "text-slate/80"}`}
       >
-        {active && <span className="absolute -top-1.5 h-[3px] w-10 rounded-full bg-neon" />}
-        <Icon size={22} strokeWidth={active ? 2.3 : 1.8} />
+        <span className={`absolute -top-[7px] h-[3px] w-14 rounded-full transition ${active ? "bg-neon" : "bg-transparent"}`} aria-hidden />
+        <Icon size={25} weight={active ? "fill" : "regular"} />
         {label}
       </button>
     );
   };
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink/95 px-2 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 backdrop-blur lg:hidden">
+    <nav
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-mist bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),4px)] pt-1.5 shadow-[0_-8px_24px_-18px_rgba(14,19,17,0.35)] backdrop-blur lg:hidden"
+      aria-label="Principal"
+    >
       <div className="mx-auto flex max-w-lg items-end">
         {TABS.slice(0, 2).map(tab)}
-        <div className="flex flex-1 justify-center">
+        <div className="flex flex-1 flex-col items-center">
           <button
             onClick={nav.payInStore}
             aria-label="Pagar en tienda con QR"
-            className="-mt-7 grid h-[60px] w-[60px] place-items-center rounded-full border-4 border-ink bg-gradient-to-b from-[#2af29a] to-[#0fa362] text-ink shadow-[0_8px_24px_-6px_rgba(30,227,138,0.8)] transition active:scale-95"
+            className="-mt-8 grid h-[64px] w-[64px] place-items-center rounded-full border-[3.5px] border-neon bg-white text-ink shadow-[0_10px_22px_-10px_rgba(14,19,17,0.45)] transition active:scale-95"
           >
-            <QrCode size={26} strokeWidth={2.2} />
+            <QrCode size={30} weight="bold" />
           </button>
+          <span className="mt-0.5 text-[12px] font-semibold text-slate/80">QR</span>
         </div>
         {TABS.slice(2).map(tab)}
       </div>

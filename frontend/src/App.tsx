@@ -18,6 +18,7 @@ import { HomePage } from "./pages/HomePage";
 import { InstallmentsPage } from "./pages/InstallmentsPage";
 import { InvestPage } from "./pages/InvestPage";
 import { MerchantsPage } from "./pages/MerchantsPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SupportPage } from "./pages/SupportPage";
 import { WalletPage } from "./pages/WalletPage";
@@ -34,6 +35,7 @@ export type Page =
   | "wallet"
   | "configuracion"
   | "soporte"
+  | "perfil"
   | "pagar";
 
 export type Nav = {
@@ -99,18 +101,25 @@ export function App() {
     wallet: <WalletPage nav={nav} />,
     configuracion: <SettingsPage />,
     soporte: <SupportPage nav={nav} />,
+    perfil: <ProfilePage nav={nav} />,
     pagar: <HomePage nav={nav} />,
   };
 
   return (
-    <div className="flex h-full bg-ink">
+    <div className="flex h-full bg-paper">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
+        Ir al contenido
+      </a>
       <Sidebar page={route.page} nav={nav} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <main id="main" className="scroll-thin flex-1 overflow-y-auto overflow-x-hidden pb-[76px] lg:pb-0">
-          <Topbar nav={nav} />
-          {demo ? <DemoBar /> : !deployed && <NotDeployed />}
-          <div key={route.page} className="rise">
-            {pages[route.page] ?? pages.inicio}
+        <main id="main" className="scroll-thin relative flex-1 overflow-y-auto overflow-x-hidden pb-[96px] lg:pb-0">
+          <div className="brand-wash pointer-events-none absolute inset-x-0 top-0 h-[460px]" aria-hidden />
+          <div className="relative mx-auto max-w-[1480px]">
+            <Topbar nav={nav} />
+            {demo ? <DemoBar /> : !deployed && <NotDeployed />}
+            <div key={route.page} className="rise">
+              {pages[route.page] ?? pages.inicio}
+            </div>
           </div>
         </main>
       </div>

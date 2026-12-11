@@ -1,6 +1,5 @@
 import { stringToHex } from "@meshsdk/core";
 import { BPS, installments, LEVEL_NAMES, levelForPoints, levelInfo, lineLimit, minDownPayment, quote, UNIT } from "fundora-off-chain";
-import { AlertTriangle, ArrowRight, BadgeCheck, Check, Crown, ShieldCheck, Sparkles, Store } from "lucide-react";
 import { type CSSProperties, useMemo, useState } from "react";
 
 import type { Nav } from "../App";
@@ -8,7 +7,8 @@ import { rememberPlanProduct } from "../lib/activity";
 import { MERCHANT_NAMES, type Product } from "../lib/catalog";
 import { date, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
-import { ProductArt } from "./Art";
+import { Doodle, LevelBadge, ProductPhoto } from "./Art";
+import { AlertTriangle, ArrowRight, BadgeCheck, Check, ShieldCheck, Sparkles, Store } from "./icons";
 import { Modal, TxButton } from "./ui";
 
 const DAY = 86_400_000;
@@ -76,22 +76,20 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
     return (
       <Modal title="Compra financiada" onClose={onClose}>
         <div className="flex flex-col items-center py-2 text-center">
-          <span className="pop grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-[#2af29a] to-[#0e9f5f] text-ink shadow-[0_12px_40px_-10px_rgba(30,227,138,0.8)]">
-            <Check size={40} strokeWidth={3} />
-          </span>
-          <h3 className="mt-5 text-2xl font-extrabold tracking-tight">¡Listo! Ya es tuyo</h3>
-          <p className="mt-2 max-w-sm text-[15px] text-slate">
+          <Doodle name="dancing" className="pop h-44 w-56" />
+          <h3 className="mt-3 font-display text-[26px] font-bold tracking-tight">¡Listo! Ya es tuyo</h3>
+          <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-slate">
             Pagaste <b className="text-ink">{usd(done.down)}</b> hoy por <b className="text-ink">{product.name}</b>. Te quedan {done.count} cuotas de{" "}
             <b className="text-ink">{usd(done.each)}</b>, la primera el {date(done.first)}.
           </p>
           <div className="mt-5 grid w-full grid-cols-2 gap-3 text-left">
-            <div className="rounded-xl bg-paper p-3">
-              <p className="text-xs text-slate">El comercio recibió</p>
-              <p className="text-lg font-extrabold">{usd(q.price - q.merchantFee)}</p>
+            <div className="rounded-2xl bg-fog p-3.5">
+              <p className="text-[12.5px] text-slate">El comercio recibió</p>
+              <p className="tabular font-display text-lg font-bold">{usd(q.price - q.merchantFee)}</p>
             </div>
-            <div className="rounded-xl bg-paper p-3">
-              <p className="text-xs text-slate">Puntos ganados</p>
-              <p className="text-lg font-extrabold text-moss">+{q.points.toString()} pts</p>
+            <div className="rounded-2xl bg-mint p-3.5">
+              <p className="text-[12.5px] text-slate">Puntos ganados</p>
+              <p className="tabular font-display text-lg font-bold text-moss">+{q.points.toString()} pts</p>
             </div>
           </div>
           <div className="mt-6 flex w-full flex-col gap-2 sm:flex-row">
@@ -100,7 +98,7 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
                 onClose();
                 nav.go("financiacion");
               }}
-              className="btn-neon flex-1 px-5 py-3"
+              className="btn-ink h-12 flex-1 px-5"
             >
               Ver mi financiación
             </button>
@@ -109,12 +107,12 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
                 onClose();
                 nav.go("explorar");
               }}
-              className="btn-ghost flex-1 px-5 py-3"
+              className="btn-ghost h-12 flex-1 px-5"
             >
               Seguir explorando
             </button>
           </div>
-          {demo && <p className="mt-3 text-xs text-slate">Modo demo: compra simulada, sin blockchain.</p>}
+          {demo && <p className="mt-3 text-[12.5px] text-slate">Modo demo: compra simulada, sin blockchain.</p>}
         </div>
       </Modal>
     );
@@ -133,28 +131,28 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
         {/* The product and the credit line it uses */}
         <div className="flex flex-col gap-4">
           <div>
-            <ProductArt icon={product.icon} tint={product.tint} className="aspect-[4/3] w-full rounded-2xl md:aspect-square" />
-            <p className="mt-3 text-lg font-extrabold leading-tight">{product.name}</p>
+            <ProductPhoto image={product.image} alt={product.name} eager className="aspect-[4/3] w-full rounded-[1.25rem] md:aspect-square" />
+            <p className="mt-3 font-display text-[19px] font-bold leading-tight">{product.name}</p>
             <p className="mt-0.5 flex items-center gap-1 text-sm text-slate">
               <Store size={13} /> {merchant?.name ?? MERCHANT_NAMES[product.merchantId] ?? product.merchantId}
               {merchant && <BadgeCheck size={14} className="text-moss" aria-label="Comercio verificado" />}
             </p>
-            <p className="mt-2 text-sm text-slate">{product.blurb}</p>
-            <p className="mt-3 text-[28px] font-extrabold leading-none tabular-nums">{usd(product.price)}</p>
+            <p className="mt-2 text-[14px] leading-relaxed text-slate">{product.blurb}</p>
+            <p className="mt-3 font-display text-[30px] font-bold leading-none tabular-nums">{usd(product.price)}</p>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-xs font-bold text-moss">
-                <Sparkles size={12} /> 0% de interés
+              <span className="inline-flex items-center gap-1 rounded-full bg-mint px-2.5 py-1 text-[12px] font-bold text-moss">
+                <Sparkles size={13} weight="fill" /> 0% de interés
               </span>
-              <span className="inline-flex items-center gap-1 rounded-md bg-paper px-2 py-1 text-xs font-bold text-slate">Sin cargos ocultos</span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-lav-line bg-lav-soft px-2.5 py-1 text-[12px] font-semibold text-lav-ink">{installments(level)} cuotas</span>
             </div>
           </div>
 
-          <div className="rounded-2xl bg-ink p-4 text-white">
+          <div className="on-dark rounded-[1.25rem] bg-ink p-4 text-white">
             <div className="flex items-baseline justify-between">
               <p className="text-[13px] font-semibold text-white/70">{lineName}</p>
               <p className="text-[12px] text-white/50">de {usd(limit, 0)}</p>
             </div>
-            <p className="mt-1 text-xl font-extrabold tabular-nums">
+            <p className="mt-1 font-display text-xl font-bold tabular-nums">
               {usd(available)} <span className="text-[13px] font-medium text-white/60">disponible</span>
             </p>
             <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-white/10">
@@ -173,15 +171,16 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
 
         {/* How it is paid */}
         <div className="flex min-w-0 flex-col gap-4">
-          <div className="rounded-2xl border border-mist p-4">
+          <div className="rounded-[1.25rem] border border-mist p-4 md:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-bold">¿Cuánto pagas hoy?</span>
-              <span className="rounded-md bg-paper px-2 py-0.5 text-[12px] font-semibold text-slate">
+              <span className="text-[15px] font-bold">¿Cuánto pagas hoy?</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-fog py-0.5 pl-0.5 pr-2.5 text-[12px] font-semibold text-slate">
+                <LevelBadge level={level} size={22} />
                 Nivel {level} · {info.name} · inicial mín. {Number((info.downPaymentBps * 100n) / BPS)}%
               </span>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <p className="text-[34px] font-extrabold leading-none tracking-tight tabular-nums">{usd(down)}</p>
+              <p className="font-display text-[36px] font-bold leading-none tracking-tight tabular-nums">{usd(down)}</p>
               <span className="text-sm font-semibold text-slate">{pctOf(down, product.price).toFixed(0)}% hoy</span>
             </div>
             <input
@@ -200,23 +199,22 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
                 <button
                   key={c.label}
                   onClick={() => setDown(c.value)}
-                  className={`rounded-full border px-3 py-1 text-[12.5px] font-semibold transition ${
-                    down === c.value ? "border-moss bg-moss text-white" : "border-mist hover:border-moss"
-                  }`}
+                  aria-pressed={down === c.value}
+                  className="chip h-9 px-4 text-[13px]"
                 >
                   {c.label}
                 </button>
               ))}
               {!fits && canFit && (
-                <button onClick={() => setDown(fitDown)} className="rounded-full bg-neon px-3 py-1 text-[12.5px] font-bold text-ink shadow-sm transition hover:brightness-105">
+                <button onClick={() => setDown(fitDown)} className="btn-neon h-9 px-4 text-[13px]">
                   Ajustar a mi línea ({usd(fitDown, 0)})
                 </button>
               )}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-mist p-4">
-            <p className="text-sm font-bold">
+          <div className="rounded-[1.25rem] border border-mist p-4 md:p-5">
+            <p className="text-[15px] font-bold">
               Luego, {q.installments} cuotas de {usd(q.installment)}{" "}
               <span className="font-medium text-slate">cada {Math.round(interval / DAY)} días</span>
             </p>
@@ -228,23 +226,23 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
             </ol>
             <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-mist pt-3 text-[13px]">
               <span className="text-slate">Intereses</span>
-              <span className="text-right font-semibold text-moss">$0.00</span>
+              <span className="text-right font-bold text-deal">$0.00</span>
               <span className="text-slate">Total que pagas</span>
               <span className="text-right font-extrabold">{usd(product.price)}</span>
               <span className="text-slate">El comercio recibe hoy</span>
               <span className="text-right font-semibold">{usd(q.price - q.merchantFee)}</span>
               <span className="text-slate">Puntos Fundora Club</span>
-              <span className="text-right font-semibold text-moss">+{q.points.toString()} pts</span>
+              <span className="text-right font-bold text-deal">+{q.points.toString()} pts</span>
             </div>
             {profile && nextLevel > level && (
-              <p className="mt-3 flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-50 to-emerald-50 px-3 py-2 text-[13px] font-semibold text-ink">
-                <Crown size={16} className="text-amber-500" /> Con esta inicial subes a nivel {nextLevel} · {LEVEL_NAMES[nextLevel - 1]}
+              <p className="mt-3 flex items-center gap-2 rounded-2xl bg-[#fff3d6] px-3 py-2 text-[13px] font-semibold text-ink">
+                <LevelBadge level={nextLevel} size={26} /> Con esta inicial subes a nivel {nextLevel} · {LEVEL_NAMES[nextLevel - 1]}
               </p>
             )}
           </div>
 
           {problems.length > 0 && (
-            <div className="flex flex-col gap-1.5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+            <div className="flex flex-col gap-1.5 rounded-2xl bg-[#fff3d6] p-3.5 text-[13.5px] text-[#7a4a00]" role="alert">
               {problems.map((p) => (
                 <p key={p} className="flex gap-2">
                   <AlertTriangle size={15} className="mt-0.5 shrink-0" /> {p}
@@ -254,11 +252,11 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
           )}
 
           {!wallet ? (
-            <button onClick={nav.openWallet} className="btn-neon inline-flex items-center justify-center gap-2 px-5 py-3.5">
+            <button onClick={nav.openWallet} className="btn-ink inline-flex h-[52px] items-center justify-center gap-2 px-5 text-[15.5px]">
               Conectar wallet para comprar <ArrowRight size={17} />
             </button>
           ) : !profile ? (
-            <TxButton label="Abrir mi perfil Fundora (gratis, una vez)" busyKey="profile" onClick={openProfile} className="btn-neon px-5 py-3.5" />
+            <TxButton label="Abrir mi perfil Fundora (gratis, una vez)" busyKey="profile" onClick={openProfile} className="btn-ink h-[52px] px-5 text-[15.5px]" />
           ) : (
             <TxButton
               label={
@@ -269,11 +267,11 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
               busyKey="buy"
               onClick={buy}
               disabled={problems.length > 0}
-              className="btn-neon px-5 py-3.5 text-[15.5px]"
+              className="btn-neon h-[52px] px-5 text-[15.5px]"
             />
           )}
 
-          <p className="flex items-start gap-2 text-xs text-slate">
+          <p className="flex items-start gap-2 text-[12.5px] leading-relaxed text-slate">
             <ShieldCheck size={15} className="mt-0.5 shrink-0 text-moss" />
             El contrato inteligente verifica la inicial de tu nivel, tu línea disponible y que el comercio cobre al instante. Paga a tiempo
             para subir de nivel; pagar tarde suma un recargo de {((config?.lateFeeBps ?? 500) / 100).toString()}% y baja un nivel.
@@ -290,10 +288,10 @@ function TimelineRow({ label, value, active = false, first = false, last = false
       <span className="relative flex w-4 justify-center self-stretch">
         {!first && <span className="absolute top-0 h-1/2 w-px bg-mist" />}
         {!last && <span className="absolute bottom-0 h-1/2 w-px bg-mist" />}
-        <span className={`relative z-10 my-auto h-3 w-3 rounded-full border-2 ${active ? "border-neon-2 bg-neon" : "border-[#c5d3ce] bg-white"}`} />
+        <span className={`relative z-10 my-auto h-3.5 w-3.5 rounded-full border-2 ${active ? "border-ink bg-neon" : "border-[#c5d3ce] bg-white"}`} />
       </span>
       <span className={`flex-1 text-[13.5px] ${active ? "font-bold" : "text-slate"}`}>{label}</span>
-      <span className={`text-[13.5px] tabular-nums ${active ? "font-extrabold" : "font-semibold"}`}>{value}</span>
+      <span className={`text-[14px] tabular-nums ${active ? "font-bold" : "font-semibold"}`}>{value}</span>
     </li>
   );
 }

@@ -1,102 +1,92 @@
-import { planStatus } from "fundora-off-chain";
-import { Bell, ChevronRight, Menu, Search, WalletCards } from "lucide-react";
+import { LEVEL_NAMES, planStatus } from "fundora-off-chain";
 import { useState } from "react";
 
-import type { Nav, Page } from "../App";
+import type { Nav } from "../App";
 import { NETWORK_LABEL } from "../lib/chain";
 import { ada } from "../lib/format";
 import { useFundora } from "../lib/store";
+import { LevelBadge } from "./Art";
 import { Avatar } from "./Avatar";
+import { Bell, ChevronRight, HelpCircle, Search, WalletCards } from "./icons";
 
-const MOBILE: [Page, string][] = [
-  ["inicio", "Inicio"],
-  ["financiacion", "Mi financiación"],
-  ["explorar", "Explorar"],
-  ["cuotas", "Mis cuotas"],
-  ["comercios", "Comercios"],
-  ["club", "Fundora Club"],
-  ["invertir", "Invertir"],
-  ["actividad", "Actividad"],
-  ["wallet", "Wallet"],
-  ["configuracion", "Configuración"],
-  ["soporte", "Soporte"],
-];
+const pill = "flex h-11 items-center gap-2 rounded-full bg-white/80 px-3.5 text-[14px] font-semibold text-ink ring-1 ring-black/[0.06] backdrop-blur transition hover:bg-white";
 
+/** The header over every screen: level, search, network, wallet and alerts. */
 export function Topbar({ nav }: { nav: Nav }) {
-  const { wallet, balance, plans, keyHash } = useFundora();
+  const { wallet, balance, plans, keyHash, profile } = useFundora();
   const [q, setQ] = useState("");
-  const [menu, setMenu] = useState(false);
   const now = Date.now();
   const alerts = plans.filter(({ plan }) => {
     const s = planStatus(plan, now);
     return s !== "current" || Number(plan.nextDue) - now < 3 * 86_400_000;
   }).length;
+  const level = profile?.profile.level ?? null;
+
+  const search = (
+    <form
+      role="search"
+      className="flex h-[52px] min-w-0 flex-1 items-center gap-3 rounded-full bg-white px-5 shadow-[0_6px_18px_-12px_rgba(14,19,17,0.35)] ring-1 ring-black/[0.05] focus-within:ring-2 focus-within:ring-ink md:max-w-[560px]"
+      onSubmit={(e) => {
+        e.preventDefault();
+        nav.go("explorar", q.trim());
+      }}
+    >
+      <Search size={22} className="text-ink/70" />
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="¿Qué quieres comprar hoy?"
+        aria-label="Buscar productos o comercios"
+        className="w-full min-w-0 bg-transparent text-[15.5px] text-ink outline-none placeholder:text-ink/55"
+      />
+    </form>
+  );
+
+  const levelPill = (
+    <button onClick={() => (wallet ? nav.go("club") : nav.openWallet())} className={`${pill} pl-1.5`} aria-label={level ? `Nivel ${level}, ver Fundora Club` : "Conectar wallet"}>
+      {level ? <LevelBadge level={level} size={34} /> : <Avatar seed={keyHash} size={34} />}
+      <span className="whitespace-nowrap">{level ? `Nivel ${level}` : wallet ? "Mi perfil" : "Ingresar"}</span>
+      {level && <span className="hidden text-slate xl:inline">· {LEVEL_NAMES[level - 1]}</span>}
+    </button>
+  );
+
+  const bell = (
+    <button onClick={() => nav.go("cuotas")} aria-label={alerts ? `${alerts} pagos por atender` : "Notificaciones"} className={`${pill} relative w-11 justify-center px-0`}>
+      <Bell size={22} />
+      {alerts > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />}
+    </button>
+  );
 
   return (
-    <header className="relative flex items-center gap-2 px-4 pb-4 pt-4 sm:gap-3 md:px-7 md:pb-5 md:pt-5">
-      <button className="-ml-1 shrink-0 rounded-xl p-1.5 text-white lg:hidden" aria-label="Menú" onClick={() => setMenu((m) => !m)}>
-        <Menu />
-      </button>
-      {menu && (
-        <div className="absolute left-4 top-16 z-30 flex w-56 flex-col rounded-2xl border border-line bg-ink-2 p-2 shadow-2xl lg:hidden">
-          {MOBILE.map(([id, label]) => (
-            <button
-              key={id}
-              onClick={() => {
-                nav.go(id);
-                setMenu(false);
-              }}
-              className="rounded-lg px-3 py-2 text-left text-white/85 hover:bg-white/5"
-            >
-              {label}
-            </button>
-          ))}
+    <header className="relative px-4 pb-5 pt-4 md:px-7 md:pt-6">
+      {/* phone: level + actions, then search (as in a shopping app) */}
+      <div className="flex items-center gap-2 md:hidden">
+        {levelPill}
+        <div className="ml-auto flex items-center gap-2">
+          <button onClick={() => nav.go("soporte")} aria-label="Ayuda" className={`${pill} w-11 justify-center px-0`}>
+            <HelpCircle size={22} />
+          </button>
+          {bell}
         </div>
-      )}
-      <form
-        className="flex h-11 min-w-0 max-w-[560px] flex-1 items-center gap-2.5 rounded-2xl bg-white px-3.5 shadow-[0_0_0_1px_rgba(255,255,255,0.1)] md:h-12 md:gap-3 md:px-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          nav.go("explorar", q.trim());
-        }}
-      >
-        <Search size={20} className="shrink-0 text-ink" />
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar productos, comercios o proyectos..."
-          aria-label="Buscar"
-          className="w-full min-w-0 bg-transparent text-[14.5px] text-ink outline-none placeholder:text-slate"
-        />
-      </form>
-      <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-        <button
-          onClick={() => nav.go("configuracion")}
-          className="hidden h-12 items-center gap-2 rounded-2xl border border-line px-4 text-[15px] font-semibold text-white md:flex"
-        >
-          <span className="h-3 w-3 rounded-full border-[3px] border-neon" />
-          {NETWORK_LABEL}
-          <ChevronRight size={14} className="text-neon" />
-        </button>
-        <button
-          onClick={() => (wallet ? nav.go("wallet") : nav.openWallet())}
-          aria-label={wallet ? "Wallet" : "Conectar wallet"}
-          className="flex h-11 items-center gap-2 rounded-2xl border border-line px-3 text-[15px] font-semibold text-white transition hover:border-neon/60 md:h-12 md:px-4"
-        >
-          <WalletCards size={20} className="text-neon" />
-          <span className="hidden sm:inline">{wallet ? ada(balance.lovelace ?? 0n) : "Conectar wallet"}</span>
-        </button>
-        <button onClick={() => nav.go("cuotas")} aria-label="Notificaciones" className="relative grid h-11 w-9 place-items-center text-white sm:w-12 md:h-12">
-          <Bell size={24} />
-          {alerts > 0 && (
-            <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-red-500 text-[11px] font-bold">
-              {alerts}
-            </span>
-          )}
-        </button>
-        <button onClick={() => (wallet ? nav.go("club") : nav.openWallet())} aria-label="Perfil" className="hidden sm:block">
-          <Avatar seed={keyHash} size={48} />
-        </button>
+      </div>
+      <div className="mt-3.5 md:hidden">{search}</div>
+
+      {/* tablet & desktop: one row */}
+      <div className="hidden items-center gap-3 md:flex">
+        {search}
+        <div className="ml-auto flex shrink-0 items-center gap-2.5">
+          <button onClick={() => nav.go("configuracion")} className={pill}>
+            <span className="h-2.5 w-2.5 rounded-full bg-neon ring-4 ring-neon/25" />
+            {NETWORK_LABEL}
+            <ChevronRight size={14} weight="bold" className="text-slate" />
+          </button>
+          <button onClick={() => (wallet ? nav.go("wallet") : nav.openWallet())} aria-label={wallet ? "Wallet" : "Conectar wallet"} className={pill}>
+            <WalletCards size={20} />
+            <span className="tabular">{wallet ? ada(balance.lovelace ?? 0n) : "Conectar wallet"}</span>
+          </button>
+          {bell}
+          {levelPill}
+        </div>
       </div>
     </header>
   );

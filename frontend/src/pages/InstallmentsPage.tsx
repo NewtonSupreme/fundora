@@ -1,5 +1,5 @@
 import { nextDueAmount, planSchedule, planStatus } from "fundora-off-chain";
-import { CalendarCheck2 } from "lucide-react";
+import { CalendarCheck2 } from "../components/icons";
 
 import type { Nav } from "../App";
 import { planLabel, usePay } from "../components/PlanRow";
@@ -26,7 +26,7 @@ export function InstallmentsPage({ nav }: { nav: Nav }) {
         {!wallet ? (
           <ConnectPrompt onConnect={nav.openWallet} />
         ) : rows.length === 0 ? (
-          <Empty icon={<CalendarCheck2 size={22} />} art="spiral_calendar" title="No tienes pagos pendientes" body="¡Estás al día! Financia tu próxima compra cuando quieras." action="Explorar ofertas" onAction={() => nav.go("explorar")} />
+          <Empty doodle="meditating" title="No tienes pagos pendientes" body="¡Estás al día! Financia tu próxima compra cuando quieras." action="Explorar ofertas" onAction={() => nav.go("explorar")} />
         ) : (
           <div className="card overflow-hidden">
             <table className="w-full text-left text-sm">

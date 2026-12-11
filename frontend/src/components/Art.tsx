@@ -1,27 +1,121 @@
-import { art3d, type Tint } from "../lib/catalog";
+import {
+  CoffeeDoodle,
+  DancingDoodle,
+  GroovyDoodle,
+  LevitateDoodle,
+  LovingDoodle,
+  MeditatingDoodle,
+  PlantDoodle,
+  ReadingSideDoodle,
+  SelfieDoodle,
+  SittingReadingDoodle,
+  SprintingDoodle,
+  StrollingDoodle,
+  UnboxingDoodle,
+} from "react-open-doodles";
 
-// Product art: a Fluent 3D render floating on a soft tinted backdrop.
-const TINTS: Record<Tint, string> = {
-  sky: "from-sky-100 via-sky-50 to-white",
-  amber: "from-amber-100 via-amber-50 to-white",
-  rose: "from-rose-100 via-rose-50 to-white",
-  violet: "from-violet-100 via-violet-50 to-white",
-  lime: "from-lime-100 via-lime-50 to-white",
-  emerald: "from-emerald-100 via-emerald-50 to-white",
-  orange: "from-orange-100 via-orange-50 to-white",
-  slate: "from-slate-100 via-slate-50 to-white",
-};
+import { type Category, MERCHANT_BRAND, MERCHANT_NAMES, photo } from "../lib/catalog";
+import {
+  type AppIcon,
+  IconBasket,
+  IconCrown,
+  IconDiamond,
+  IconGrad,
+  IconHealth,
+  IconHome,
+  IconLaptop,
+  IconMedal,
+  IconPlant,
+  IconShirt,
+  IconSoccer,
+  IconStar,
+  IconTrophy,
+} from "./icons";
 
-export function ProductArt({ icon, tint = "slate", className = "", size = "62%" }: { icon: string; tint?: Tint; className?: string; size?: string }) {
+/** A product photo, cropped to fill its frame. */
+export function ProductPhoto({ image, alt = "", className = "", eager = false }: { image: string; alt?: string; className?: string; eager?: boolean }) {
   return (
-    <div className={`relative grid place-items-center overflow-hidden bg-gradient-to-br ${TINTS[tint]} ${className}`}>
-      <span className="absolute bottom-[14%] h-[10%] w-[46%] rounded-[50%] bg-black/10 blur-md" aria-hidden />
-      <img src={art3d(icon)} alt="" loading="lazy" style={{ width: size }} className="art-float relative aspect-square object-contain drop-shadow-[0_10px_14px_rgba(6,17,13,0.18)]" />
+    <div className={`relative overflow-hidden bg-fog ${className}`}>
+      <img
+        src={photo(image)}
+        alt={alt}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        width={720}
+        height={540}
+        className="zoom-img absolute inset-0 h-full w-full object-cover"
+      />
     </div>
   );
 }
 
-/** A bare 3D emblem (no backdrop), for icons in cards and empty states. */
-export function Emblem({ icon, size = 48, className = "" }: { icon: string; size?: number; className?: string }) {
-  return <img src={art3d(icon)} alt="" width={size} height={size} loading="lazy" className={`object-contain ${className}`} />;
+/** A merchant's typographic logo on its brand colour, as a square tile. */
+export function MerchantLogo({ id, size = "md", className = "" }: { id: string; size?: "sm" | "md" | "lg"; className?: string }) {
+  const brand = MERCHANT_BRAND[id];
+  const box = size === "sm" ? "h-12 w-12 rounded-xl text-[8.5px]" : size === "lg" ? "h-24 w-24 rounded-[1.4rem] text-[14px]" : "h-[72px] w-[72px] rounded-2xl text-[11px]";
+  return (
+    <span
+      className={`grid shrink-0 place-items-center overflow-hidden px-1.5 text-center leading-[1.05] ring-1 ring-black/5 ${box} ${className}`}
+      style={{ background: brand?.bg ?? "#eef2f0", color: brand?.fg ?? "#0e1311" }}
+      aria-label={MERCHANT_NAMES[id] ?? id}
+      role="img"
+    >
+      <span className={`whitespace-pre-line ${brand?.style ?? "font-display font-bold"}`}>{brand?.logo ?? MERCHANT_NAMES[id] ?? id}</span>
+    </span>
+  );
+}
+
+export const CATEGORY_ICON: Record<Category, AppIcon> = {
+  tech: IconLaptop,
+  home: IconHome,
+  fashion: IconShirt,
+  health: IconHealth,
+  education: IconGrad,
+  sports: IconSoccer,
+  daily: IconBasket,
+};
+
+/** The six Fundora Club levels, each with its emblem and colour. */
+export const LEVEL_ICON: AppIcon[] = [IconPlant, IconMedal, IconStar, IconTrophy, IconCrown, IconDiamond];
+const LEVEL_TONE = ["duo", "duo-sky", "duo-sun", "duo-sun", "duo-lav", "duo-sky"];
+
+export function LevelBadge({ level, size = 44, className = "", muted = false }: { level: number; size?: number; className?: string; muted?: boolean }) {
+  const i = Math.min(Math.max(level, 1), 6) - 1;
+  const Icon = LEVEL_ICON[i]!;
+  return (
+    <span
+      className={`grid shrink-0 place-items-center rounded-full bg-white ring-1 ring-mist ${muted ? "opacity-45 grayscale" : ""} ${className}`}
+      style={{ width: size, height: size }}
+    >
+      <Icon duo size={Math.round(size * 0.58)} className={LEVEL_TONE[i]} />
+    </span>
+  );
+}
+
+// Hand-drawn illustrations (Open Doodles by Pablo Stanley, CC0), inked in
+// near-black with the brand mint as their accent.
+const DOODLES = {
+  coffee: CoffeeDoodle,
+  dancing: DancingDoodle,
+  groovy: GroovyDoodle,
+  levitate: LevitateDoodle,
+  loving: LovingDoodle,
+  meditating: MeditatingDoodle,
+  plant: PlantDoodle,
+  reading: ReadingSideDoodle,
+  selfie: SelfieDoodle,
+  sitting: SittingReadingDoodle,
+  sprinting: SprintingDoodle,
+  strolling: StrollingDoodle,
+  unboxing: UnboxingDoodle,
+} as const;
+export type DoodleName = keyof typeof DOODLES;
+
+export function Doodle({ name, className = "", accent = "#1ee38a", ink = "#0e1311" }: { name: DoodleName; className?: string; accent?: string; ink?: string }) {
+  const D = DOODLES[name];
+  return (
+    <div className={`[&>svg]:h-full [&>svg]:w-full ${className}`} aria-hidden>
+      <D ink={ink} accent={accent} />
+    </div>
+  );
 }

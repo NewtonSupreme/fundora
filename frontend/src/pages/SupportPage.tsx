@@ -1,4 +1,4 @@
-import { ChevronDown, Github } from "lucide-react";
+import { ChevronDown, Github } from "../components/icons";
 
 import type { Nav } from "../App";
 import { PageHeader, Panel, SectionTitle } from "../components/ui";
@@ -49,7 +49,7 @@ export function SupportPage({ nav }: { nav: Nav }) {
         </div>
         <div className="card-dark mt-5 flex flex-wrap items-center justify-between gap-4 p-6">
           <div>
-            <p className="text-lg font-extrabold">Fundora es código abierto</p>
+            <p className="font-display text-lg font-bold">Fundora es código abierto</p>
             <p className="text-sm text-white/75">Contratos Aiken, librería MeshJS y esta app. Construido por el equipo Newton para el Cardano DevX Hackathon.</p>
           </div>
           <div className="flex gap-3">

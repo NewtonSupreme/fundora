@@ -1,4 +1,4 @@
-import { ExternalLink, FlaskConical, Loader2 } from "lucide-react";
+import { ExternalLink, FlaskConical, Loader2 } from "./icons";
 
 import { NETWORK } from "../lib/chain";
 import { useFundora } from "../lib/store";
@@ -33,7 +33,7 @@ export function WalletModal({ onClose }: { onClose: () => void }) {
               await connect(w.key);
               onClose();
             }}
-            className="flex items-center gap-3 rounded-xl border border-mist px-4 py-3 text-left font-semibold transition hover:border-neon hover:bg-emerald-50"
+            className="flex items-center gap-3 rounded-xl border border-mist px-4 py-3 text-left font-semibold transition hover:border-ink hover:bg-mint"
           >
             <img src={w.icon} alt="" className="h-8 w-8 rounded-lg" />
             <span className="flex-1">{w.name}</span>
@@ -56,7 +56,7 @@ export function WalletModal({ onClose }: { onClose: () => void }) {
             enterDemo();
             onClose();
           }}
-          className="mt-5 flex w-full items-center gap-3 rounded-xl border border-dashed border-neon/60 bg-emerald-50/60 px-4 py-3 text-left transition hover:bg-emerald-50"
+          className="mt-5 flex w-full items-center gap-3 rounded-xl border border-dashed border-ink/30 bg-mint/60 px-4 py-3 text-left transition hover:bg-mint"
         >
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-ink text-neon">
             <FlaskConical size={18} />

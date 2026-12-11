@@ -1,15 +1,29 @@
-import { installments, LEVEL_NAMES, lineLimit, minDownPayment, nextDueAmount, planStatus, UNIT } from "fundora-off-chain";
-import { ArrowRight, ChevronLeft, ChevronRight, Store } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { installments, levelInfo, LEVELS, lineLimit, minDownPayment, nextDueAmount, parseUnits, planStatus } from "fundora-off-chain";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import type { Nav } from "../App";
-import { MERCHANT_BRAND, MERCHANT_NAMES, type Product, PRODUCTS } from "../lib/catalog";
+import { asset, CATEGORIES, MERCHANT_BRAND, MERCHANT_NAMES, photo, type Product, PRODUCTS } from "../lib/catalog";
 import { usd } from "../lib/format";
 import { useFundora } from "../lib/store";
-import { Emblem, ProductArt } from "./Art";
+import { CATEGORY_ICON, Doodle, type DoodleName, LevelBadge, MerchantLogo, ProductPhoto } from "./Art";
+import { Avatar } from "./Avatar";
+import {
+  type AppIcon,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  IconCalendar,
+  IconCrown,
+  IconHandCoins,
+  IconReceipt,
+  IconScan,
+  IconStore,
+  ShieldCheck,
+  Sparkles,
+} from "./icons";
 import { planLabel, usePay } from "./PlanRow";
-import { MerchantLogo, useMerchantIds } from "./StoreModal";
-import { TxButton } from "./ui";
+import { useMerchantIds } from "./StoreModal";
+import { Sparkline, TxButton } from "./ui";
 
 const DAY = 86_400_000;
 
@@ -23,88 +37,275 @@ export function useNow(ms = 30_000) {
   return now;
 }
 
-// ------------------------------------------------------------------ hero
-
-/** The home banner: the design's hero first, then two more stories, rotating. */
-export function HeroCarousel({ first, nav }: { first: ReactNode; nav: Nav }) {
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const slides = [
-    first,
-    <Slide
-      key="invest"
-      tone="from-[#0b2a1f] via-[#0c3326] to-ink"
-      kicker="Fundora Earn"
-      title={
-        <>
-          Tu dinero financia
-          <br />
-          <span className="text-gradient">compras reales.</span>
-        </>
-      }
-      body="Deposita fUSD en el pool de crédito y gana con la comisión que paga cada comercio. Retira cuando quieras."
-      cta="Invertir en el pool"
-      onCta={() => nav.go("invertir")}
-      art={["money_bag", "chart_increasing", "coin"]}
-    />,
-    <Slide
-      key="merchants"
-      tone="from-[#0b1e3f] via-[#0c2a3a] to-ink"
-      kicker="Para comercios"
-      title={
-        <>
-          Cobra hoy.
-          <br />
-          <span className="text-gradient">Nosotros cobramos las cuotas.</span>
-        </>
-      }
-      body="Recibe el precio al instante menos tu comisión, con un QR o un enlace de cobro. Sin riesgo de impago."
-      cta="Crear un cobro con QR"
-      onCta={() => nav.go("comercios")}
-      art={["department_store", "credit_card", "shopping_bags"]}
-    />,
-  ];
-  useEffect(() => {
-    if (paused) return;
-    const t = setTimeout(() => setI((n) => (n + 1) % slides.length), 7000);
-    return () => clearTimeout(t);
-  }, [i, paused, slides.length]);
+/** "$1,234" with the cents raised, as price tags print them. */
+export function Money({ value, className = "", whole = false }: { value: bigint; className?: string; whole?: boolean }) {
+  const [int, cents] = usd(value).split(".");
   return (
-    <div className="relative" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-      <div key={i} className="fade-slide">
-        {slides[i]}
-      </div>
-      <div className="absolute bottom-4 right-5 z-20 flex items-center gap-2">
-        <button aria-label="Anterior" onClick={() => setI((n) => (n + slides.length - 1) % slides.length)} className="grid h-8 w-8 place-items-center rounded-full bg-black/30 text-white backdrop-blur transition hover:bg-black/50">
-          <ChevronLeft size={16} />
-        </button>
-        {slides.map((_, n) => (
-          <button key={n} aria-label={`Ir al banner ${n + 1}`} onClick={() => setI(n)} className={`h-2 rounded-full transition-all ${n === i ? "w-7 bg-neon" : "w-2 bg-white/40"}`} />
+    <span className={`tabular whitespace-nowrap ${className}`}>
+      {int}
+      {!whole && <sup className="ml-[1px] align-[0.55em] text-[0.48em] font-bold">{cents}</sup>}
+    </span>
+  );
+}
+
+// ---------------------------------------------------------------- promos
+
+type Promo = { key: string; node: ReactNode };
+
+/** A swipeable row of promo cards; the next card peeks in on phones. */
+export function PromoCarousel({ slides }: { slides: Promo[] }) {
+  const rail = useRef<HTMLDivElement>(null);
+  const [i, setI] = useState(0);
+  const [hold, setHold] = useState(false);
+  const go = (n: number) => {
+    const el = rail.current;
+    const child = el?.children[n] as HTMLElement | undefined;
+    if (el && child) el.scrollTo({ left: child.offsetLeft - el.offsetLeft, behavior: "smooth" });
+  };
+  useEffect(() => {
+    if (hold || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setTimeout(() => go((i + 1) % slides.length), 7000);
+    return () => clearTimeout(t);
+  }, [i, hold, slides.length]);
+  const onScroll = () => {
+    const el = rail.current;
+    if (!el || !el.children[0]) return;
+    const w = (el.children[0] as HTMLElement).offsetWidth + 14;
+    setI(Math.min(slides.length - 1, Math.round(el.scrollLeft / w)));
+  };
+  return (
+    <section
+      aria-roledescription="carrusel"
+      aria-label="Promociones"
+      className="group/c relative min-w-0"
+      onMouseEnter={() => setHold(true)}
+      onMouseLeave={() => setHold(false)}
+      onTouchStart={() => setHold(true)}
+      onFocus={() => setHold(true)}
+    >
+      <div ref={rail} onScroll={onScroll} className="rail !gap-3.5 -mx-4 scroll-px-4 px-4 md:mx-0 md:scroll-px-0 md:px-0">
+        {slides.map((s, n) => (
+          <div key={s.key} className="w-[88%] md:w-full" aria-hidden={n !== i} role="group" aria-label={`${n + 1} de ${slides.length}`}>
+            {s.node}
+          </div>
         ))}
-        <button aria-label="Siguiente" onClick={() => setI((n) => (n + 1) % slides.length)} className="grid h-8 w-8 place-items-center rounded-full bg-black/30 text-white backdrop-blur transition hover:bg-black/50">
-          <ChevronRight size={16} />
-        </button>
+      </div>
+      <div className="mt-3 flex items-center justify-center gap-1.5">
+        {slides.map((s, n) => (
+          <button
+            key={s.key}
+            aria-label={`Ver promoción ${n + 1}`}
+            aria-current={n === i}
+            onClick={() => go(n)}
+            className={`h-2 rounded-full transition-all duration-300 ${n === i ? "w-7 bg-ink" : "w-2 bg-ink/20 hover:bg-ink/40"}`}
+          />
+        ))}
+      </div>
+      <button
+        aria-label="Anterior"
+        onClick={() => go((i + slides.length - 1) % slides.length)}
+        className="absolute left-3 top-[calc(50%-14px)] hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow-md opacity-0 transition group-hover/c:opacity-100 md:grid"
+      >
+        <ChevronLeft size={18} weight="bold" />
+      </button>
+      <button
+        aria-label="Siguiente"
+        onClick={() => go((i + 1) % slides.length)}
+        className="absolute right-3 top-[calc(50%-14px)] hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow-md opacity-0 transition group-hover/c:opacity-100 md:grid"
+      >
+        <ChevronRight size={18} weight="bold" />
+      </button>
+    </section>
+  );
+}
+
+/** A pastel promo card: a bold headline and a hand-drawn illustration. */
+export function PromoCard({
+  bg,
+  kicker,
+  title,
+  body,
+  cta,
+  onClick,
+  doodle,
+  dark = false,
+}: {
+  bg: string;
+  kicker?: string;
+  title: ReactNode;
+  body: string;
+  cta: string;
+  onClick: () => void;
+  doodle: DoodleName;
+  dark?: boolean;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`group relative flex h-full min-h-[208px] w-full items-center overflow-hidden rounded-[1.6rem] px-5 py-6 text-left ring-1 ring-black/[0.04] md:min-h-[340px] md:px-10 ${dark ? "on-dark text-white" : "text-ink"}`}
+      style={{ background: bg }}
+    >
+      <div className="relative z-10 max-w-[60%] md:max-w-[52%]">
+        {kicker && <p className={`text-[12.5px] font-bold uppercase tracking-wider md:text-[13px] ${dark ? "text-neon" : "opacity-60"}`}>{kicker}</p>}
+        <h2 className="mt-1 font-display text-[22px] font-bold leading-[1.1] tracking-tight md:mt-2 md:text-[42px] md:leading-[1.05]">{title}</h2>
+        <p className={`mt-2 text-[14px] leading-snug md:mt-3 md:text-[17px] ${dark ? "text-white/80" : "text-ink/75"}`}>{body}</p>
+        <span className={`mt-6 hidden h-12 items-center gap-2 rounded-full px-6 text-[15px] font-bold md:inline-flex ${dark ? "bg-neon text-ink" : "bg-ink text-white"}`}>
+          {cta} <ArrowRight size={17} weight="bold" className="transition group-hover:translate-x-0.5" />
+        </span>
+      </div>
+      <Doodle
+        name={doodle}
+        ink={dark ? "#ffffff" : "#0e1311"}
+        className="pointer-events-none absolute -bottom-2 right-0 h-[78%] w-[52%] transition duration-500 group-hover:scale-[1.03] md:right-6 md:h-[88%] md:w-[46%]"
+      />
+      <ChevronRight size={22} weight="bold" className="absolute right-3.5 top-1/2 -translate-y-1/2 opacity-60 md:hidden" />
+    </button>
+  );
+}
+
+/** The design's hero: the brand story with its photo. */
+export function HeroPromo({ nav }: { nav: Nav }) {
+  return (
+    <div className="on-dark relative flex h-full min-h-[208px] overflow-hidden rounded-[1.6rem] bg-ink md:min-h-[340px]">
+      <img
+        src={asset("img/hero-photo.webp")}
+        alt=""
+        className="absolute inset-y-0 right-0 h-full w-[62%] object-cover object-[40%_20%] [mask-image:linear-gradient(90deg,transparent_0%,black_32%)] md:w-[50%] md:object-[50%_18%]"
+      />
+      <div className="relative z-10 flex max-w-[64%] flex-col justify-center px-5 py-6 md:max-w-[50%] md:px-10">
+        <h1 className="font-display text-[24px] font-bold leading-[1.05] tracking-tight text-white md:text-[46px]">
+          Tu próximo paso, <span className="text-neon">financiado.</span>
+        </h1>
+        <p className="mt-2 text-[14px] leading-snug text-white/80 md:mt-4 md:text-[17px]">
+          <span className="md:hidden">Compra hoy y paga en cuotas, sin intereses.</span>
+          <span className="hidden md:inline">Compra hoy y paga en cuotas sin intereses, con contratos inteligentes en Cardano.</span>
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3 md:mt-7">
+          <button onClick={() => nav.go("explorar")} className="btn-neon inline-flex h-11 items-center gap-2 whitespace-nowrap px-5 text-[14px] md:h-12 md:px-6 md:text-[15px]">
+            <span className="md:hidden">Ver ofertas</span>
+            <span className="hidden md:inline">Explorar ofertas</span>
+            <ArrowRight size={17} weight="bold" />
+          </button>
+        </div>
+        <div className="mt-6 hidden flex-wrap gap-5 text-[13px] text-white/75 md:flex">
+          <span className="inline-flex items-center gap-2">
+            <ShieldCheck size={18} className="text-neon" /> 0% interés
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <Sparkles size={18} className="text-neon" /> Aprobación al instante
+          </span>
+        </div>
       </div>
     </div>
   );
 }
 
-function Slide({ tone, kicker, title, body, cta, onCta, art }: { tone: string; kicker: string; title: ReactNode; body: string; cta: string; onCta: () => void; art: string[] }) {
+/** A deep-blue product promo, with three product photos fanned out. */
+export function ProductsPromo({ nav }: { nav: Nav }) {
+  const pics = ["console", "headphones", "watch"];
   return (
-    <div className={`relative min-h-[335px] overflow-hidden rounded-[1.5rem] border border-neon/35 bg-gradient-to-br ${tone}`}>
-      <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-neon/15 blur-3xl" />
-      <div className="absolute right-6 top-1/2 hidden h-[260px] w-[42%] -translate-y-1/2 md:block">
-        <Emblem icon={art[0]!} size={190} className="bob absolute right-[22%] top-6 drop-shadow-[0_24px_30px_rgba(0,0,0,0.45)]" />
-        <Emblem icon={art[1]!} size={96} className="bob absolute right-0 top-0 [animation-delay:-1.3s] drop-shadow-[0_14px_20px_rgba(0,0,0,0.4)]" />
-        <Emblem icon={art[2]!} size={84} className="bob absolute bottom-0 left-[6%] [animation-delay:-2.4s] drop-shadow-[0_14px_20px_rgba(0,0,0,0.4)]" />
+    <button onClick={() => nav.go("explorar", "cat:tech")} className="on-dark group relative flex h-full min-h-[208px] w-full overflow-hidden rounded-[1.6rem] bg-[#22397a] text-left text-white md:min-h-[340px]">
+      <div className="relative z-10 max-w-[58%] px-5 py-6 md:max-w-[46%] md:px-10 md:py-10">
+        <p className="text-[12.5px] font-bold uppercase tracking-wider text-[#a9c4ff]">TechStore · hasta 6 cuotas</p>
+        <h2 className="mt-1 font-display text-[22px] font-bold leading-[1.1] tracking-tight md:mt-2 md:text-[42px] md:leading-[1.05]">Regalos inolvidables</h2>
+        <p className="mt-2 text-[14px] leading-snug text-white/80 md:mt-3 md:text-[17px]">Consolas, audio y relojes que sí caben en tu línea.</p>
+        <span className="mt-6 hidden h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-bold text-ink md:inline-flex">
+          Ver tecnología <ArrowRight size={17} weight="bold" />
+        </span>
       </div>
-      <div className="relative z-10 max-w-[520px] px-7 py-8 md:px-9">
-        <span className="inline-block rounded-full border border-neon/40 bg-neon/10 px-3 py-1 text-[12px] font-bold uppercase tracking-wider text-neon">{kicker}</span>
-        <h2 className="mt-4 text-[32px] font-extrabold leading-[1.05] tracking-tight text-white sm:text-[38px]">{title}</h2>
-        <p className="mt-3 max-w-md text-[16px] leading-snug text-white/80">{body}</p>
-        <button onClick={onCta} className="btn-neon mt-6 inline-flex items-center gap-2 px-6 py-3 text-[15px]">
-          {cta} <ArrowRight size={17} />
-        </button>
+      <div className="pointer-events-none absolute -right-4 bottom-0 top-0 w-[50%] md:right-6 md:w-[48%]">
+        <div className="absolute bottom-[14%] left-[48%] h-[46%] w-[46%] -translate-x-1/2 rounded-full bg-[#ff8f6b]/60 blur-2xl" />
+        {pics.map((p, k) => (
+          <img
+            key={p}
+            src={photo(p)}
+            alt=""
+            className="absolute aspect-[4/5] rounded-2xl object-cover shadow-[0_18px_40px_-14px_rgba(0,0,0,0.6)] ring-4 ring-white/90 transition duration-500 group-hover:-translate-y-1"
+            style={{
+              width: "50%",
+              left: `${[2, 26, 50][k]}%`,
+              top: `${[22, 10, 26][k]}%`,
+              transform: `rotate(${[-8, 2, 9][k]}deg)`,
+              zIndex: k === 1 ? 2 : 1,
+            }}
+          />
+        ))}
+      </div>
+    </button>
+  );
+}
+
+// ---------------------------------------------------------- profile card
+
+/** Desktop side card: who you are, your level and your wallet. */
+export function ProfileCard({ nav }: { nav: Nav }) {
+  const { wallet, profile, balance, stableUnit, keyHash, run, demo } = useFundora();
+  const p = profile?.profile;
+  const level = p?.level ?? 1;
+  const info = levelInfo(level);
+  const next = LEVELS.find((l) => l.level === level + 1);
+  const points = Number(p?.points ?? 0n);
+  const progress = next ? (points - info.threshold) / (next.threshold - info.threshold) : 1;
+  const fusd = balance[stableUnit] ?? 0n;
+  return (
+    <div className="card flex flex-col gap-4 p-5">
+      <div className="flex items-center gap-3">
+        <Avatar seed={keyHash} size={52} />
+        <div className="min-w-0">
+          <p className="text-[13px] text-slate">Hola</p>
+          <p className="truncate font-display text-[19px] font-bold leading-tight">{wallet ? (demo ? "Carlos" : wallet.name) : "Bienvenido"}</p>
+        </div>
+      </div>
+      <div className="rounded-[1.1rem] border border-mist p-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <p className="font-display text-[22px] font-bold leading-none">Nivel {level}</p>
+            <p className="mt-1.5 inline-flex items-center gap-1 text-[13.5px] text-slate">
+              <LevelBadge level={level} size={22} /> {wallet && p ? `${points} puntos` : info.name}
+            </p>
+          </div>
+          <button onClick={() => (wallet ? nav.go("club") : nav.openWallet())} className="btn-neon h-10 px-4 text-[13.5px]">
+            Fundora Club
+          </button>
+        </div>
+        {wallet && p && next && (
+          <>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-mist">
+              <div className="h-full rounded-full bg-ink" style={{ width: `${Math.max(4, Math.min(100, progress * 100))}%` }} />
+            </div>
+            <p className="mt-1.5 text-[12px] text-slate">
+              Te faltan {next.threshold - points} puntos para {next.name}
+            </p>
+          </>
+        )}
+      </div>
+      <div className="on-dark relative overflow-hidden rounded-[1.1rem] bg-ink p-4 text-white">
+        <div className="relative z-10 flex items-start justify-between gap-2">
+          <div>
+            <p className="text-[13px] text-white/65">Tu wallet · fUSD</p>
+            <p className="mt-1 font-display text-[24px] font-bold leading-none">{wallet ? <Money value={fusd} /> : "—"}</p>
+          </div>
+          {wallet ? (
+            <TxButton
+              label="Recargar"
+              busyKey="faucet"
+              className="btn-neon h-9 px-3.5 text-[13px]"
+              onClick={() =>
+                void run("faucet", (c) => c.faucet(parseUnits("1000")), {
+                  kind: "faucet",
+                  title: "Recarga de fUSD de prueba",
+                  amount: "$1,000.00",
+                  success: "fUSD en camino a tu wallet",
+                })
+              }
+            />
+          ) : (
+            <button onClick={nav.openWallet} className="btn-neon h-9 px-3.5 text-[13px]">
+              Conectar
+            </button>
+          )}
+        </div>
+        <Sparkline points={[3, 4, 3.6, 4.4, 4.1, 5.2, 4.8, 5.9, 5.4, 6.8, 6.3, 7.6, 8.1, 7.7, 9.2]} className="mt-3 h-12 w-full" />
       </div>
     </div>
   );
@@ -112,8 +313,8 @@ function Slide({ tone, kicker, title, body, cta, onCta, art }: { tone: string; k
 
 // --------------------------------------------------- lines & next payment
 
-export function LinesAndNext({ nav }: { nav: Nav }) {
-  const { profile, plans, wallet } = useFundora();
+export function Lines({ nav }: { nav: Nav }) {
+  const { profile, wallet } = useFundora();
   const p = profile?.profile;
   const level = p?.level ?? 1;
   const lines = [
@@ -121,69 +322,71 @@ export function LinesAndNext({ nav }: { nav: Nav }) {
     { id: "daily" as const, name: "Cotidiana", used: p?.usedDaily ?? 0n },
   ];
   return (
-    <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-      <div className="card p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[19px] font-extrabold tracking-tight">Tus líneas</h2>
-          <button onClick={nav.simulate} className="text-[13.5px] font-bold text-ink underline decoration-neon decoration-2 underline-offset-4 hover:text-moss">
-            Simula tu compra
-          </button>
-        </div>
-        <button onClick={() => nav.go("comercios")} className="mb-3 flex w-full items-center gap-3 rounded-2xl bg-sky-50 px-4 py-3 text-left transition hover:bg-sky-100">
-          <Emblem icon="convenience_store" size={42} />
-          <span className="text-[14px]">
-            Desde {installments(level)} cuotas con la Principal.
-            <span className="block font-bold">¿Dónde uso mis líneas?</span>
-          </span>
-          <ChevronRight size={18} className="ml-auto shrink-0 text-slate" />
+    <section>
+      <div className="mb-3.5 flex items-end justify-between gap-3">
+        <h2 className="font-display text-[22px] font-bold tracking-tight md:text-[24px]">Tus líneas</h2>
+        <button onClick={nav.simulate} className="link text-[14.5px]">
+          Simula tu compra
         </button>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {lines.map((l) => {
-            const limit = lineLimit(l.id, level);
-            const available = limit > l.used ? limit - l.used : 0n;
-            const share = limit === 0n ? 0 : Number((available * 1000n) / limit) / 10;
-            return (
-              <button key={l.id} onClick={() => nav.go(wallet ? "financiacion" : "club")} className="group rounded-2xl border border-mist p-4 text-left transition hover:border-neon hover:shadow-md">
-                <div className="flex items-center justify-between">
-                  <span className="text-[17px] font-semibold">{l.name}</span>
-                  <ChevronRight size={18} className="text-slate transition group-hover:translate-x-0.5" />
-                </div>
-                <p className="tabular mt-1 text-[26px] font-extrabold leading-tight">
-                  {usd(available).split(".")[0]}
-                  <sup className="ml-0.5 text-[13px]">{usd(available).split(".")[1]}</sup>
-                </p>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-mist">
-                  <div className="h-full rounded-full bg-gradient-to-r from-neon-2 to-neon transition-[width] duration-700" style={{ width: `${share}%` }} />
-                </div>
-                <p className="mt-1.5 text-[12px] text-slate">
-                  {wallet ? `Disponible de ${usd(limit, 0)}` : `Línea inicial de ${usd(limit, 0)}`}
-                </p>
-              </button>
-            );
-          })}
-        </div>
       </div>
-      <NextPayment nav={nav} plans={plans} />
-    </div>
+      <button onClick={() => nav.go("comercios")} className="flex w-full items-center gap-4 rounded-[1.375rem] bg-sky-soft px-4 py-3.5 text-left transition hover:brightness-[0.98]">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/70">
+          <IconStore duo size={30} className="duo-sky" />
+        </span>
+        <span className="min-w-0 text-[14.5px] leading-snug">
+          Desde {installments(level)} cuotas con la Principal.
+          <span className="block font-bold">¿Dónde uso mis líneas?</span>
+        </span>
+        <ChevronRight size={18} weight="bold" className="ml-auto text-ink/60" />
+      </button>
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        {lines.map((l) => {
+          const limit = lineLimit(l.id, level);
+          const available = limit > l.used ? limit - l.used : 0n;
+          const share = limit === 0n ? 0 : Number((available * 1000n) / limit) / 10;
+          return (
+            <button
+              key={l.id}
+              onClick={() => (wallet ? nav.go("financiacion") : nav.simulate())}
+              className="card card-hover group flex flex-col px-4 pb-4 pt-3.5 text-left md:px-5"
+              aria-label={`Línea ${l.name}: ${usd(available)} disponibles de ${usd(limit, 0)}`}
+            >
+              <span className="flex w-full items-center justify-between">
+                <span className="text-[16px] font-semibold md:text-[17px]">{l.name}</span>
+                <ChevronRight size={18} weight="bold" className="transition group-hover:translate-x-0.5" />
+              </span>
+              <Money value={available} className="mt-1 font-display text-[24px] font-bold leading-tight md:text-[28px]" />
+              <span className="mt-2.5 block h-2 w-full overflow-hidden rounded-full bg-mist">
+                <span className="block h-full rounded-full bg-neon transition-[width] duration-700" style={{ width: `${share}%` }} />
+              </span>
+              <span className="mt-2 text-[12px] text-slate">{wallet ? `Disponible de ${usd(limit, 0)}` : `Línea inicial de ${usd(limit, 0)}`}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
-function NextPayment({ nav, plans }: { nav: Nav; plans: ReturnType<typeof useFundora>["plans"] }) {
-  const { merchants, wallet } = useFundora();
+/** The next installment as a coupon: amount on the left, countdown on the right. */
+export function NextPayment({ nav }: { nav: Nav }) {
+  const { merchants, wallet, plans } = useFundora();
   const pay = usePay();
   const now = useNow(20_000);
   const next = [...plans].sort((a, b) => Number(a.plan.nextDue - b.plan.nextDue))[0];
 
   if (!next) {
     return (
-      <div className="card flex items-center gap-5 overflow-hidden p-6">
-        <Emblem icon="spiral_calendar" size={96} className="bob shrink-0" />
-        <div>
-          <p className="text-[19px] font-extrabold tracking-tight">{wallet ? "No tienes pagos pendientes" : "Tus pagos, en un vistazo"}</p>
-          <p className="mt-1 text-sm text-slate">{wallet ? "Cuando financies una compra verás aquí tu próxima cuota y cuánto falta." : "Conecta tu wallet o prueba el modo demo para ver tu calendario de cuotas."}</p>
-          <button onClick={() => (wallet ? nav.go("explorar") : nav.openWallet())} className="mt-3 text-sm font-bold text-ink underline decoration-neon decoration-2 underline-offset-4">
+      <div className="ticket flex min-h-[196px] overflow-hidden rounded-[1.6rem]">
+        <div className="flex min-w-0 flex-[1.3] flex-col justify-center bg-mint px-6 py-5 pl-8">
+          <p className="text-[13.5px] text-ink/70">{wallet ? "¡Estás al día!" : "Tus pagos, en un vistazo"}</p>
+          <p className="mt-1 font-display text-[22px] font-bold leading-tight md:text-[26px]">{wallet ? "No tienes pagos pendientes" : "Compra hoy, paga en cuotas"}</p>
+          <button onClick={() => (wallet ? nav.go("explorar") : nav.openWallet())} className="btn-ghost mt-4 h-11 w-fit px-6 text-[14.5px]">
             {wallet ? "Ir a comprar" : "Conectar wallet"}
           </button>
+        </div>
+        <div className="on-dark flex flex-1 items-center justify-center bg-ink px-3">
+          <Doodle name="meditating" ink="#ffffff" className="h-32 w-36" />
         </div>
       </div>
     );
@@ -201,39 +404,39 @@ function NextPayment({ nav, plans }: { nav: Nav; plans: ReturnType<typeof useFun
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
-    <div className="ticket flex min-h-[220px] overflow-hidden rounded-[1.4rem] shadow-[0_12px_30px_-18px_rgba(6,17,13,0.5)]">
-      <div className="flex flex-[1.25] flex-col justify-between bg-gradient-to-br from-[#2af29a] to-[#14c477] p-5 pl-7 text-ink">
+    <div className="ticket flex min-h-[196px] overflow-hidden rounded-[1.6rem]">
+      <div className={`flex min-w-0 flex-[1.35] flex-col justify-between px-5 py-5 pl-7 text-ink md:pl-8 ${late ? "bg-[#ffd9cc]" : "bg-neon"}`}>
         <div>
-          <p className="text-[13px] font-semibold opacity-75">Próxima cuota · {label.title}</p>
-          <p className="tabular mt-1 text-[38px] font-extrabold leading-none tracking-tight">{usd(nextDueAmount(next.plan))}</p>
-          <p className="mt-1 text-[13px] font-medium opacity-75">
+          <p className="truncate text-[13.5px] font-medium text-ink/75">{late ? "¡Ponte al día!" : "Tu próxima cuota"} · {label.title}</p>
+          <Money value={nextDueAmount(next.plan)} className="mt-1 block font-display text-[38px] font-bold leading-none tracking-tight md:text-[44px]" />
+          <p className="mt-1.5 text-[13px] text-ink/75">
             Cuota {next.plan.installmentsPaid + 1} de {next.plan.installmentsTotal} · {label.merchant}
           </p>
         </div>
         <TxButton
-          label={late ? "Pagar ahora (con recargo)" : "Pagar ahora"}
+          label={late ? "Pagar con recargo" : "Pagar cuota"}
           busyKey={`pay-${next.plan.planId}`}
           onClick={() => void pay(next)}
-          className="mt-4 w-fit rounded-full border-2 border-ink px-5 py-2 text-[14px] font-bold transition hover:bg-ink hover:text-neon"
+          className="btn-ghost mt-4 h-11 w-fit px-6 text-[14.5px]"
         />
       </div>
-      <div className="flex flex-1 flex-col items-center justify-center bg-ink px-4 py-5 text-white">
-        <Emblem icon={late ? "alarm_clock" : "hourglass_not_done"} size={50} className="bob" />
-        <p className="mt-2 text-[13px] text-white/70">{late ? "Venció hace" : "Vence en"}</p>
+      <div className="on-dark flex w-[40%] max-w-[260px] shrink-0 flex-col items-center justify-center bg-ink px-2 py-5 text-white sm:flex-1">
+        <Doodle name={late ? "levitate" : "coffee"} ink="#ffffff" className="h-16 w-24" />
+        <p className="mt-2 text-[14px] text-white/80">{late ? "Venció hace" : "Vence en"}</p>
         {late ? (
-          <p className="tabular mt-1 text-2xl font-extrabold text-red-300">{Math.max(1, Math.round((now - due) / DAY))} días</p>
+          <p className="tabular mt-1 font-display text-[26px] font-bold text-[#ffb59c]">{Math.max(1, Math.round((now - due) / DAY))} días</p>
         ) : (
-          <div className="tabular mt-1 flex items-start gap-1.5 text-center">
+          <div className="tabular mt-1 flex items-start gap-1 text-center md:gap-1.5" aria-label={`${d} días, ${h} horas y ${m} minutos`}>
             {[
               [pad(d), "Días"],
               [pad(h), "Hs"],
               [pad(m), "Min"],
             ].map(([v, u], k) => (
-              <div key={u} className="flex items-start gap-1.5">
-                {k > 0 && <span className="text-xl font-bold text-white/40">:</span>}
+              <div key={u} className="flex items-start gap-1 md:gap-1.5">
+                {k > 0 && <span className="pt-0.5 text-lg font-bold text-white/40">:</span>}
                 <div>
-                  <p className="text-[26px] font-extrabold leading-none">{v}</p>
-                  <p className="mt-1 text-[11px] text-white/55">{u}</p>
+                  <p className="font-display text-[22px] font-bold leading-none sm:text-[24px] md:text-[28px]">{v}</p>
+                  <p className="mt-1 text-[11.5px] text-white/60">{u}</p>
                 </div>
               </div>
             ))}
@@ -247,20 +450,20 @@ function NextPayment({ nav, plans }: { nav: Nav; plans: ReturnType<typeof useFun
 // ---------------------------------------------------------- quick actions
 
 export function QuickActions({ nav }: { nav: Nav }) {
-  const actions: { icon: string; label: string; onClick: () => void }[] = [
-    { icon: "mobile_phone", label: "Pagar en tienda", onClick: nav.payInStore },
-    { icon: "credit_card", label: "Simular compra", onClick: nav.simulate },
-    { icon: "tear_off_calendar", label: "Pagar cuotas", onClick: () => nav.go("cuotas") },
-    { icon: "money_bag", label: "Invertir", onClick: () => nav.go("invertir") },
-    { icon: "crown", label: "Fundora Club", onClick: () => nav.go("club") },
-    { icon: "department_store", label: "Comercios", onClick: () => nav.go("comercios") },
+  const actions: { icon: AppIcon; label: string; onClick: () => void; wide?: boolean }[] = [
+    { icon: IconScan, label: "Pagar en tienda", onClick: nav.payInStore },
+    { icon: IconReceipt, label: "Simular compra", onClick: nav.simulate },
+    { icon: IconCalendar, label: "Pagar cuotas", onClick: () => nav.go("cuotas") },
+    { icon: IconHandCoins, label: "Invertir y ganar", onClick: () => nav.go("invertir") },
+    { icon: IconCrown, label: "Fundora Club", onClick: () => nav.go("club"), wide: true },
+    { icon: IconStore, label: "Comercios", onClick: () => nav.go("comercios"), wide: true },
   ];
   return (
-    <div className="mt-5 flex snap-x gap-3 overflow-x-auto pb-1 [scrollbar-width:none] sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-6">
-      {actions.map((a) => (
-        <button key={a.label} onClick={a.onClick} className="card group flex w-[112px] shrink-0 snap-start flex-col items-center gap-2 px-3 py-4 text-center transition hover:-translate-y-1 hover:border-neon hover:shadow-lg sm:w-auto">
-          <Emblem icon={a.icon} size={48} className="art-float" />
-          <span className="text-[13.5px] font-bold leading-tight">{a.label}</span>
+    <div className="grid grid-cols-4 gap-2.5 md:gap-3 lg:grid-cols-6">
+      {actions.map(({ icon: Icon, label, onClick, wide }) => (
+        <button key={label} onClick={onClick} className={`card card-hover flex-col items-center gap-2 px-1.5 pb-3.5 pt-4 text-center ${wide ? "hidden lg:flex" : "flex"}`}>
+          <Icon duo size={36} />
+          <span className="text-[13px] font-medium leading-tight md:text-[14px]">{label}</span>
         </button>
       ))}
     </div>
@@ -269,10 +472,56 @@ export function QuickActions({ nav }: { nav: Nav }) {
 
 // ------------------------------------------------------ product sections
 
-function terms(p: Product, level: number) {
+export function terms(p: Product, level: number) {
   const down = minDownPayment(level, p.price);
   const count = installments(level);
   return { down, count, each: (p.price - down) / BigInt(count) };
+}
+
+/** Wide card: photo, "N cuotas" badge, name, price and "0% interés". */
+export function ProductWideCard({ p, onClick, count }: { p: Product; onClick: () => void; count: number }) {
+  return (
+    <button onClick={onClick} className="card card-hover group flex w-[300px] items-stretch overflow-hidden text-left md:w-[330px]">
+      <div className="relative w-[46%] shrink-0 p-2.5">
+        <ProductPhoto image={p.image} className="h-full min-h-[142px] w-full rounded-[0.9rem]" />
+        <span className="absolute left-4 top-4 rounded-full border border-lav-line bg-lav-soft px-2.5 py-0.5 text-[12.5px] font-semibold text-lav-ink">{count} cuotas</span>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col justify-between py-4 pr-4">
+        <div>
+          <p className="line-clamp-2 text-[14px] font-medium uppercase leading-snug tracking-wide text-ink/85">{p.name}</p>
+          <Money value={p.price} whole className="mt-1.5 block font-display text-[24px] font-bold" />
+        </div>
+        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-deal">
+          <span className="mark h-4 w-6 shrink-0" aria-hidden /> 0% interés
+        </p>
+      </div>
+    </button>
+  );
+}
+
+/** Tall card: photo, name, list price struck through and the discount. */
+export function ProductTallCard({ p, onClick, level }: { p: Product; onClick: () => void; level: number }) {
+  const t = terms(p, level);
+  const off = p.was ? Math.round(Number(((p.was - p.price) * 100n) / p.was)) : 0;
+  return (
+    <button onClick={onClick} className="card card-hover group flex h-full flex-col overflow-hidden text-left">
+      <ProductPhoto image={p.image} className="aspect-square w-full" />
+      <div className="flex flex-1 flex-col px-4 pb-4 pt-3">
+        <p className="line-clamp-2 text-[15px] leading-snug">{p.name}</p>
+        <p className="mt-0.5 text-[12.5px] text-slate">{MERCHANT_NAMES[p.merchantId]}</p>
+        <div className="mt-auto pt-2">
+          {p.was !== undefined && <p className="tabular text-[13.5px] text-slate line-through">{usd(p.was)}</p>}
+          <p className="flex items-baseline gap-2">
+            <Money value={p.price} whole className="font-display text-[24px] font-bold" />
+            {off > 0 && <span className="text-[15px] font-bold text-deal">-{off}%</span>}
+          </p>
+          <p className="mt-1 text-[12.5px] text-slate">
+            {usd(t.down, 0)} hoy + {t.count} cuotas
+          </p>
+        </div>
+      </div>
+    </button>
+  );
 }
 
 export function ProductRail({ nav }: { nav: Nav }) {
@@ -280,54 +529,47 @@ export function ProductRail({ nav }: { nav: Nav }) {
   const level = profile?.profile.level ?? 1;
   const items = [...PRODUCTS].sort((a, b) => Number(b.price - a.price)).slice(0, 10);
   return (
-    <section className="mt-8">
+    <section>
       <RailTitle title="Productos en más cuotas" onMore={() => nav.go("explorar")} />
-      <div className="rail">
-        {items.map((p) => {
-          const t = terms(p, Math.max(level, 5));
-          return (
-            <button key={p.id} onClick={() => nav.buy(p)} className="card group flex w-[300px] items-stretch overflow-hidden text-left transition hover:-translate-y-1 hover:shadow-xl">
-              <div className="relative w-[44%] shrink-0">
-                <ProductArt icon={p.icon} tint={p.tint} className="h-full min-h-[150px] w-full" size="70%" />
-                <span className="absolute left-2 top-2 rounded-full bg-violet-100 px-2.5 py-0.5 text-[12px] font-bold text-violet-700">{t.count} cuotas</span>
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col justify-between p-4">
-                <div>
-                  <p className="line-clamp-2 text-[14px] font-semibold uppercase leading-snug tracking-wide text-ink/80">{p.name}</p>
-                  <p className="tabular mt-1.5 text-[22px] font-extrabold">{usd(p.price, 0)}</p>
-                </div>
-                <p className="text-[12px] text-slate">
-                  Desde nivel {LEVEL_NAMES[4]}: {usd(t.down, 0)} hoy + {t.count}×{usd((t.each / UNIT) * UNIT, 0)}
-                </p>
-              </div>
-            </button>
-          );
-        })}
+      <div className="rail -mx-4 scroll-px-4 px-4 md:mx-0 md:scroll-px-0 md:px-0">
+        {items.map((p) => (
+          <ProductWideCard key={p.id} p={p} onClick={() => nav.buy(p)} count={installments(Math.max(level, 5))} />
+        ))}
       </div>
     </section>
+  );
+}
+
+export function CategoryChips({ nav }: { nav: Nav }) {
+  return (
+    <div className="rail -mx-4 !gap-2.5 scroll-px-4 px-4 md:mx-0 md:px-0">
+      {CATEGORIES.map((c) => {
+        const Icon = CATEGORY_ICON[c.id];
+        return (
+          <button key={c.id} onClick={() => nav.go("explorar", `cat:${c.id}`)} className="chip h-12 px-5 text-[15px]">
+            <Icon duo size={22} /> {c.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
 export function StoresStrip({ nav }: { nav: Nav }) {
   const ids = useMerchantIds();
   return (
-    <section className="card mt-8 p-5">
+    <section className="card px-5 pb-5 pt-4">
       <button onClick={() => nav.go("comercios")} className="mb-4 flex w-full items-center justify-between text-left">
-        <span className="flex items-center gap-2 text-[17px] font-bold">
-          <Store size={18} className="text-moss" /> Tiendas con Fundora
-        </span>
-        <ChevronRight size={20} />
+        <span className="text-[17px] font-semibold">Tiendas con Fundora</span>
+        <ChevronRight size={20} weight="bold" />
       </button>
-      <div className="relative overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_6%,black_94%,transparent)]">
-        <div className="marquee flex w-max gap-4">
-          {[...ids, ...ids].map((id, k) => (
-            <button key={`${id}-${k}`} onClick={() => nav.go("explorar", MERCHANT_NAMES[id] ?? id)} className="group flex w-[112px] flex-col items-center gap-2" aria-label={MERCHANT_NAMES[id]}>
-              <MerchantLogo id={id} />
-              <span className="text-[12.5px] font-bold">{MERCHANT_NAMES[id] ?? id}</span>
-              <span className="-mt-1.5 text-[11px] text-slate">{MERCHANT_BRAND[id]?.tagline}</span>
-            </button>
-          ))}
-        </div>
+      <div className="rail !gap-3">
+        {ids.map((id) => (
+          <button key={id} onClick={() => nav.go("explorar", MERCHANT_NAMES[id] ?? id)} className="flex w-[84px] flex-col items-center gap-1.5 transition hover:-translate-y-0.5" aria-label={MERCHANT_NAMES[id]}>
+            <MerchantLogo id={id} size="lg" className="!h-[84px] !w-[84px]" />
+            <span className="w-full truncate text-center text-[12px] text-slate">{MERCHANT_BRAND[id]?.tagline}</span>
+          </button>
+        ))}
       </div>
     </section>
   );
@@ -338,43 +580,38 @@ export function Featured({ nav }: { nav: Nav }) {
   const level = profile?.profile.level ?? 1;
   const items = PRODUCTS.filter((p) => p.was || p.featured).slice(0, 8);
   return (
-    <section className="mt-8">
+    <section>
       <RailTitle title="Destacados de la semana" onMore={() => nav.go("explorar")} />
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-        {items.map((p) => {
-          const t = terms(p, level);
-          const off = p.was ? Math.round(Number(((p.was - p.price) * 100n) / p.was)) : 0;
-          return (
-            <button key={p.id} onClick={() => nav.buy(p)} className="card group flex flex-col overflow-hidden text-left transition hover:-translate-y-1 hover:shadow-xl">
-              <div className="relative">
-                <ProductArt icon={p.icon} tint={p.tint} className="aspect-square w-full" />
-                {off > 0 && <span className="absolute left-3 top-3 rounded-full bg-red-500 px-2.5 py-0.5 text-[12px] font-extrabold text-white">-{off}%</span>}
-              </div>
-              <div className="flex flex-1 flex-col p-4">
-                <p className="line-clamp-2 text-[14.5px] font-semibold leading-snug">{p.name}</p>
-                <p className="text-[12px] text-slate">{MERCHANT_NAMES[p.merchantId]}</p>
-                <div className="mt-2 flex items-baseline gap-2">
-                  <span className="tabular text-[22px] font-extrabold">{usd(p.price, 0)}</span>
-                  {p.was !== undefined && <span className="tabular text-[13px] text-slate line-through">{usd(p.was, 2)}</span>}
-                </div>
-                <p className="mt-auto pt-2 text-[12px] font-semibold text-moss">
-                  {usd(t.down, 0)} hoy + {t.count} cuotas
-                </p>
-              </div>
-            </button>
-          );
-        })}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+        {items.map((p) => (
+          <ProductTallCard key={p.id} p={p} level={level} onClick={() => nav.buy(p)} />
+        ))}
       </div>
     </section>
   );
 }
 
+/** A photo tile per category. */
+export function CategoryTiles({ nav }: { nav: Nav }) {
+  return (
+    <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+      {CATEGORIES.filter((c) => c.id !== "daily").map((c) => (
+        <button key={c.id} onClick={() => nav.go("explorar", `cat:${c.id}`)} className="group relative aspect-[4/5] overflow-hidden rounded-2xl text-left">
+          <ProductPhoto image={c.photo} className="absolute inset-0" />
+          <span className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent" />
+          <span className="absolute inset-x-2.5 bottom-2.5 text-[13.5px] font-bold text-white">{c.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function RailTitle({ title, onMore }: { title: string; onMore: () => void }) {
   return (
-    <div className="mb-4 flex items-end justify-between">
-      <h2 className="text-[22px] font-extrabold tracking-tight md:text-[24px]">{title}</h2>
-      <button onClick={onMore} className="inline-flex items-center gap-1 text-[14px] font-bold text-ink underline decoration-neon decoration-2 underline-offset-4 hover:text-moss">
-        Explorar <ArrowRight size={15} />
+    <div className="mb-3.5 flex items-end justify-between gap-3">
+      <h2 className="font-display text-[22px] font-bold tracking-tight md:text-[24px]">{title}</h2>
+      <button onClick={onMore} className="link shrink-0 text-[14.5px]">
+        Explorar
       </button>
     </div>
   );

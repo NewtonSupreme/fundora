@@ -1,9 +1,9 @@
 import { formatUnits, Fundora, parseUnits } from "fundora-off-chain";
-import { Clock3, Info, ShieldCheck, Sparkles, Unlock } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 
 import type { Nav } from "../App";
-import { Emblem } from "../components/Art";
+import { Doodle } from "../components/Art";
+import { Clock3, IconChart, IconCoins, IconBag, IconCalendar, Info, ShieldCheck, Sparkles, Unlock } from "../components/icons";
 import { ConnectPrompt, Panel, Skeleton, TxButton } from "../components/ui";
 import { pct, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
@@ -43,15 +43,15 @@ export function InvestPage({ nav }: { nav: Nav }) {
     <>
       {/* Product header, OKX Earn style */}
       <div className="px-4 pb-7 pt-2 md:px-7">
-        <div className="relative overflow-hidden rounded-[1.5rem] border border-neon/30 bg-gradient-to-br from-[#0d3326] via-ink-2 to-ink p-6 md:p-8">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-neon/15 blur-3xl" />
-          <Emblem icon="money_bag" size={150} className="bob absolute bottom-2 right-8 hidden drop-shadow-[0_20px_30px_rgba(0,0,0,0.5)] md:block" />
-          <Emblem icon="coin" size={70} className="bob absolute right-48 top-6 hidden [animation-delay:-1.6s] md:block" />
+        <div className="card-dark on-dark relative overflow-hidden p-6 md:p-8">
+          <Doodle name="plant" ink="#ffffff" className="pointer-events-none absolute -bottom-4 right-4 hidden h-60 w-72 lg:block" />
           <div className="relative flex items-center gap-3">
-            <Emblem icon="coin" size={44} />
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-neon text-ink">
+              <IconCoins size={28} weight="bold" />
+            </span>
             <div>
               <p className="text-[13px] font-bold uppercase tracking-wider text-neon">Fundora Earn</p>
-              <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-white md:text-[34px]">Pool de crédito fUSD</h1>
+              <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight text-white md:text-[34px]">Pool de crédito fUSD</h1>
             </div>
           </div>
           <div className="relative mt-6 flex flex-wrap gap-x-10 gap-y-4 text-white">
@@ -73,22 +73,22 @@ export function InvestPage({ nav }: { nav: Nav }) {
           <div className="flex min-w-0 flex-col gap-5">
             <PoolComposition />
             <Simulator apr={apr} />
-            <div className="card-dark p-6">
-              <p className="text-lg font-extrabold">De dónde sale el rendimiento</p>
-              <ol className="mt-4 grid grid-cols-1 gap-4 text-sm text-white/80 md:grid-cols-3">
+            <div className="card p-6">
+              <p className="font-display text-lg font-bold">De dónde sale el rendimiento</p>
+              <ol className="mt-4 grid grid-cols-1 gap-3 text-[14px] leading-relaxed text-slate md:grid-cols-3">
                 {[
-                  ["shopping_bags", "Una compra", "Un cliente compra $150 con 50% de inicial. El pool adelanta al comercio los $75 menos su comisión de 4%: $69."],
-                  ["tear_off_calendar", "Las cuotas", "El cliente paga $75 en 3 cuotas. El pool recupera $75 en ~6 semanas: +$6 (8.7%) sobre lo adelantado."],
-                  ["chart_increasing", "Tu fLP sube", "Cada venta y cada recargo por mora (5%) suben el valor del pool. Tu fLP vale una parte fija del pool."],
-                ].map(([icon, t, b], k) => (
-                  <li key={t} className="rounded-xl bg-white/5 p-4">
-                    <div className="flex items-center gap-2">
-                      <Emblem icon={icon!} size={34} />
-                      <b className="text-white">
-                        {k + 1}. {t}
+                  [IconBag, "Una compra", "Un cliente compra $150 con 50% de inicial. El pool adelanta al comercio los $75 menos su comisión de 4%: $69."],
+                  [IconCalendar, "Las cuotas", "El cliente paga $75 en 3 cuotas. El pool recupera $75 en ~6 semanas: +$6 (8.7%) sobre lo adelantado."],
+                  [IconChart, "Tu fLP sube", "Cada venta y cada recargo por mora (5%) suben el valor del pool. Tu fLP vale una parte fija del pool."],
+                ].map(([Icon, t, b], k) => (
+                  <li key={t as string} className="rounded-2xl bg-fog p-4">
+                    <div className="flex items-center gap-2.5">
+                      {(() => { const I = Icon as typeof IconBag; return <I duo size={30} />; })()}
+                      <b className="text-ink">
+                        {k + 1}. {t as string}
                       </b>
                     </div>
-                    <p className="mt-2">{b}</p>
+                    <p className="mt-2">{b as string}</p>
                   </li>
                 ))}
               </ol>
@@ -98,7 +98,7 @@ export function InvestPage({ nav }: { nav: Nav }) {
           <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-4 lg:self-start">
             <TradeCard nav={nav} />
             <div className="card p-5">
-              <p className="text-[15px] font-extrabold">Tu posición</p>
+              <p className="font-display text-[16px] font-bold">Tu posición</p>
               <div className="mt-3 grid grid-cols-3 gap-3">
                 <Mini label="fLP" value={formatUnits(lp)} />
                 <Mini label="Valor" value={usd(position)} />
@@ -175,7 +175,7 @@ function PoolComposition() {
         </svg>
         <div className="absolute inset-0 grid place-content-center text-center">
           <p className="text-[11px] text-slate">Utilización</p>
-          <p className="tabular text-xl font-extrabold">{pool ? pct((out / total) * 100) : "—"}</p>
+          <p className="font-display tabular text-xl font-bold">{pool ? pct((out / total) * 100) : "—"}</p>
         </div>
       </div>
       <div>
@@ -186,13 +186,13 @@ function PoolComposition() {
             <p className="flex items-center gap-2 text-[12.5px] text-slate">
               <span className="h-2.5 w-2.5 rounded-full bg-neon" /> Liquidez lista
             </p>
-            {pool ? <p className="tabular text-lg font-extrabold">{usd(pool.liquidity, 0)}</p> : <Skeleton className="mt-1 h-6 w-24" />}
+            {pool ? <p className="font-display tabular text-lg font-bold">{usd(pool.liquidity, 0)}</p> : <Skeleton className="mt-1 h-6 w-24" />}
           </div>
           <div className="rounded-xl border border-mist p-3">
             <p className="flex items-center gap-2 text-[12.5px] text-slate">
               <span className="h-2.5 w-2.5 rounded-full bg-ink" /> Crédito en la calle
             </p>
-            {pool ? <p className="tabular text-lg font-extrabold">{usd(pool.state.outstanding, 0)}</p> : <Skeleton className="mt-1 h-6 w-24" />}
+            {pool ? <p className="font-display tabular text-lg font-bold">{usd(pool.state.outstanding, 0)}</p> : <Skeleton className="mt-1 h-6 w-24" />}
           </div>
         </div>
       </div>
@@ -216,17 +216,17 @@ function Simulator({ apr }: { apr: number }) {
       <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_200px]">
         <div>
           <p className="text-sm text-slate">Si depositas</p>
-          <p className="tabular text-[30px] font-extrabold">${amount.toLocaleString("en-US")}</p>
+          <p className="tabular font-display text-[32px] font-bold">${amount.toLocaleString("en-US")}</p>
           <input type="range" min={100} max={20000} step={100} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="range mt-2 w-full" style={{ "--fill": `${((amount - 100) / 19900) * 100}%` } as CSSProperties} aria-label="Monto a depositar" />
           <div className="mt-4 flex gap-2">
             {[3, 6, 12].map((m) => (
-              <button key={m} onClick={() => setMonths(m)} className={`flex-1 rounded-xl border py-2 text-sm font-bold transition ${months === m ? "border-ink bg-ink text-neon" : "border-mist hover:border-ink"}`}>
+              <button key={m} onClick={() => setMonths(m)} aria-pressed={months === m} className="chip h-10 flex-1 justify-center text-[14px]">
                 {m} meses
               </button>
             ))}
           </div>
           <p className="mt-4 text-sm text-slate">
-            Ganarías aprox. <b className="tabular text-[20px] text-moss">+${earned.toFixed(2)}</b> en {months} meses
+            Ganarías aprox. <b className="tabular font-display text-[20px] text-deal">+${earned.toFixed(2)}</b> en {months} meses
           </p>
         </div>
         <div className="flex h-[150px] items-end gap-3">
@@ -285,16 +285,16 @@ function TradeCard({ nav }: { nav: Nav }) {
                 Disponible: <b className="tabular text-ink">{formatUnits(max)}</b> {tab === "dep" ? "fUSD" : "fLP"}
               </span>
             </div>
-            <div className="mt-1.5 flex items-center gap-2 rounded-2xl border-2 border-mist px-4 py-3 focus-within:border-neon">
-              <input value={value} onChange={(e) => setValue(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0.00" aria-label="Monto" className="tabular min-w-0 flex-1 bg-transparent text-[26px] font-extrabold outline-none" />
-              <span className="flex items-center gap-1.5 rounded-full bg-paper px-2.5 py-1 text-sm font-bold">
-                <Emblem icon={tab === "dep" ? "coin" : "chart_increasing"} size={20} />
+            <div className="mt-1.5 flex items-center gap-2 rounded-2xl border-2 border-mist px-4 py-3 focus-within:border-ink">
+              <input value={value} onChange={(e) => setValue(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0.00" aria-label="Monto" className="tabular min-w-0 flex-1 bg-transparent font-display text-[28px] font-bold outline-none" />
+              <span className="flex items-center gap-1.5 rounded-full bg-fog px-3 py-1.5 text-sm font-bold">
+                {tab === "dep" ? <IconCoins duo size={20} /> : <IconChart duo size={20} />}
                 {tab === "dep" ? "fUSD" : "fLP"}
               </span>
             </div>
             <div className="mt-3 grid grid-cols-4 gap-2">
               {[25, 50, 75, 100].map((p) => (
-                <button key={p} onClick={() => setPct(p)} className="rounded-lg bg-paper py-1.5 text-[12.5px] font-bold text-slate transition hover:bg-mist hover:text-ink">
+                <button key={p} onClick={() => setPct(p)} className="h-9 rounded-full bg-fog text-[13px] font-bold text-slate transition hover:bg-mist hover:text-ink">
                   {p === 100 ? "MÁX" : `${p}%`}
                 </button>
               ))}

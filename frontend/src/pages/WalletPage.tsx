@@ -1,5 +1,5 @@
 import { formatUnits, parseUnits } from "fundora-off-chain";
-import { Copy, Droplets, ExternalLink, LogOut } from "lucide-react";
+import { Copy, Droplets, ExternalLink, LogOut } from "../components/icons";
 
 import type { Nav } from "../App";
 import { ConnectPrompt, PageHeader, Panel, SectionTitle, TxButton } from "../components/ui";
@@ -27,7 +27,7 @@ export function WalletPage({ nav }: { nav: Nav }) {
   return (
     <>
       <PageHeader title="Wallet" subtitle={`Conectada con ${wallet.name}.`}>
-        <button onClick={disconnect} className="flex items-center gap-2 rounded-xl border border-line px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/5">
+        <button onClick={disconnect} className="btn-ghost flex h-11 items-center gap-2 px-5 text-[14px]">
           <LogOut size={16} /> Desconectar
         </button>
       </PageHeader>
@@ -57,7 +57,7 @@ export function WalletPage({ nav }: { nav: Nav }) {
           {rows.map((r) => (
             <div key={r.name} className="card p-5">
               <p className="text-sm font-semibold text-slate">{r.name}</p>
-              <p className="mt-1 text-2xl font-extrabold">{r.value}</p>
+              <p className="font-display mt-1 text-2xl font-bold">{r.value}</p>
               <p className="mt-1 text-xs text-slate">{r.note}</p>
             </div>
           ))}

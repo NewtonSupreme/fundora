@@ -1,10 +1,10 @@
 import { stringToHex } from "@meshsdk/core";
 import { installments, levelInfo, lineLimit, minDownPayment, UNIT } from "fundora-off-chain";
-import { Lock, Search } from "lucide-react";
 import { useState } from "react";
 
 import type { Nav } from "../App";
-import { Emblem, ProductArt } from "../components/Art";
+import { CATEGORY_ICON, ProductPhoto } from "../components/Art";
+import { IconBag, Lock, Search } from "../components/icons";
 import { PageHeader, Panel } from "../components/ui";
 import { CATEGORIES, type Category, MERCHANT_CATEGORY, MERCHANT_NAMES, PRODUCTS } from "../lib/catalog";
 import { usd } from "../lib/format";
@@ -35,23 +35,29 @@ export function ExplorePage({ nav, query }: { nav: Nav; query: string }) {
   return (
     <>
       <PageHeader title="Explorar ofertas" subtitle="Elige lo que necesitas, paga una inicial y lleva el resto en cuotas cada 14 días, con 0% de interés.">
-        <div className="flex h-11 w-full max-w-xs items-center gap-2 rounded-xl bg-white px-3">
-          <Search size={18} />
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Buscar…" aria-label="Buscar productos" className="w-full bg-transparent text-sm outline-none" />
+        <div className="flex h-12 w-full items-center gap-2.5 rounded-full bg-white sm:max-w-xs px-4 ring-1 ring-mist focus-within:ring-2 focus-within:ring-ink">
+          <Search size={20} className="text-ink/70" />
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Buscar en ofertas" aria-label="Buscar productos" className="w-full bg-transparent text-[15px] outline-none placeholder:text-ink/50" />
         </div>
       </PageHeader>
       <Panel>
-        <div className="mb-5 flex flex-wrap gap-2">
-          <button onClick={() => setCat(null)} className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${cat === null ? "border-ink bg-ink text-white" : "border-mist bg-white text-ink hover:border-ink"}`}>
-            <Emblem icon="shopping_bags" size={22} /> Todo
+        <div className="rail -mx-4 mb-5 !gap-2.5 scroll-px-4 px-4 md:mx-0 md:flex-wrap md:px-0">
+          <button onClick={() => setCat(null)} aria-pressed={cat === null} className="chip h-12 px-5 text-[15px]">
+            <IconBag duo size={22} /> Todo
           </button>
-          {CATEGORIES.map((c) => (
-            <button key={c.id} onClick={() => setCat(c.id)} className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${cat === c.id ? "border-ink bg-ink text-white" : "border-mist bg-white text-ink hover:border-ink"}`}>
-              <Emblem icon={c.icon} size={22} /> {c.label}
-            </button>
-          ))}
+          {CATEGORIES.map((c) => {
+            const Icon = CATEGORY_ICON[c.id];
+            return (
+              <button key={c.id} onClick={() => setCat(c.id)} aria-pressed={cat === c.id} className="chip h-12 px-5 text-[15px]">
+                <Icon duo size={22} /> {c.label}
+              </button>
+            );
+          })}
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <p className="mb-3 text-[14px] text-slate">
+          {items.length} {items.length === 1 ? "producto" : "productos"}
+        </p>
+        <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 2xl:grid-cols-4">
           {items.map((p) => {
             const merchant = merchantOf(p.merchantId);
             const line = merchant?.line ?? (MERCHANT_CATEGORY[p.merchantId] === "daily" || p.merchantId === "farmaciasalud" ? "daily" : "main");
@@ -60,34 +66,32 @@ export function ExplorePage({ nav, query }: { nav: Nav; query: string }) {
             const down = minDownPayment(level, p.price);
             const locked = need > level;
             return (
-              <button key={p.id} onClick={() => nav.buy(p)} className="card group flex flex-col overflow-hidden text-left transition hover:-translate-y-1 hover:shadow-xl">
+              <button key={p.id} onClick={() => nav.buy(p)} className="card card-hover group flex flex-col overflow-hidden text-left">
                 <div className="relative">
-                  <ProductArt icon={p.icon} tint={p.tint} className="aspect-[4/3] w-full" />
-                  <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2 py-1 text-[11px] font-bold">
-                    {line === "daily" ? "Línea cotidiana" : "Línea principal"}
+                  <ProductPhoto image={p.image} alt={p.name} className="aspect-square w-full sm:aspect-[4/3]" />
+                  <span className="absolute left-2.5 top-2.5 rounded-full border border-lav-line bg-lav-soft px-2.5 py-0.5 text-[12px] font-semibold text-lav-ink">
+                    {count} cuotas
                   </span>
-                  {p.was !== undefined && !locked && (
-                    <span className="absolute right-3 top-3 rounded-full bg-red-500 px-2.5 py-0.5 text-[12px] font-extrabold text-white">
-                      -{Math.round(Number(((p.was - p.price) * 100n) / p.was))}%
-                    </span>
-                  )}
                   {locked && (
-                    <span className="absolute right-3 top-3 flex items-center gap-1 rounded-md bg-ink/85 px-2 py-1 text-[11px] font-bold text-white">
-                      <Lock size={11} /> Nivel {need > 6 ? "6+" : need} · {levelInfo(Math.min(need, 6)).name}
+                    <span className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-center gap-1 rounded-full bg-ink/85 px-2 py-1 text-[11.5px] font-bold text-white backdrop-blur">
+                      <Lock size={12} weight="bold" /> Nivel {need > 6 ? "6+" : need} · {levelInfo(Math.min(need, 6)).name}
                     </span>
                   )}
                 </div>
-                <div className="flex flex-1 flex-col p-4">
-                  <p className="font-extrabold">{p.name}</p>
-                  <p className="text-[12.5px] text-slate">{merchant?.name ?? MERCHANT_NAMES[p.merchantId] ?? p.merchantId}</p>
-                  <p className="mt-3 flex items-baseline gap-2">
-                    <span className="tabular text-xl font-extrabold">{usd(p.price)}</span>
-                    {p.was !== undefined && <span className="tabular text-[13px] text-slate line-through">{usd(p.was)}</span>}
-                  </p>
-                  <p className="text-[12.5px] text-slate">
-                    Inicial {usd(down)} + {count} cuotas de {usd((p.price - down) / BigInt(count) / UNIT * UNIT)}
-                  </p>
-                  <span className="btn-moss mt-4 py-2 text-center text-sm">Financiar</span>
+                <div className="flex flex-1 flex-col px-3.5 pb-4 pt-3 md:px-4">
+                  <p className="line-clamp-2 text-[15px] font-medium leading-snug">{p.name}</p>
+                  <p className="mt-0.5 text-[12.5px] text-slate">{merchant?.name ?? MERCHANT_NAMES[p.merchantId] ?? p.merchantId}</p>
+                  <div className="mt-auto pt-2.5">
+                    {p.was !== undefined && <p className="tabular text-[13px] text-slate line-through">{usd(p.was)}</p>}
+                    <p className="flex items-baseline gap-2">
+                      <span className="tabular font-display text-[22px] font-bold">{usd(p.price, 0)}</span>
+                      {p.was !== undefined && <span className="text-[14px] font-bold text-deal">-{Math.round(Number(((p.was - p.price) * 100n) / p.was))}%</span>}
+                    </p>
+                    <p className="text-[12.5px] leading-snug text-slate">
+                      {usd(down, 0)} hoy + {count}×{usd(((p.price - down) / BigInt(count) / UNIT) * UNIT, 0)}
+                    </p>
+                    <span className="mt-1.5 inline-block text-[12.5px] text-slate">{line === "daily" ? "Línea cotidiana" : "Línea principal"}</span>
+                  </div>
                 </div>
               </button>
             );

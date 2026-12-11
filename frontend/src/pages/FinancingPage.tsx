@@ -1,5 +1,5 @@
 import { levelInfo, lineLimit } from "fundora-off-chain";
-import { Crown, ShoppingBag } from "lucide-react";
+import { Crown, ShoppingBag } from "../components/icons";
 
 import type { Nav } from "../App";
 import { PlanRow } from "../components/PlanRow";
@@ -24,8 +24,7 @@ export function FinancingPage({ nav }: { nav: Nav }) {
           <ConnectPrompt onConnect={nav.openWallet} />
         ) : !p ? (
           <Empty
-            icon={<Crown size={22} />}
-            art="seedling"
+            doodle="plant"
             title="Abre tu perfil Fundora"
             body="Tu perfil vive on-chain: guarda tu nivel, tus puntos y tus líneas de crédito. Empiezas en el nivel Semilla con $100 de línea principal."
             action="Abrir perfil"
@@ -38,7 +37,7 @@ export function FinancingPage({ nav }: { nav: Nav }) {
                 <div key={l.name} className="card p-5">
                   <p className="font-bold">{l.name}</p>
                   <p className="text-[12.5px] text-slate">{l.hint}</p>
-                  <p className="mt-3 text-2xl font-extrabold">
+                  <p className="font-display mt-3 text-2xl font-bold">
                     {usd(l.limit - l.used)} <span className="text-sm font-semibold text-slate">disponibles</span>
                   </p>
                   <Progress value={Number(l.used) / Number(l.limit || 1n)} className="mt-3" />
@@ -49,7 +48,7 @@ export function FinancingPage({ nav }: { nav: Nav }) {
               ))}
               <div className="card-dark p-5">
                 <p className="text-sm text-white/70">Tu nivel</p>
-                <p className="mt-1 text-2xl font-extrabold">
+                <p className="font-display mt-1 text-2xl font-bold">
                   {level} · {info.name}
                 </p>
                 <p className="mt-2 text-sm text-white/75">
@@ -68,7 +67,7 @@ export function FinancingPage({ nav }: { nav: Nav }) {
                 ))}
                 {plans.length === 0 && (
                   <div className="py-5">
-                    <Empty icon={<ShoppingBag size={22} />} art="shopping_bags" title="Sin acuerdos activos" body="Cuando financies una compra la verás aquí." action="Explorar ofertas" onAction={() => nav.go("explorar")} />
+                    <Empty compact doodle="unboxing" title="Sin acuerdos activos" body="Cuando financies una compra la verás aquí." action="Explorar ofertas" onAction={() => nav.go("explorar")} />
                   </div>
                 )}
               </div>

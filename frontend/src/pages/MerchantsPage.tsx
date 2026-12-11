@@ -1,7 +1,7 @@
-import { BadgePercent, Building2, CheckCircle2, Zap } from "lucide-react";
+import { CheckCircle2, IconHandCoins, IconPercent, IconStore } from "../components/icons";
 
 import type { Nav } from "../App";
-import { Emblem } from "../components/Art";
+import { MerchantLogo, ProductPhoto } from "../components/Art";
 import { ChargeCard } from "../components/StoreModal";
 import { PageHeader, Panel, SectionTitle, Skeleton } from "../components/ui";
 import { CATEGORIES, MERCHANT_BRAND, MERCHANT_CATEGORY } from "../lib/catalog";
@@ -22,21 +22,22 @@ export function MerchantsPage({ nav }: { nav: Nav }) {
             const id = hexToText(merchant.merchantId);
             const cat = CATEGORIES.find((c) => c.id === MERCHANT_CATEGORY[id]);
             return (
-              <button key={merchant.merchantId} onClick={() => nav.go("explorar", merchant.name)} className="card group overflow-hidden text-left transition hover:-translate-y-1 hover:shadow-xl">
-                <div className="relative flex h-28 items-center gap-3 px-4" style={{ background: MERCHANT_BRAND[id]?.bg ?? "#eef3f1" }}>
-                  <Emblem icon={MERCHANT_BRAND[id]?.icon ?? "shopping_bags"} size={72} className="art-float drop-shadow-[0_12px_16px_rgba(0,0,0,0.25)]" />
-                  <span className="text-[15px] font-extrabold leading-tight" style={{ color: MERCHANT_BRAND[id]?.fg }}>
-                    {MERCHANT_BRAND[id]?.tagline}
-                  </span>
+              <button key={merchant.merchantId} onClick={() => nav.go("explorar", merchant.name)} className="card card-hover group overflow-hidden text-left">
+                <div className="relative">
+                  <div className="h-32 overflow-hidden bg-fog">
+                    {MERCHANT_BRAND[id]?.photo && <ProductPhoto image={MERCHANT_BRAND[id].photo} alt="" className="zoom-img h-full w-full object-cover" />}
+                  </div>
+                  <MerchantLogo id={id} className="absolute bottom-0 left-4 translate-y-1/2 shadow-md ring-2 ring-white" />
                 </div>
-                <div className="p-4">
-                  <p className="text-[17px] font-extrabold">{merchant.name}</p>
-                  <p className="text-[12.5px] text-slate">{cat?.label ?? "Cotidiano"} · {merchant.line === "daily" ? "Línea cotidiana" : "Línea principal"}</p>
-                  <div className="mt-3 flex items-center justify-between text-sm">
-                    <span className="flex items-center gap-1 font-semibold text-moss">
-                      <CheckCircle2 size={15} /> Verificado
+                <div className="p-4 pt-11">
+                  <p className="font-display text-[17px] font-bold leading-tight">{merchant.name}</p>
+                  {MERCHANT_BRAND[id]?.tagline && <p className="mt-0.5 text-[13px] text-slate">{MERCHANT_BRAND[id].tagline}</p>}
+                  <p className="mt-1 text-[12.5px] font-medium text-slate">{cat?.label ?? "Cotidiano"} · {merchant.line === "daily" ? "Línea cotidiana" : "Línea principal"}</p>
+                  <div className="mt-3 flex items-center justify-between text-[13px]">
+                    <span className="flex items-center gap-1 font-semibold text-deal">
+                      <CheckCircle2 size={16} weight="fill" /> Verificado
                     </span>
-                    <span className="rounded-md bg-paper px-2 py-0.5 font-bold">MDR {Number(merchant.feeBps) / 100}%</span>
+                    <span className="rounded-full bg-fog px-2.5 py-1 font-bold text-ink">Comisión {Number(merchant.feeBps) / 100}%</span>
                   </div>
                   {!demo && <p className="mt-2 font-mono text-[11px] text-slate">UTxO {shortHash(utxo.input.txHash)}#{utxo.input.outputIndex}</p>}
                 </div>
@@ -54,17 +55,17 @@ export function MerchantsPage({ nav }: { nav: Nav }) {
             <SectionTitle title="¿Tienes un negocio? Vende más con Fundora" />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {[
-                [Zap, "Cobro inmediato", "El pool de liquidez te paga en la misma transacción en que el cliente compra."],
-                [BadgePercent, "Comisión clara", "3% cotidiano (mercado, farmacia), 4% general, 5% restaurantes, 6% online."],
-                [Building2, "Sin riesgo de cobro", "Las cuotas las cobra el contrato; la mora la absorbe el pool, no tu negocio."],
+                [IconHandCoins, "Cobro inmediato", "El pool de liquidez te paga en la misma transacción en que el cliente compra."],
+                [IconPercent, "Comisión clara", "3% cotidiano (mercado, farmacia), 4% general, 5% restaurantes, 6% online."],
+                [IconStore, "Sin riesgo de cobro", "Las cuotas las cobra el contrato; la mora la absorbe el pool, no tu negocio."],
               ].map(([Icon, t, b]) => {
-                const I = Icon as typeof Zap;
+                const I = Icon as typeof IconStore;
                 return (
                   <div key={t as string}>
-                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-50 text-moss">
-                      <I size={20} />
+                    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-mint text-ink">
+                      <I duo size={28} />
                     </span>
-                    <p className="mt-2 font-bold">{t as string}</p>
+                    <p className="mt-3 font-display text-[15px] font-bold">{t as string}</p>
                     <p className="text-sm text-slate">{b as string}</p>
                   </div>
                 );
@@ -72,7 +73,7 @@ export function MerchantsPage({ nav }: { nav: Nav }) {
             </div>
           </div>
           <div className="card-dark p-6">
-            <p className="text-lg font-extrabold">Cómo se aprueba un comercio</p>
+            <p className="font-display text-lg font-bold">Cómo se aprueba un comercio</p>
             <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-white/80">
               <li>Verificación del negocio (KYB) fuera de la cadena.</li>
               <li>El administrador del protocolo acuña su NFT de registro con su comisión, su línea y su dirección de cobro.</li>

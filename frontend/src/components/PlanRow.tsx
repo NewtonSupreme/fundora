@@ -1,7 +1,7 @@
 import { nextDueAmount, type Plan, planStatus } from "fundora-off-chain";
 
 import { planProduct } from "../lib/activity";
-import { ProductArt } from "./Art";
+import { ProductPhoto } from "./Art";
 import { PRODUCTS, productImageFor } from "../lib/catalog";
 import { date, usd } from "../lib/format";
 import { type Located, useFundora } from "../lib/store";
@@ -20,7 +20,7 @@ export function planLabel(plan: Plan, merchantName?: string) {
   const merchantId = hexToText(plan.merchantId);
   return {
     title: product?.name ?? `Compra en ${merchantName ?? merchantId}`,
-    picture: product ? { icon: product.icon, tint: product.tint } : productImageFor(merchantId),
+    picture: product ? product.image : productImageFor(merchantId),
     merchant: merchantName ?? merchantId,
   };
 }
@@ -51,26 +51,28 @@ export function PlanRow({ located, compact = false }: { located: Located<{ plan:
   const status = planStatus(plan, Date.now());
   const due = nextDueAmount(plan);
   return (
-    <div className="flex items-center gap-4 py-3.5">
-      <ProductArt {...label.picture} className={`${compact ? "h-[76px] w-[86px]" : "h-20 w-24"} shrink-0 rounded-xl`} />
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 sm:flex-nowrap">
+      <ProductPhoto image={label.picture} className={`${compact ? "h-[72px] w-[80px]" : "h-20 w-24"} shrink-0 rounded-2xl`} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="truncate text-[17px] font-extrabold">{label.title}</p>
+          <p className="truncate text-[16.5px] font-bold">{label.title}</p>
           <StatusChip status={status} />
         </div>
-        <p className="text-[13.5px] text-slate">Comercio: {label.merchant}</p>
+        <p className="text-[13.5px] text-slate">{label.merchant}</p>
         <div className="mt-2.5 flex items-center gap-3">
           <Progress value={plan.installmentsPaid / plan.installmentsTotal} className="w-full max-w-[200px]" />
           <span className="whitespace-nowrap text-[13px] font-semibold">
-            {plan.installmentsPaid} / {plan.installmentsTotal} cuotas
+            {plan.installmentsPaid}/{plan.installmentsTotal} cuotas
           </span>
         </div>
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1.5">
-        <p className="text-[18px] font-extrabold">{usd(due)}</p>
-        <p className="text-[12.5px] text-slate">
-          Vence: <span className="font-semibold text-moss">{date(plan.nextDue)}</span>
-        </p>
+      <div className="flex w-full shrink-0 items-center justify-between gap-3 sm:w-auto sm:flex-col sm:items-end sm:gap-1.5">
+        <div className="sm:text-right">
+          <p className="tabular font-display text-[19px] font-bold leading-tight">{usd(due)}</p>
+          <p className="text-[12.5px] text-slate">
+            Vence <span className="font-semibold text-ink">{date(plan.nextDue)}</span>
+          </p>
+        </div>
         <TxButton label="Pagar cuota" busyKey={`pay-${plan.planId}`} onClick={() => void pay(located)} />
       </div>
     </div>

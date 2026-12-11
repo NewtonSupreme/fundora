@@ -1,4 +1,4 @@
-import { ExternalLink, History } from "lucide-react";
+import { ExternalLink, History } from "../components/icons";
 
 import type { Nav } from "../App";
 import { ConnectPrompt, Empty, PageHeader, Panel } from "../components/ui";
@@ -16,7 +16,7 @@ export function ActivityPage({ nav }: { nav: Nav }) {
         {!wallet ? (
           <ConnectPrompt onConnect={nav.openWallet} />
         ) : activity.length === 0 ? (
-          <Empty icon={<History size={22} />} art="bell" title="Sin actividad todavía" body="Recarga fUSD de prueba, abre tu perfil y financia tu primera compra." action="Explorar ofertas" onAction={() => nav.go("explorar")} />
+          <Empty doodle="reading" title="Sin actividad todavía" body="Recarga fUSD de prueba, abre tu perfil y financia tu primera compra." action="Explorar ofertas" onAction={() => nav.go("explorar")} />
         ) : (
           <div className="card divide-y divide-mist px-5">
             {activity.map((a) => (

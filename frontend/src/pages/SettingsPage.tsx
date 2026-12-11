@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink } from "../components/icons";
 
 import { PageHeader, Panel, SectionTitle } from "../components/ui";
 import { DEPLOYMENT, explorerAddress, explorerPolicy, explorerTx, NETWORK } from "../lib/chain";
@@ -72,7 +72,7 @@ function Info({ label, value }: { label: string; value: string }) {
   return (
     <div className="card p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-slate">{label}</p>
-      <p className="mt-1 text-lg font-extrabold capitalize">{value}</p>
+      <p className="font-display mt-1 text-lg font-bold capitalize">{value}</p>
     </div>
   );
 }
