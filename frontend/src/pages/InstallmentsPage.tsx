@@ -26,7 +26,7 @@ export function InstallmentsPage({ nav }: { nav: Nav }) {
         {!wallet ? (
           <ConnectPrompt onConnect={nav.openWallet} />
         ) : rows.length === 0 ? (
-          <Empty icon={<CalendarCheck2 size={22} />} title="No tienes cuotas pendientes" body="¡Estás al día! Financia tu próxima compra cuando quieras." action="Explorar ofertas" onAction={() => nav.go("explorar")} />
+          <Empty icon={<CalendarCheck2 size={22} />} art="spiral_calendar" title="No tienes pagos pendientes" body="¡Estás al día! Financia tu próxima compra cuando quieras." action="Explorar ofertas" onAction={() => nav.go("explorar")} />
         ) : (
           <div className="card overflow-hidden">
             <table className="w-full text-left text-sm">

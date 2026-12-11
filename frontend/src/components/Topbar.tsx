@@ -33,8 +33,8 @@ export function Topbar({ nav }: { nav: Nav }) {
   }).length;
 
   return (
-    <header className="flex items-center gap-3 px-5 pb-5 pt-5 md:px-7">
-      <button className="rounded-xl p-2 text-white lg:hidden" aria-label="Menú" onClick={() => setMenu((m) => !m)}>
+    <header className="relative flex items-center gap-2 px-4 pb-4 pt-4 sm:gap-3 md:px-7 md:pb-5 md:pt-5">
+      <button className="-ml-1 shrink-0 rounded-xl p-1.5 text-white lg:hidden" aria-label="Menú" onClick={() => setMenu((m) => !m)}>
         <Menu />
       </button>
       {menu && (
@@ -54,22 +54,22 @@ export function Topbar({ nav }: { nav: Nav }) {
         </div>
       )}
       <form
-        className="flex h-12 max-w-[560px] flex-1 items-center gap-3 rounded-2xl bg-white px-4 shadow-[0_0_0_1px_rgba(255,255,255,0.1)]"
+        className="flex h-11 min-w-0 max-w-[560px] flex-1 items-center gap-2.5 rounded-2xl bg-white px-3.5 shadow-[0_0_0_1px_rgba(255,255,255,0.1)] md:h-12 md:gap-3 md:px-4"
         onSubmit={(e) => {
           e.preventDefault();
           nav.go("explorar", q.trim());
         }}
       >
-        <Search size={20} className="text-ink" />
+        <Search size={20} className="shrink-0 text-ink" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Buscar productos, comercios o proyectos..."
           aria-label="Buscar"
-          className="w-full bg-transparent text-[14.5px] text-ink outline-none placeholder:text-slate"
+          className="w-full min-w-0 bg-transparent text-[14.5px] text-ink outline-none placeholder:text-slate"
         />
       </form>
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
         <button
           onClick={() => nav.go("configuracion")}
           className="hidden h-12 items-center gap-2 rounded-2xl border border-line px-4 text-[15px] font-semibold text-white md:flex"
@@ -80,12 +80,13 @@ export function Topbar({ nav }: { nav: Nav }) {
         </button>
         <button
           onClick={() => (wallet ? nav.go("wallet") : nav.openWallet())}
-          className="flex h-12 items-center gap-2 rounded-2xl border border-line px-4 text-[15px] font-semibold text-white transition hover:border-neon/60"
+          aria-label={wallet ? "Wallet" : "Conectar wallet"}
+          className="flex h-11 items-center gap-2 rounded-2xl border border-line px-3 text-[15px] font-semibold text-white transition hover:border-neon/60 md:h-12 md:px-4"
         >
           <WalletCards size={20} className="text-neon" />
-          {wallet ? ada(balance.lovelace ?? 0n) : "Conectar wallet"}
+          <span className="hidden sm:inline">{wallet ? ada(balance.lovelace ?? 0n) : "Conectar wallet"}</span>
         </button>
-        <button onClick={() => nav.go("cuotas")} aria-label="Notificaciones" className="relative grid h-12 w-12 place-items-center text-white">
+        <button onClick={() => nav.go("cuotas")} aria-label="Notificaciones" className="relative grid h-11 w-9 place-items-center text-white sm:w-12 md:h-12">
           <Bell size={24} />
           {alerts > 0 && (
             <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-red-500 text-[11px] font-bold">
@@ -93,7 +94,7 @@ export function Topbar({ nav }: { nav: Nav }) {
             </span>
           )}
         </button>
-        <button onClick={() => (wallet ? nav.go("club") : nav.openWallet())} aria-label="Perfil">
+        <button onClick={() => (wallet ? nav.go("club") : nav.openWallet())} aria-label="Perfil" className="hidden sm:block">
           <Avatar seed={keyHash} size={48} />
         </button>
       </div>

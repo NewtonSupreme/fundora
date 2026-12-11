@@ -1,11 +1,11 @@
-import { ExternalLink, Loader2 } from "lucide-react";
+import { ExternalLink, FlaskConical, Loader2 } from "lucide-react";
 
 import { NETWORK } from "../lib/chain";
 import { useFundora } from "../lib/store";
 import { Modal } from "./ui";
 
 export function WalletModal({ onClose }: { onClose: () => void }) {
-  const { wallets, connect, connecting, wallet } = useFundora();
+  const { wallets, connect, connecting, wallet, enterDemo, demo } = useFundora();
   return (
     <Modal title="Conecta tu wallet" onClose={onClose}>
       <p className="text-sm text-slate">
@@ -50,6 +50,23 @@ export function WalletModal({ onClose }: { onClose: () => void }) {
       >
         ¿Sin tADA? Pide fondos de prueba en el faucet <ExternalLink size={13} />
       </a>
+      {!demo && (
+        <button
+          onClick={() => {
+            enterDemo();
+            onClose();
+          }}
+          className="mt-5 flex w-full items-center gap-3 rounded-xl border border-dashed border-neon/60 bg-emerald-50/60 px-4 py-3 text-left transition hover:bg-emerald-50"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-ink text-neon">
+            <FlaskConical size={18} />
+          </span>
+          <span>
+            <span className="block text-sm font-bold">¿Sin wallet? Prueba el modo demo</span>
+            <span className="block text-xs text-slate">Recorre todo el flujo con datos de ejemplo simulados en tu navegador.</span>
+          </span>
+        </button>
+      )}
     </Modal>
   );
 }

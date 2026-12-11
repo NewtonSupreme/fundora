@@ -1,3 +1,4 @@
+import { asset } from "../lib/catalog";
 import {
   Activity,
   CalendarClock,
@@ -7,6 +8,7 @@ import {
   HelpCircle,
   Home,
   PiggyBank,
+  QrCode,
   Settings,
   Store,
   Wallet,
@@ -64,7 +66,7 @@ export function Sidebar({ page, nav }: { page: Page; nav: Nav }) {
           <br />
           Confianza. Futuro.
         </p>
-        <img src="/img/waves.jpg" alt="" className="pointer-events-none absolute inset-x-0 bottom-0 h-32 w-full object-cover object-bottom opacity-90 [mask-image:linear-gradient(180deg,transparent,black_35%)]" />
+        <img src={asset("img/waves.jpg")} alt="" className="pointer-events-none absolute inset-x-0 bottom-0 h-32 w-full object-cover object-bottom opacity-90 [mask-image:linear-gradient(180deg,transparent,black_35%)]" />
       </div>
     </aside>
   );
@@ -87,5 +89,48 @@ export function CardanoDots({ size = 44 }: { size?: number }) {
         }),
       )}
     </svg>
+  );
+}
+
+const TABS: { id: Page; label: string; icon: typeof Home }[] = [
+  { id: "inicio", label: "Inicio", icon: Home },
+  { id: "explorar", label: "Comprar", icon: Compass },
+  { id: "cuotas", label: "Pagos", icon: CalendarClock },
+  { id: "club", label: "Perfil", icon: Crown },
+];
+
+/** Mobile tab bar, as in a banking app, with the in-store QR payment in the middle. */
+export function BottomNav({ page, nav }: { page: Page; nav: Nav }) {
+  const tab = ({ id, label, icon: Icon }: (typeof TABS)[number]) => {
+    const active = page === id;
+    return (
+      <button
+        key={id}
+        onClick={() => nav.go(id)}
+        aria-current={active ? "page" : undefined}
+        className={`relative flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold transition ${active ? "text-neon" : "text-white/55"}`}
+      >
+        {active && <span className="absolute -top-1.5 h-[3px] w-10 rounded-full bg-neon" />}
+        <Icon size={22} strokeWidth={active ? 2.3 : 1.8} />
+        {label}
+      </button>
+    );
+  };
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink/95 px-2 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 backdrop-blur lg:hidden">
+      <div className="mx-auto flex max-w-lg items-end">
+        {TABS.slice(0, 2).map(tab)}
+        <div className="flex flex-1 justify-center">
+          <button
+            onClick={nav.payInStore}
+            aria-label="Pagar en tienda con QR"
+            className="-mt-7 grid h-[60px] w-[60px] place-items-center rounded-full border-4 border-ink bg-gradient-to-b from-[#2af29a] to-[#0fa362] text-ink shadow-[0_8px_24px_-6px_rgba(30,227,138,0.8)] transition active:scale-95"
+          >
+            <QrCode size={26} strokeWidth={2.2} />
+          </button>
+        </div>
+        {TABS.slice(2).map(tab)}
+      </div>
+    </nav>
   );
 }

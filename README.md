@@ -4,6 +4,17 @@
 
 <p align="center"><img src="docs/app-home.jpg" alt="Fundora web app" width="900"></p>
 
+<table>
+  <tr>
+    <td><img src="docs/app-checkout.jpg" alt="Checkout: down payment, installments and credit line"></td>
+    <td><img src="docs/app-invest.jpg" alt="Fundora Earn: the liquidity pool"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/app-explore.jpg" alt="Storefront"></td>
+    <td><img src="docs/app-mobile.jpg" alt="Mobile, with in-store QR payment"></td>
+  </tr>
+</table>
+
 ## Team
 
 **Newton**: Leandro Marquez (solo), Venezuela. Built for the Cardano DevX Hackathon 2026.
@@ -88,7 +99,7 @@ Docker distribution first, the test reuses a running devnet).
 
 ```bash
 just build       # validators → blueprint, off-chain library, frontend
-just test        # Aiken tests, off-chain unit tests, then a devnet end-to-end run
+just test        # Aiken tests, off-chain + frontend unit tests, then a devnet end-to-end run
 just frontend    # the web app against preprod at http://localhost:5173
 ```
 
@@ -97,10 +108,33 @@ just frontend    # the web app against preprod at http://localhost:5173
 `just frontend` serves the app on preprod. It reads the chain through
 **Koios** with no key; to use Blockfrost or Demeter instead, copy
 [`frontend/.env.example`](frontend/.env.example) to `frontend/.env.local` and
-set `VITE_BLOCKFROST_PROJECT_ID` or `VITE_DEMETER_API_KEY`. Connect any CIP-30
-wallet (Lace, Eternl…) on preprod with some test ADA from the
+set `VITE_BLOCKFROST_PROJECT_ID` or `VITE_DEMETER_API_KEY` (a Demeter
+Blockfrost port key, `blockfrost1…`). Connect any CIP-30 wallet (Lace,
+Eternl…) on preprod with some test ADA from the
 [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet), then press
 **Recargar** to mint test fUSD, open your profile, and finance a purchase.
+
+**No wallet? Use demo mode.** Open `http://localhost:5173/?demo` (or press
+*Probar demo*). The whole protocol runs in the browser on sample data, with
+the same rules the validators enforce (they come from the same off-chain
+library): level-based down payments, credit lines, installments, late fees
+and pool shares. A **+7 días** button moves the clock forward so you can see a
+late payment cost a level. Demo data is labelled as such on every page.
+
+What the app does:
+
+- **Checkout**: choose today's down payment (minimum for your level, quick
+  steps, or *Ajustar a mi línea* to fit your available credit), see every
+  installment date, what the merchant receives and the points you earn.
+- **Tus líneas** and **Simula tu compra**: available main and daily credit,
+  and how a price splits at each of the six levels.
+- **Next installment** with a live countdown, and one-tap payment.
+- **Pay in store**: the QR button picks a merchant and the amount on the till.
+  Merchants generate a **payment link and QR code** (`#/pagar?m=…&a=…`) that
+  opens checkout with the amount filled in.
+- **Fundora Earn**: deposit or withdraw fUSD for fLP, pool composition, an
+  estimated APR from the current utilization, and a yield simulator.
+- **Fundora Club**: the level ladder, your points and what the next level unlocks.
 
 ### Command line
 
@@ -153,7 +187,9 @@ blueprint/     CIP-57 blueprint produced by the on-chain build
 Scaffolded with **cardano-init** (`--contracts-library`, Aiken + MeshJS + Yaci).
 Open-source parts used: IOG's contracts-library (Settings validator and its
 MeshJS bindings), MeshJS, Aiken stdlib, Yaci DevKit, React, Tailwind CSS,
-lucide icons. Everything in `on-chain/lib/fundora`, `on-chain/validators`,
+lucide icons, [Fluent Emoji 3D](https://github.com/microsoft/fluentui-emoji)
+artwork by Microsoft (MIT, see `frontend/public/img/3d/LICENSE-fluentui-emoji.txt`)
+and `qrcode`. Everything in `on-chain/lib/fundora`, `on-chain/validators`,
 `off-chain/src` and `frontend/src` was written for Fundora.
 
 ## Security notes
@@ -168,8 +204,8 @@ timelocked. fUSD is a free test token and has no value.
 
 Identity-bound profiles (KYC / DID attestations), a production stablecoin
 (USDM, iUSD), multisig admin and DAO-governed parameters through
-contracts-library, a sharded pool for throughput, merchant SDK and QR
-checkout, and credit reputation portable across dApps.
+contracts-library, a sharded pool for throughput, a merchant SDK and
+point-of-sale integrations, and credit reputation portable across dApps.
 
 ## License
 

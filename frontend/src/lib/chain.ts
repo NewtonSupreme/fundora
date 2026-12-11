@@ -14,7 +14,7 @@ export function createProvider(): { provider: ChainProvider; name: string } {
   if (blockfrost) return { provider: new BlockfrostProvider(blockfrost), name: "Blockfrost" };
   const demeter = import.meta.env.VITE_DEMETER_API_KEY?.trim();
   if (demeter) {
-    const url = `https://${demeter}.cardano-${NETWORK}.blockfrost-m1.demeter.run/api/v0`;
+    const url = `https://${demeter}.cardano-${NETWORK}.blockfrost-m1.dmtr.host/api/v0`;
     return { provider: new BlockfrostProvider(url), name: "Demeter" };
   }
   const token = import.meta.env.VITE_KOIOS_API_TOKEN?.trim() ?? "";

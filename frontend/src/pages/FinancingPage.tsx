@@ -25,6 +25,7 @@ export function FinancingPage({ nav }: { nav: Nav }) {
         ) : !p ? (
           <Empty
             icon={<Crown size={22} />}
+            art="seedling"
             title="Abre tu perfil Fundora"
             body="Tu perfil vive on-chain: guarda tu nivel, tus puntos y tus líneas de crédito. Empiezas en el nivel Semilla con $100 de línea principal."
             action="Abrir perfil"
@@ -32,7 +33,7 @@ export function FinancingPage({ nav }: { nav: Nav }) {
           />
         ) : (
           <>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {lines.map((l) => (
                 <div key={l.name} className="card p-5">
                   <p className="font-bold">{l.name}</p>
@@ -67,7 +68,7 @@ export function FinancingPage({ nav }: { nav: Nav }) {
                 ))}
                 {plans.length === 0 && (
                   <div className="py-5">
-                    <Empty icon={<ShoppingBag size={22} />} title="Sin acuerdos activos" body="Cuando financies una compra la verás aquí." action="Explorar ofertas" onAction={() => nav.go("explorar")} />
+                    <Empty icon={<ShoppingBag size={22} />} art="shopping_bags" title="Sin acuerdos activos" body="Cuando financies una compra la verás aquí." action="Explorar ofertas" onAction={() => nav.go("explorar")} />
                   </div>
                 )}
               </div>

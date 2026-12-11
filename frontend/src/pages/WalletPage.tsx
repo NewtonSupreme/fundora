@@ -8,7 +8,7 @@ import { ada, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
 
 export function WalletPage({ nav }: { nav: Nav }) {
-  const { wallet, address, balance, stableUnit, lpUnit, run, disconnect, notify } = useFundora();
+  const { wallet, address, balance, stableUnit, lpUnit, run, disconnect, notify, demo } = useFundora();
   if (!wallet) {
     return (
       <>
@@ -46,14 +46,14 @@ export function WalletPage({ nav }: { nav: Nav }) {
             >
               <Copy size={16} />
             </button>
-            {address && (
+            {address && !demo && (
               <a href={explorerAddress(address)} target="_blank" rel="noreferrer" className="text-moss">
                 <ExternalLink size={16} />
               </a>
             )}
           </div>
         </div>
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
+        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
           {rows.map((r) => (
             <div key={r.name} className="card p-5">
               <p className="text-sm font-semibold text-slate">{r.name}</p>

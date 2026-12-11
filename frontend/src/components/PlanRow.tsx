@@ -1,6 +1,7 @@
 import { nextDueAmount, type Plan, planStatus } from "fundora-off-chain";
 
 import { planProduct } from "../lib/activity";
+import { ProductArt } from "./Art";
 import { PRODUCTS, productImageFor } from "../lib/catalog";
 import { date, usd } from "../lib/format";
 import { type Located, useFundora } from "../lib/store";
@@ -19,7 +20,7 @@ export function planLabel(plan: Plan, merchantName?: string) {
   const merchantId = hexToText(plan.merchantId);
   return {
     title: product?.name ?? `Compra en ${merchantName ?? merchantId}`,
-    image: product?.image ?? productImageFor(merchantId),
+    picture: product ? { icon: product.icon, tint: product.tint } : productImageFor(merchantId),
     merchant: merchantName ?? merchantId,
   };
 }
@@ -51,7 +52,7 @@ export function PlanRow({ located, compact = false }: { located: Located<{ plan:
   const due = nextDueAmount(plan);
   return (
     <div className="flex items-center gap-4 py-3.5">
-      <img src={label.image} alt="" className={`${compact ? "h-[76px] w-[86px]" : "h-20 w-24"} shrink-0 rounded-xl bg-paper object-cover`} />
+      <ProductArt {...label.picture} className={`${compact ? "h-[76px] w-[86px]" : "h-20 w-24"} shrink-0 rounded-xl`} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="truncate text-[17px] font-extrabold">{label.title}</p>

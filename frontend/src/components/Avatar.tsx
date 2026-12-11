@@ -1,7 +1,10 @@
+import { asset } from "../lib/catalog";
 /** A photo for the demo persona when no wallet is connected; a key-derived avatar otherwise. */
+import { DEMO_KEY } from "../lib/demo";
+
 export function Avatar({ seed, size = 48 }: { seed: string | null; size?: number }) {
-  if (!seed) {
-    return <img src="/img/avatar.jpg" alt="" style={{ width: size, height: size }} className="rounded-full border-2 border-white/20 object-cover" />;
+  if (!seed || seed === DEMO_KEY) {
+    return <img src={asset("img/avatar.jpg")} alt="" style={{ width: size, height: size }} className="rounded-full border-2 border-white/20 object-cover" />;
   }
   const hue = parseInt(seed.slice(0, 4), 16) % 360;
   const cells = Array.from({ length: 25 }, (_, i) => {

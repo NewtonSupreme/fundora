@@ -1,3 +1,4 @@
+import { asset } from "../lib/catalog";
 import { levelInfo, lineLimit, parseUnits } from "fundora-off-chain";
 import {
   ArrowRight,
@@ -15,25 +16,28 @@ import {
 
 import type { Nav } from "../App";
 import { Avatar } from "../components/Avatar";
+import { Emblem } from "../components/Art";
+import { Featured, HeroCarousel, LinesAndNext, ProductRail, QuickActions, StoresStrip } from "../components/HomeSections";
 import { PlanRow } from "../components/PlanRow";
-import { Empty, NotDeployed, Panel, SectionTitle, Skeleton, Sparkline, TxButton } from "../components/ui";
+import { DemoButton, Empty, Panel, SectionTitle, Skeleton, Sparkline, TxButton } from "../components/ui";
 import type { Activity } from "../lib/activity";
 import { CATEGORIES } from "../lib/catalog";
 import { ago, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
 
 export function HomePage({ nav }: { nav: Nav }) {
-  const { deployed, plans, profile, loading, wallet } = useFundora();
+  const { plans, profile, loading, wallet } = useFundora();
   return (
     <>
-      {!deployed && <NotDeployed />}
-      <div className="grid gap-5 px-5 md:px-7 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <Hero nav={nav} />
+      <div className="grid grid-cols-1 gap-5 px-4 md:px-7 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <HeroCarousel first={<Hero nav={nav} />} nav={nav} />
         <ProfileCard nav={nav} />
       </div>
       <Panel className="mt-5">
         <Stats nav={nav} />
-        <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_200px]">
+        <LinesAndNext nav={nav} />
+        <QuickActions nav={nav} />
+        <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_200px]">
           <div className="flex flex-col gap-5">
             <div className="card px-5 pb-2 pt-4">
               <SectionTitle title="Mis financiaciones" action="Ver todas" onAction={() => nav.go("financiacion")} />
@@ -49,6 +53,7 @@ export function HomePage({ nav }: { nav: Nav }) {
                   <div className="py-5">
                     <Empty
                       icon={<ShoppingBag size={22} />}
+                      art="shopping_bags"
                       title={wallet ? "Aún no tienes financiaciones" : "Conecta tu wallet para ver tus financiaciones"}
                       body={
                         wallet
@@ -67,13 +72,13 @@ export function HomePage({ nav }: { nav: Nav }) {
             <div className="card px-5 pb-5 pt-4">
               <SectionTitle title="Explora categorías" action="Ver todas" onAction={() => nav.go("explorar")} />
               <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
-                {CATEGORIES.map((c) => (
+                {CATEGORIES.filter((c) => c.id !== "daily").map((c) => (
                   <button
                     key={c.id}
                     onClick={() => nav.go("explorar", `cat:${c.id}`)}
                     className="group flex flex-col items-center gap-2 rounded-xl border border-mist bg-white px-2 pb-2.5 pt-3 transition hover:-translate-y-0.5 hover:border-neon hover:shadow-md"
                   >
-                    <img src={c.image} alt="" className="h-14 w-16 rounded-lg object-cover mix-blend-multiply" />
+                    <Emblem icon={c.icon} size={52} className="art-float" />
                     <span className="text-[12.5px] font-semibold">{c.label}</span>
                   </button>
                 ))}
@@ -83,7 +88,7 @@ export function HomePage({ nav }: { nav: Nav }) {
 
           <div className="flex flex-col gap-5">
             <div className="card-dark relative min-h-[228px] overflow-hidden p-6">
-              <img src="/img/coin.jpg" alt="" className="absolute bottom-0 right-0 h-full w-[52%] object-cover [mask-image:linear-gradient(90deg,transparent,black_30%)]" />
+              <img src={asset("img/coin.jpg")} alt="" className="absolute bottom-0 right-0 h-full w-[52%] object-cover [mask-image:linear-gradient(90deg,transparent,black_30%)]" />
               <div className="relative max-w-[60%]">
                 <h3 className="text-[21px] font-extrabold">Financia tus sueños</h3>
                 <p className="mt-2 text-[15px] leading-snug text-white/85">
@@ -98,7 +103,7 @@ export function HomePage({ nav }: { nav: Nav }) {
           </div>
 
           <div className="card-dark relative flex min-h-[420px] flex-col items-center justify-end overflow-hidden px-4 pb-5 text-center">
-            <img src="/img/coin-tower.jpg" alt="" className="absolute inset-x-0 top-0 h-[64%] w-full object-cover [mask-image:linear-gradient(180deg,black_70%,transparent)]" />
+            <img src={asset("img/coin-tower.jpg")} alt="" className="absolute inset-x-0 top-0 h-[64%] w-full object-cover [mask-image:linear-gradient(180deg,black_70%,transparent)]" />
             <div className="relative">
               <p className="text-[22px] font-extrabold tracking-wide">FUNDORA</p>
               <p className="mt-1 text-[15px] leading-snug text-white/85">Construyendo un ecosistema financiero más libre.</p>
@@ -108,21 +113,25 @@ export function HomePage({ nav }: { nav: Nav }) {
             </div>
           </div>
         </div>
+        <ProductRail nav={nav} />
+        <StoresStrip nav={nav} />
+        <Featured nav={nav} />
       </Panel>
     </>
   );
 }
 
 function Hero({ nav }: { nav: Nav }) {
+  const { wallet } = useFundora();
   return (
     <div className="relative min-h-[335px] overflow-hidden rounded-[1.5rem] border border-neon/35 bg-gradient-to-br from-[#0b2a1f] via-ink-2 to-ink">
       <img
-        src="/img/hero.jpg"
+        src={asset("img/hero.jpg")}
         alt="Compradora feliz con Fundora"
         className="absolute right-0 top-0 hidden h-full w-[55%] object-cover object-left md:block [mask-image:linear-gradient(90deg,transparent_0%,black_18%)]"
       />
       <div className="relative z-10 max-w-[480px] px-7 py-8 md:px-9">
-        <h1 className="text-[40px] font-extrabold leading-[1.02] tracking-tight text-white 2xl:text-[50px]">
+        <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-tight text-white sm:text-[40px] 2xl:text-[50px]">
           Tu próximo paso,
           <br />
           <span className="text-gradient">financiado.</span>
@@ -130,9 +139,12 @@ function Hero({ nav }: { nav: Nav }) {
         <p className="mt-4 text-[17px] leading-snug text-white/90">
           Compra hoy, paga en cuotas con Cardano de forma segura, transparente y sin complicaciones.
         </p>
-        <button onClick={() => nav.go("explorar")} className="btn-neon mt-6 inline-flex items-center gap-2 px-7 py-3.5 text-[16px]">
-          Explorar ofertas <ArrowRight size={18} />
-        </button>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <button onClick={() => nav.go("explorar")} className="btn-neon inline-flex items-center gap-2 px-7 py-3.5 text-[16px]">
+            Explorar ofertas <ArrowRight size={18} />
+          </button>
+          {!wallet && <DemoButton className="rounded-xl border border-white/25 px-5 py-3.5 text-[15px] font-semibold text-white transition hover:border-neon hover:bg-white/5" label="Probar demo" />}
+        </div>
         <div className="mt-6 flex flex-wrap gap-5 text-[12.5px] leading-tight text-white/80">
           {[
             [CircleCheck, "Financiación", "flexible"],
@@ -236,15 +248,15 @@ function Stats({ nav }: { nav: Nav }) {
     },
   ] as const;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {cards.map(({ icon: Icon, tone, label, value, link, go }) => (
-        <div key={label} className="card flex items-center gap-4 px-4 py-4">
-          <span className={`grid h-16 w-16 shrink-0 place-items-center rounded-2xl ${tone}`}>
+        <div key={label} className="card flex flex-col items-start gap-2 px-3.5 py-3.5 sm:flex-row sm:items-center sm:gap-4 sm:px-4 sm:py-4">
+          <span className={`grid h-11 w-11 shrink-0 sm:h-16 sm:w-16 [&_svg]:h-6 [&_svg]:w-6 sm:[&_svg]:h-[30px] sm:[&_svg]:w-[30px] place-items-center rounded-2xl ${tone}`}>
             <Icon size={30} strokeWidth={2} />
           </span>
           <div className="min-w-0">
             <p className="text-[15px] font-medium">{label}</p>
-            <p className="text-[26px] font-extrabold leading-tight">{value}</p>
+            <p className="tabular text-[21px] font-extrabold leading-tight sm:text-[26px]">{value}</p>
             <button onClick={() => nav.go(go)} className="flex items-center gap-1 text-[12.5px] font-semibold text-moss hover:underline">
               {link} <ArrowRight size={13} />
             </button>

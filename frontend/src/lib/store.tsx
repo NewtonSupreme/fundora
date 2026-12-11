@@ -11,7 +11,9 @@ import {
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { type Activity, type ActivityKind, loadActivity, pushActivity } from "./activity";
+import { asset } from "./catalog";
 import { createProvider, DEPLOYMENT, explorerTx, NETWORK } from "./chain";
+import { DEMO_KEY, DEMO_LP, DEMO_STABLE, DemoLedger } from "./demo";
 
 // App state: the protocol as the chain shows it, the connected CIP-30 wallet,
 // and `run`, which builds, signs (in the wallet) and submits a transaction,
@@ -67,6 +69,12 @@ type Store = Snapshot & {
   dismiss: (id: number) => void;
   stableUnit: string;
   lpUnit: string;
+  /** Demo mode: the protocol simulated locally, no wallet needed. */
+  demo: boolean;
+  enterDemo: () => void;
+  exitDemo: () => void;
+  demoAdvance: (days: number) => void;
+  demoReset: () => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -78,6 +86,9 @@ export const useFundora = () => {
 };
 
 const WALLET_KEY = "fundora.wallet";
+const DEMO_FLAG = "fundora.demo";
+const DEMO_WALLET: WalletInfo = { key: "demo", name: "Wallet demo", icon: asset("img/mark.png") };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function installedWallets(): WalletInfo[] {
   const cardano = window.cardano ?? {};
@@ -106,6 +117,14 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
   const [activity, setActivity] = useState<Activity[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastId = useRef(0);
+  const [demo, setDemo] = useState(() => {
+    // `?demo` in the URL opens the app straight in demo mode (a shareable link).
+    if (new URLSearchParams(window.location.search).has("demo")) localStorage.setItem(DEMO_FLAG, "1");
+    return localStorage.getItem(DEMO_FLAG) === "1";
+  });
+  const [demoTick, setDemoTick] = useState(0);
+  const ledger = useRef<DemoLedger | null>(null);
+  if (demo && !ledger.current) ledger.current = new DemoLedger(() => setDemoTick((t) => t + 1));
 
   const client = useMemo(
     () => (DEPLOYMENT ? new Fundora({ provider, network: NETWORK, deployment: DEPLOYMENT, wallet: api ?? undefined }) : null),
@@ -114,7 +133,7 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
 
   const notify = useCallback((t: Omit<Toast, "id">) => {
     const id = ++toastId.current;
-    setToasts((all) => [...all, { ...t, id }]);
+    setToasts((all) => [...all, { ...t, id }].slice(-3));
     setTimeout(() => setToasts((all) => all.filter((x) => x.id !== id)), t.tone === "error" ? 12_000 : 8_000);
   }, []);
   const dismiss = useCallback((id: number) => setToasts((all) => all.filter((x) => x.id !== id)), []);
@@ -203,6 +222,25 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
 
   const run = useCallback<Store["run"]>(
     async (label, build, opts) => {
+      if (demo && ledger.current) {
+        setBusy(label);
+        try {
+          await sleep(650);
+          const built = await build(ledger.current as unknown as Fundora);
+          await built.sign();
+          await sleep(350);
+          await built.submit();
+          pushActivity(DEMO_KEY, { kind: opts.kind, title: opts.title, detail: opts.detail, amount: opts.amount, txHash: built.txHash, at: Date.now() });
+          setDemoTick((t) => t + 1);
+          notify({ tone: "success", title: opts.success, body: "Simulado en modo demo, sin blockchain." });
+          return built.txHash;
+        } catch (e) {
+          notify({ tone: "error", title: "No se pudo completar", body: errorText(e) });
+          return null;
+        } finally {
+          setBusy(null);
+        }
+      }
       if (!client || !api) {
         notify({ tone: "info", title: "Conecta tu wallet", body: "Necesitas una wallet CIP-30 en preprod." });
         return null;
@@ -234,30 +272,61 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
         setBusy(null);
       }
     },
-    [client, api, notify, provider, refresh, snap.keyHash],
+    [client, api, notify, provider, refresh, snap.keyHash, demo],
   );
+
+  const enterDemo = useCallback(() => {
+    localStorage.setItem(DEMO_FLAG, "1");
+    if (!ledger.current) ledger.current = new DemoLedger(() => setDemoTick((t) => t + 1));
+    setDemo(true);
+    notify({ tone: "info", title: "Modo demo activado", body: "Datos de ejemplo simulados en tu navegador con las reglas del contrato." });
+  }, [notify]);
+
+  const exitDemo = useCallback(() => {
+    localStorage.removeItem(DEMO_FLAG);
+    setDemo(false);
+  }, []);
+
+  const demoAdvance = useCallback(
+    (days: number) => {
+      ledger.current?.advance(days);
+      notify({ tone: "info", title: `Avanzaste ${days} días`, body: "Las fechas de tus cuotas se acercaron. Paga tarde y verás el recargo." });
+    },
+    [notify],
+  );
+  const demoReset = useCallback(() => ledger.current?.reset(), []);
+
+  // In demo mode the snapshot comes from the local ledger.
+  const demoSnap = useMemo(() => (demo && ledger.current ? ledger.current.snapshot() : null), [demo, demoTick]);
+  const demoActivity = useMemo(() => (demo ? loadActivity(DEMO_KEY) : []), [demo, demoTick]);
 
   const value: Store = {
     ...snap,
-    deployed: DEPLOYMENT !== null,
-    providerName,
-    loading,
-    error,
+    ...(demoSnap ?? {}),
+    deployed: demoSnap ? true : DEPLOYMENT !== null,
+    providerName: demoSnap ? "Simulador local" : providerName,
+    loading: demoSnap ? false : loading,
+    error: demoSnap ? null : error,
     client,
-    wallet,
+    wallet: demoSnap ? DEMO_WALLET : wallet,
     wallets,
     connecting,
     busy,
-    activity,
+    activity: demo ? demoActivity : activity,
     toasts,
     connect,
-    disconnect,
+    disconnect: demo ? exitDemo : disconnect,
     refresh,
     run,
     notify,
     dismiss,
-    stableUnit: client?.stableUnit ?? "",
-    lpUnit: client ? client.policyId + LP_TOKEN : "",
+    stableUnit: demoSnap ? DEMO_STABLE : (client?.stableUnit ?? ""),
+    lpUnit: demoSnap ? DEMO_LP : client ? client.policyId + LP_TOKEN : "",
+    demo,
+    enterDemo,
+    exitDemo,
+    demoAdvance,
+    demoReset,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

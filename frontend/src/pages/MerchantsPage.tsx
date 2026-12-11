@@ -1,27 +1,34 @@
 import { BadgePercent, Building2, CheckCircle2, Zap } from "lucide-react";
 
 import type { Nav } from "../App";
+import { Emblem } from "../components/Art";
+import { ChargeCard } from "../components/StoreModal";
 import { PageHeader, Panel, SectionTitle, Skeleton } from "../components/ui";
-import { CATEGORIES, MERCHANT_CATEGORY, productImageFor } from "../lib/catalog";
+import { CATEGORIES, MERCHANT_BRAND, MERCHANT_CATEGORY } from "../lib/catalog";
 import { shortHash } from "../lib/format";
 import { useFundora } from "../lib/store";
 
 const hexToText = (hex: string) => new TextDecoder().decode(new Uint8Array(hex.match(/../g)?.map((b) => parseInt(b, 16)) ?? []));
 
 export function MerchantsPage({ nav }: { nav: Nav }) {
-  const { merchants, loading } = useFundora();
+  const { merchants, loading, demo } = useFundora();
   return (
     <>
       <PageHeader title="Comercios" subtitle="Comercios aprobados en el registro on-chain de Fundora. Reciben el precio completo al instante, menos su comisión, y Fundora asume el riesgo de cobro." />
       <Panel>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {loading && merchants.length === 0 && [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-48" />)}
           {merchants.map(({ merchant, utxo }) => {
             const id = hexToText(merchant.merchantId);
             const cat = CATEGORIES.find((c) => c.id === MERCHANT_CATEGORY[id]);
             return (
-              <button key={merchant.merchantId} onClick={() => nav.go("explorar", merchant.name)} className="card overflow-hidden text-left transition hover:-translate-y-1 hover:shadow-xl">
-                <img src={productImageFor(id)} alt="" className="h-28 w-full bg-paper object-cover" />
+              <button key={merchant.merchantId} onClick={() => nav.go("explorar", merchant.name)} className="card group overflow-hidden text-left transition hover:-translate-y-1 hover:shadow-xl">
+                <div className="relative flex h-28 items-center gap-3 px-4" style={{ background: MERCHANT_BRAND[id]?.bg ?? "#eef3f1" }}>
+                  <Emblem icon={MERCHANT_BRAND[id]?.icon ?? "shopping_bags"} size={72} className="art-float drop-shadow-[0_12px_16px_rgba(0,0,0,0.25)]" />
+                  <span className="text-[15px] font-extrabold leading-tight" style={{ color: MERCHANT_BRAND[id]?.fg }}>
+                    {MERCHANT_BRAND[id]?.tagline}
+                  </span>
+                </div>
                 <div className="p-4">
                   <p className="text-[17px] font-extrabold">{merchant.name}</p>
                   <p className="text-[12.5px] text-slate">{cat?.label ?? "Cotidiano"} · {merchant.line === "daily" ? "Línea cotidiana" : "Línea principal"}</p>
@@ -31,17 +38,21 @@ export function MerchantsPage({ nav }: { nav: Nav }) {
                     </span>
                     <span className="rounded-md bg-paper px-2 py-0.5 font-bold">MDR {Number(merchant.feeBps) / 100}%</span>
                   </div>
-                  <p className="mt-2 font-mono text-[11px] text-slate">UTxO {shortHash(utxo.input.txHash)}#{utxo.input.outputIndex}</p>
+                  {!demo && <p className="mt-2 font-mono text-[11px] text-slate">UTxO {shortHash(utxo.input.txHash)}#{utxo.input.outputIndex}</p>}
                 </div>
               </button>
             );
           })}
         </div>
 
-        <div className="mt-8 grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+        <div className="mt-8">
+          <ChargeCard nav={nav} />
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_1fr]">
           <div className="card p-6">
             <SectionTitle title="¿Tienes un negocio? Vende más con Fundora" />
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {[
                 [Zap, "Cobro inmediato", "El pool de liquidez te paga en la misma transacción en que el cliente compra."],
                 [BadgePercent, "Comisión clara", "3% cotidiano (mercado, farmacia), 4% general, 5% restaurantes, 6% online."],

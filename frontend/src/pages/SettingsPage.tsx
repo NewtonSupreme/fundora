@@ -27,7 +27,7 @@ export function SettingsPage() {
     <>
       <PageHeader title="Configuración" subtitle="La red, el proveedor y los contratos que usa esta app. Todo es público y verificable." />
       <Panel>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <Info label="Red" value={NETWORK} />
           <Info label="Proveedor de datos" value={providerName} />
           <Info label="Estado del protocolo" value={!deployed ? "No desplegado" : config ? (config.paused ? "En pausa" : "Activo") : "…"} />
@@ -35,7 +35,7 @@ export function SettingsPage() {
         {config && (
           <div className="card mt-5 p-5">
             <SectionTitle title="Parámetros gobernados (contracts-library Settings)" />
-            <div className="grid gap-3 text-sm sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-4">
               <Info label="Frecuencia de cuotas" value={span(config.intervalMs)} />
               <Info label="Días de gracia" value={span(config.graceMs)} />
               <Info label="Recargo por mora" value={`${config.lateFeeBps / 100}%`} />

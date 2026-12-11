@@ -24,7 +24,7 @@ export function SupportPage({ nav }: { nav: Nav }) {
     <>
       <PageHeader title="Soporte" subtitle="Cómo funciona Fundora y respuestas a las preguntas frecuentes." />
       <Panel>
-        <div className="grid gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           {STEPS.map(([t, b], i) => (
             <div key={t} className="card p-5">
               <span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-sm font-extrabold text-neon">{i + 1}</span>
