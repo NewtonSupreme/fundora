@@ -29,9 +29,11 @@ At launch, identity verification will be performed by a **licensed KYC provider*
 
 The provider keeps verification records for the period that anti-money-laundering law requires (typically 5 years after the relationship ends) and deletes them afterwards.
 
+**Provider: zkPassport.** By default you verify with the zkPassport app (zkpassport.id). Your phone reads your document's chip and creates the proofs itself; your name, document number, date of birth, nationality and photo never leave your phone, and neither Fundora nor zkPassport receives them. Fundora receives only the proofs and the results they show (of age, not on a sanctions list, face matches, made for your wallet), and keeps a keyed hash of an identifier that is unique to your document on this site, so that one document can verify only one wallet. That hash cannot be turned back into your document's details.
+
 **Provider: Didit.** When the app is configured with Didit (didit.me), the document photos, the video selfie and the sanctions screening are captured and processed by Didit, in its own verification page embedded in the app or opened on your phone. The Fundora server only asks Didit for the decision, checks that it belongs to your wallet and passes on the tier, the dates, the attestation and a pass or fail per check: no name, document number, date of birth or image reaches the app or your browser storage. Didit's own privacy policy applies to the data it processes.
 
-**Without Didit configured, the verification is simulated.** Images you choose are then processed only in your browser's memory to show a preview, are never uploaded and are discarded when you leave the screen.
+**The simulated verification**, available on testnet, processes the images you choose only in your browser's memory to show a preview; they are never uploaded and are discarded when you leave the screen.
 
 ## 5. Third-party services the app calls
 
@@ -40,6 +42,7 @@ Your browser connects directly to these services, which see your IP address unde
 - **Chain providers** (Koios, Blockfrost or Demeter) to read the blockchain and submit transactions you sign.
 - **ve.dolarapi.com** for the official BCV exchange rate and **CoinGecko** for the ADA price, used only to quote payment methods.
 - **Your wallet extension** (Lace, Eternl…), which you installed and which has its own policy.
+- **zkPassport's bridge** (bridge.zkpassport.id), only while you verify with zkPassport: it relays the end-to-end encrypted messages between this page and the zkPassport app on your phone.
 
 ## 6. Purposes and legal bases
 

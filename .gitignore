@@ -28,3 +28,6 @@ Thumbs.db
 devnet/.yaci-devnet.log
 deployments/devnet.json
 frontend/.env.local
+
+# KYC server data: the passport registry and its generated secret
+frontend/.data/

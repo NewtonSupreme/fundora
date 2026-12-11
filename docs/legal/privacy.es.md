@@ -29,9 +29,11 @@ En el lanzamiento, la verificación de identidad la hará un **proveedor KYC aut
 
 El proveedor conserva los registros de verificación durante el plazo que exige la ley de prevención de legitimación de capitales (normalmente 5 años después de terminada la relación) y luego los elimina.
 
+**Proveedor: zkPassport.** Por defecto te verificas con la app zkPassport (zkpassport.id). Tu teléfono lee el chip de tu documento y genera las pruebas él mismo; tu nombre, tu número de documento, tu fecha de nacimiento, tu nacionalidad y tu foto nunca salen de tu teléfono, y ni Fundora ni zkPassport los reciben. Fundora recibe solo las pruebas y los resultados que demuestran (mayor de edad, fuera de listas de sanciones, rostro coincidente, hechas para tu wallet) y guarda un hash con clave de un identificador único de tu documento en este sitio, para que un documento solo pueda verificar una wallet. Ese hash no permite recuperar los datos de tu documento.
+
 **Proveedor: Didit.** Cuando la app está configurada con Didit (didit.me), las fotos del documento, la selfie en video y la revisión de listas las captura y procesa Didit, en su propia página de verificación integrada en la app o abierta en tu teléfono. El servidor de Fundora solo le pide a Didit la decisión, comprueba que pertenece a tu wallet y entrega el nivel, las fechas, la atestación y un aprobado o no por cada revisión: ningún nombre, número de documento, fecha de nacimiento ni imagen llega a la app ni al almacenamiento de tu navegador. A los datos que procesa Didit se les aplica su propia política de privacidad.
 
-**Sin Didit configurado, la verificación es simulada.** En ese caso las imágenes que eliges se procesan solo en la memoria de tu navegador para mostrar una vista previa, nunca se suben y se descartan al salir de la pantalla.
+**La verificación simulada**, disponible en testnet, procesa las imágenes que eliges solo en la memoria de tu navegador para mostrar una vista previa; nunca se suben y se descartan al salir de la pantalla.
 
 ## 5. Servicios de terceros que usa la app
 
@@ -40,6 +42,7 @@ Tu navegador se conecta directamente a estos servicios, que ven tu dirección IP
 - **Proveedores de la cadena** (Koios, Blockfrost o Demeter), para leer la blockchain y enviar las transacciones que firmas.
 - **ve.dolarapi.com** para la tasa oficial del BCV y **CoinGecko** para el precio de ADA, usados solo para cotizar los métodos de pago.
 - **Tu extensión de wallet** (Lace, Eternl…), que instalaste tú y que tiene su propia política.
+- **El puente de zkPassport** (bridge.zkpassport.id), solo mientras te verificas con zkPassport: transmite los mensajes cifrados de extremo a extremo entre esta página y la app zkPassport de tu teléfono.
 
 ## 6. Finalidades y bases legales
 

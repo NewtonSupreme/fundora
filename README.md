@@ -151,10 +151,14 @@ Eternl…) on preprod with some test ADA from the
 [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet), then press
 **Recargar** to mint test fUSD, open your profile, and finance a purchase.
 
-**Real identity verification (optional).** Set `DIDIT_API_KEY` and
-`DIDIT_WORKFLOW_ID` (a Didit workflow with ID verification, liveness, face
-match and AML) in `frontend/.env.local`; the dev server then prints
-`KYC: Didit`. `DIDIT_WORKFLOW_ID_BASIC` adds a lighter tier-1 workflow and
+**Real identity verification.** zkPassport needs no setup: the dev server
+prints `KYC: zkPassport (dev mode: mock passports accepted)`, and the
+verification page shows a QR code for the free
+[zkPassport app](https://zkpassport.id). `ZKPASSPORT_DEV_MODE=0` accepts real
+documents only; `ZKPASSPORT_DOMAIN` pins the domain proofs are bound to. To
+add Didit as a second method, set `DIDIT_API_KEY` and `DIDIT_WORKFLOW_ID` (a
+Didit workflow with ID verification, liveness, face match and AML) in
+`frontend/.env.local`; the dev server then prints `KYC: zkPassport + Didit`. `DIDIT_WORKFLOW_ID_BASIC` adds a lighter tier-1 workflow and
 `DIDIT_WEBHOOK_SECRET` enables `POST /api/kyc/webhook`. These variables have
 no `VITE_` prefix, so they are never bundled into the browser code.
 
@@ -231,8 +235,24 @@ What the app does:
   checklist on the home page follows the person from connecting a wallet to
   their first on-time installment, one next action at a time. *Settings*
   replays the welcome.
-- **Identity verification** (*Verificación*), **with [Didit](https://didit.me)**:
-  the KYC tiers of the registration protocol. With Didit keys set, tier 2
+- **Identity verification** (*Verificación*) **with zero-knowledge proofs,
+  through [zkPassport](https://zkpassport.id)**: free, no API key, and
+  Fundora never sees a name, a document number, a birth date or a photo. The
+  person scans a QR code (or taps a link on a phone) with the zkPassport app,
+  which reads the NFC chip of their passport or ID card (130+ countries) and
+  proves on the phone that the chip is signed by the issuing country, that
+  they are 18 or older, that they are on no US, EU, UK or Swiss sanctions
+  list and, for tier 2, that their face matches the chip photo. The proofs
+  also commit to the wallet's key hash, so they cannot be replayed for
+  another wallet. The app's server
+  ([`frontend/server/zkpassport.ts`](frontend/server/zkpassport.ts)) rebuilds
+  the query from the tier and the wallet, so a browser cannot weaken it,
+  verifies the proofs with the zkPassport SDK, and keeps a keyed hash of the
+  document's unique identifier so one document verifies one wallet. The page
+  follows each stage live (scanned, reading the chip, proving, checking) and
+  shows what is proven next to what Fundora never sees.
+- **Identity verification with [Didit](https://didit.me)** (optional second
+  method, for documents without a chip): with Didit keys set, tier 2
   runs Didit's hosted verification inside the app (ID document, passive
   liveness, face match and AML screening), with a QR code to continue on the
   phone; a review or a rejection is shown check by check, and a session in
@@ -240,9 +260,9 @@ What the app does:
   reaches the browser: a small server in the Vite dev and preview servers
   ([`frontend/server/didit.ts`](frontend/server/didit.ts)) creates the
   session bound to the wallet's key hash, releases the decision only to that
-  wallet and verifies Didit's signed webhooks. Without keys, the flow is
-  simulated in the browser (contact details, one-time code, screening,
-  document, selfie). Either way the result is an anonymous attestation,
+  wallet and verifies Didit's signed webhooks. On testnet the flow can also
+  be simulated in the browser (contact details, one-time code, screening,
+  document, selfie). Every method ends in the same anonymous attestation,
   `sha256(version | wallet key hash | tier | expiry | nonce)`, valid for 24
   months or until the document expires, and only the tier, dates and hash
   are kept.
@@ -288,9 +308,11 @@ otherwise to `CARDANO_NETWORK` (preprod) through Blockfrost, Demeter or Koios.
   while paused, and more.
 - **Off-chain** (`vitest`): datum and redeemer codecs against the on-chain
   layout, level table, quotes, schedules, settings round-trips.
-- **Frontend** (`vitest`, 72 tests): the Didit server (decision to tier and
-  attestation, wallet binding, document-expiry cap, webhook signatures, the
-  routes against a stand-in Didit API), KYC tiers, attestations and input checks, cashback rates, streaks and caps, the
+- **Frontend** (`vitest`, 83 tests): the zkPassport server (the query it
+  rebuilds, how it judges the disclosed results, invalid proofs, one document
+  per wallet, the registry file, the routes), the Didit server (decision to
+  tier and attestation, wallet binding, document-expiry cap, webhook
+  signatures, the routes against a stand-in Didit API), KYC tiers, attestations and input checks, cashback rates, streaks and caps, the
   purchase projection and fee split, redemption rounding, payment-method
   quotes, insurance pricing, the demo engine, language detection, and a check
   that every text in the app has a translation, with the same placeholders,
@@ -339,13 +361,15 @@ and not affiliated with any brand whose products appear in the catalogue. Everyt
 | Security | [security.en.md](docs/legal/security.en.md) | [security.es.md](docs/legal/security.es.md) |
 | Registration, KYC and AML | [kyc.en.md](docs/legal/kyc.en.md) | [kyc.es.md](docs/legal/kyc.es.md) |
 
-The design in short: **no personal data on-chain**. Identity checks are done
-by a licensed KYC provider, in tiers proportional to the credit used, and
-only an anonymous attestation reaches Fundora; on mainnet the profile-opening
+The design in short: **no personal data on-chain**. Identity checks are
+zero-knowledge proofs made on the person's phone from their document's chip
+(zkPassport), or done by a licensed KYC provider, in tiers proportional to
+the credit used, and only an anonymous attestation reaches Fundora; on mainnet the profile-opening
 transaction will require it, so the validator enforces "verified people
 only" without seeing who they are (roadmap: Hyperledger Identus verifiable
 credentials). One identity, one profile is the main defence against sybil
-credit lines. The app has no backend, cookies or trackers. Vulnerabilities
+credit lines. The app keeps no personal data on a server and uses no cookies
+or trackers. Vulnerabilities
 are reported privately, see [SECURITY.md](SECURITY.md). These documents are
 working drafts for a testnet prototype, to be reviewed by counsel in each
 country before launch.

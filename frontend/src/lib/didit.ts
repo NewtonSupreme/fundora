@@ -1,11 +1,13 @@
-// Browser side of the Didit verification: talks to the app's own /api/kyc
+// Which verification methods the server offers, and the browser side of the
+// Didit verification: talks to the app's own /api/kyc
 // routes (frontend/server/didit.ts), never to Didit's API, which needs a
 // secret key. What comes back is a tier, dates and an attestation hash.
 
 import type { KycRecord } from "./kyc";
 
-export type KycProvider = "didit" | "demo";
-export type KycCheck = { name: "document" | "liveness" | "face" | "aml" | "phone" | "email"; ok: boolean };
+/** How a verification is done: zkPassport proofs, Didit, or the in-browser simulation. */
+export type KycMethod = "zkpassport" | "didit" | "demo";
+export type KycCheck = { name: "document" | "liveness" | "face" | "aml" | "phone" | "email" | "age" | "wallet"; ok: boolean };
 export type KycResult = {
   sessionId: string;
   status: "approved" | "declined" | "review" | "pending" | "expired";
@@ -15,14 +17,23 @@ export type KycResult = {
   record?: KycRecord;
 };
 
-let config: Promise<{ provider: KycProvider; basic: boolean }> | null = null;
+/** The methods this server offers. */
+export type KycOptions = { zkpassport: boolean; zkDevMode: boolean; didit: boolean; basic: boolean };
+const NONE: KycOptions = { zkpassport: false, zkDevMode: false, didit: false, basic: false };
 
-/** Which provider the server offers. Without the routes (a static build) it is the demo. */
+let config: Promise<KycOptions> | null = null;
+
+/** Asks the app's server which methods it offers. Without the routes (a static build) only the simulation is left. */
 export function kycConfig() {
   config ??= fetch("/api/kyc/config", { signal: AbortSignal.timeout(5000) })
-    .then((r) => (r.ok ? r.json() : { provider: "demo", basic: false }))
-    .then((c: { provider?: string; basic?: boolean }) => ({ provider: (c.provider === "didit" ? "didit" : "demo") as KycProvider, basic: Boolean(c.basic) }))
-    .catch(() => ({ provider: "demo" as const, basic: false }));
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((c: { provider?: string; basic?: boolean; zkpassport?: { enabled?: boolean; devMode?: boolean } }) => ({
+      zkpassport: c.zkpassport?.enabled === true,
+      zkDevMode: c.zkpassport?.devMode === true,
+      didit: c.provider === "didit",
+      basic: Boolean(c.basic),
+    }))
+    .catch(() => NONE);
   return config;
 }
 

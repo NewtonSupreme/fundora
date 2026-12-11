@@ -2,9 +2,8 @@
 //
 // The Didit API key is a secret, so the browser never calls Didit's API: it
 // asks these routes, which run inside the Vite dev and preview servers (see
-// vite.config.ts) or any Node server that mounts `kycRoutes`.
+// vite.config.ts) or any Node server that mounts `kycRoutes` (server/kyc.ts).
 //
-//   GET  /api/kyc/config            which provider is active ("didit" or "demo")
 //   POST /api/kyc/session           create a Didit session bound to a wallet key hash
 //   GET  /api/kyc/session/:id       the session's result, reduced to tier + attestation
 //   POST /api/kyc/webhook           Didit's signed status webhook
@@ -14,7 +13,9 @@
 // and birth dates stay with Didit; this server reads them only to decide.
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import type { IncomingMessage } from "node:http";
+
+import { fail, HttpError, type Middleware, readBody, readJson, send } from "./http";
 
 export type DiditEnv = {
   DIDIT_API_KEY?: string;
@@ -79,12 +80,6 @@ async function didit<T>(env: DiditEnv, path: string, init: { method?: string; bo
   const text = await res.text();
   if (!res.ok) throw new HttpError(res.status === 401 || res.status === 403 ? 502 : res.status === 404 ? 404 : 502, `Didit ${res.status}: ${text.slice(0, 300)}`);
   return (text ? JSON.parse(text) : {}) as T;
-}
-
-class HttpError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-  }
 }
 
 const DIDIT_LANG: Record<string, string> = { es: "es", en: "en", pt: "pt", fr: "fr", de: "de", zh: "zh" };
@@ -222,36 +217,13 @@ const events = new Set<string>();
 
 // ---- HTTP ----
 
-const readBody = (req: IncomingMessage, limit = 256 * 1024) =>
-  new Promise<Buffer>((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    let size = 0;
-    req.on("data", (c: Buffer) => {
-      size += c.length;
-      if (size > limit) reject(new HttpError(413, "body too large"));
-      else chunks.push(c);
-    });
-    req.on("end", () => resolve(Buffer.concat(chunks)));
-    req.on("error", reject);
-  });
-
-const send = (res: ServerResponse, status: number, body: unknown) => {
-  res.statusCode = status;
-  res.setHeader("content-type", "application/json; charset=utf-8");
-  res.setHeader("cache-control", "no-store");
-  res.end(JSON.stringify(body));
-};
-
-/** Connect-style middleware: handles /api/kyc/* and passes everything else on. */
-export function kycRoutes(env: DiditEnv) {
-  return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+/** Connect-style middleware for the Didit routes under /api/kyc/; passes everything else on. */
+export function diditRoutes(env: DiditEnv): Middleware {
+  return async (req, res, next) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (!url.pathname.startsWith("/api/kyc/")) return next();
     const route = url.pathname.slice("/api/kyc/".length).replace(/\/$/, "");
     try {
-      if (route === "config" && req.method === "GET") {
-        return send(res, 200, { provider: diditEnabled(env) ? "didit" : "demo", basic: Boolean(env.DIDIT_WORKFLOW_ID_BASIC) });
-      }
       if (route === "webhook" && req.method === "POST") {
         if (!env.DIDIT_WEBHOOK_SECRET) return send(res, 503, { error: "webhook secret not configured" });
         const body = verifyWebhook(env.DIDIT_WEBHOOK_SECRET, await readBody(req), req.headers);
@@ -262,9 +234,10 @@ export function kycRoutes(env: DiditEnv) {
         if (typeof body.session_id === "string" && typeof body.status === "string") seen.set(body.session_id, { status: body.status, at: Date.now() });
         return send(res, 200, { ok: true });
       }
+      if (route !== "session" && !route.startsWith("session/")) return next();
       if (!diditEnabled(env)) return send(res, 503, { error: "Didit is not configured" });
       if (route === "session" && req.method === "POST") {
-        const { owner, tier, lang } = JSON.parse((await readBody(req, 4096)).toString("utf8") || "{}") as { owner?: string; tier?: number; lang?: string };
+        const { owner, tier, lang } = await readJson<{ owner?: string; tier?: number; lang?: string }>(req, 4096);
         // Didit sends the user back here when the verification is opened on another device.
         const origin = req.headers.origin ?? `http://${req.headers.host}`;
         const s = await createSession(env, { owner: String(owner ?? ""), tier: tier === 1 ? 1 : 2, lang, callback: /^https?:\/\/[^/]+$/.test(origin) ? `${origin}/` : undefined });
@@ -275,11 +248,9 @@ export function kycRoutes(env: DiditEnv) {
         const r = await sessionResult(env, m[1]!, url.searchParams.get("owner") ?? "");
         return send(res, 200, { ...r, webhook: seen.get(r.sessionId)?.status ?? null });
       }
-      return send(res, 404, { error: "not found" });
+      return send(res, 405, { error: "method not allowed" });
     } catch (e) {
-      const status = e instanceof HttpError ? e.status : 500;
-      if (status >= 500) console.error("[kyc]", e instanceof Error ? e.message : e);
-      return send(res, status, { error: status >= 500 ? "verification provider unavailable" : (e as Error).message });
+      return fail(res, e);
     }
   };
 }

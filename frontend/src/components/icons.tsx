@@ -4,6 +4,9 @@
 // every illustrated icon has the same black stroke + mint fill.
 import {
   Armchair,
+  ContactlessPayment,
+  EyeSlash,
+  IdentificationCard,
   ArrowCounterClockwise,
   ArrowLeft as PArrowLeft,
   ArrowRight as PArrowRight,
@@ -248,3 +251,7 @@ export const IconCube = wrap(Cube);
 export const IconFire = wrap(Fire);
 export const IconGlobe = wrap(GlobeHemisphereWest);
 export const IconShare = wrap(ShareNetwork);
+// Identity verification.
+export const IconChip = wrap(ContactlessPayment);
+export const IconHidden = wrap(EyeSlash);
+export const IconIdCard = wrap(IdentificationCard);

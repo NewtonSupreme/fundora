@@ -4,7 +4,9 @@ import type { AddressInfo } from "node:net";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { canonicalJson, type Decision, kycRoutes, preimage, toResult, verifyWebhook } from "./didit";
+import { canonicalJson, type Decision, preimage, toResult, verifyWebhook } from "./didit";
+import { kycRoutes } from "./kyc";
+import { memoryStore } from "./zkpassport";
 
 const OWNER = "a".repeat(56);
 const SESSION = "11111111-2222-3333-4444-555555555555";
@@ -118,11 +120,11 @@ describe("routes", () => {
   });
 
   it("reports the provider", async () => {
-    expect(await (await fetch(`${base}/config`)).json()).toEqual({ provider: "didit", basic: true });
-    const demo = kycRoutes({});
+    expect(await (await fetch(`${base}/config`)).json()).toEqual({ provider: "didit", basic: true, zkpassport: { enabled: true, devMode: false } });
+    const demo = kycRoutes({ ZKPASSPORT_DISABLED: "1" }, { store: memoryStore() });
     const res = { statusCode: 0, body: "", setHeader() {}, end(b: string) { this.body = b; } };
     await demo({ url: "/api/kyc/config", method: "GET", headers: {} } as never, res as never, () => {});
-    expect(JSON.parse(res.body)).toEqual({ provider: "demo", basic: false });
+    expect(JSON.parse(res.body)).toEqual({ provider: "demo", basic: false, zkpassport: { enabled: false, devMode: false } });
   });
 
   it("creates a session bound to the wallet and returns its url", async () => {

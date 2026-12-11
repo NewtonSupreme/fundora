@@ -4,7 +4,7 @@ import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from "r
 
 import type { Nav } from "../App";
 import { Doodle } from "../components/Art";
-import { AlertTriangle, BadgeCheck, Check, CheckCircle2, Clock3, ExternalLink, IconPhone, IconScan, IconUser, Info, Loader2, Lock, RotateCcw, ShieldCheck, XCircle } from "../components/icons";
+import { AlertTriangle, BadgeCheck, Check, CheckCircle2, Clock3, ExternalLink, IconChip, IconHidden, IconIdCard, IconPhone, IconScan, IconUser, Info, Loader2, Lock, RotateCcw, ShieldCheck, XCircle } from "../components/icons";
 import { ConnectPrompt, PageHeader, Panel } from "../components/ui";
 import { locale, tt } from "../i18n";
 import { date, shortHash } from "../lib/format";
@@ -24,7 +24,8 @@ import {
 } from "../lib/kyc";
 import {
   type KycCheck,
-  type KycProvider,
+  type KycMethod,
+  type KycOptions,
   type KycResult,
   kycConfig,
   loadPending,
@@ -39,8 +40,9 @@ import {
 import type { KycRecord } from "../lib/kyc";
 import { useFundora } from "../lib/store";
 import { useKyc } from "../lib/useKyc";
+import { isPhone, startZkPassport, type ZkPhase } from "../lib/zkpassport";
 
-type Step = "datos" | "codigo" | "listas" | "documento" | "selfie" | "antes" | "didit" | "listo";
+type Step = "datos" | "codigo" | "listas" | "documento" | "selfie" | "antes" | "zk" | "didit" | "listo";
 
 const STEP_LABEL: Record<Step, string> = {
   datos: tt("Tus datos"),
@@ -49,14 +51,15 @@ const STEP_LABEL: Record<Step, string> = {
   documento: tt("Documento"),
   selfie: tt("Selfie"),
   antes: tt("Antes de empezar"),
+  zk: tt("Verificación"),
   didit: tt("Verificación"),
   listo: tt("Listo"),
 };
 
 const TIERS: { tier: KycTier; name: string; checks: string; unlocks: string }[] = [
   { tier: 0, name: tt("Wallet"), checks: tt("Solo una wallet conectada"), unlocks: tt("Explorar, simular y modo demo") },
-  { tier: 1, name: tt("Básica"), checks: tt("Nombre, fecha de nacimiento, correo y teléfono, y revisión de listas"), unlocks: tt("Niveles 1 a 3, línea de hasta {0}", `$${TIER_MAX_LINE[1]}`) },
-  { tier: 2, name: tt("Completa"), checks: tt("Documento de identidad y selfie con prueba de vida"), unlocks: tt("Niveles 4 a 6, hasta {0}, seguros y depósitos grandes", `$${TIER_MAX_LINE[2].toLocaleString("en-US")}`) },
+  { tier: 1, name: tt("Básica"), checks: tt("Tu identidad, tu mayoría de edad y la revisión de listas de sanciones"), unlocks: tt("Niveles 1 a 3, línea de hasta {0}", `$${TIER_MAX_LINE[1]}`) },
+  { tier: 2, name: tt("Completa"), checks: tt("Además, que tu rostro coincide con tu documento"), unlocks: tt("Niveles 4 a 6, hasta {0}, seguros y depósitos grandes", `$${TIER_MAX_LINE[2].toLocaleString("en-US")}`) },
 ];
 
 const SCREENING = [tt("Sanciones ONU"), tt("Lista OFAC"), tt("Listas locales"), tt("Personas expuestas políticamente (PEP)")];
@@ -67,7 +70,7 @@ export function KycPage({ nav }: { nav: Nav }) {
   const [target, setTarget] = useState<KycTier | null>(null);
   const level = profile?.profile.level ?? 1;
   const need = requiredTier(level);
-  const provider = useKycProvider();
+  const options = useKycOptions();
   const [pending, setPending] = useState<Pending | null>(() => loadPending(keyHash));
 
   // A session finished in another tab or on a phone comes back as ?verificationSessionId=…
@@ -124,7 +127,7 @@ export function KycPage({ nav }: { nav: Nav }) {
                 </div>
               )}
 
-              {pending && target === null && provider === "didit" && (
+              {pending && target === null && options?.didit && (
                 <PendingCard
                   pending={pending}
                   owner={keyHash}
@@ -133,9 +136,13 @@ export function KycPage({ nav }: { nav: Nav }) {
                 />
               )}
 
-              {target !== null ? (
+              {target !== null && !options ? (
+                <p className="flex items-center gap-2 py-6 font-semibold text-slate" aria-live="polite">
+                  <Loader2 size={18} className="animate-spin" />{" "}{tt("Preparando tu verificación…")}
+                </p>
+              ) : target !== null && options ? (
                 <Flow
-                  provider={provider === "didit" ? "didit" : "demo"}
+                  options={options}
                   owner={keyHash}
                   onVerified={verified}
                   onPending={(p) => (savePending(keyHash, p), setPending(p))}
@@ -176,11 +183,20 @@ export function KycPage({ nav }: { nav: Nav }) {
                   ))}
                 </ul>
                 <p className="mt-4 border-t border-white/10 pt-4 text-[13px] leading-relaxed text-white/65">
-                  {tt("Tus documentos, tu selfie y tus datos los guarda solo el proveedor KYC autorizado. Nada de eso va a la blockchain.")}
+                  {options?.zkpassport
+                    ? tt("Con zkPassport tus datos no salen de tu teléfono. Con otros métodos los guarda solo el proveedor KYC autorizado. Nada de eso va a la blockchain.")
+                    : tt("Tus documentos, tu selfie y tus datos los guarda solo el proveedor KYC autorizado. Nada de eso va a la blockchain.")}
                 </p>
               </div>
               <div className="card p-5">
-                {provider === "didit" ? (
+                {options?.zkpassport ? (
+                  <>
+                    <p className="flex items-center gap-2 font-bold"><IconChip duo size={18} className="duo" />{" "}{tt("Verificación con zkPassport")}</p>
+                    <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate">
+                      {tt("Tu teléfono lee el chip de tu pasaporte o cédula y genera pruebas de conocimiento cero. Fundora comprueba las pruebas y nunca ve tu nombre, tu número ni tu foto. Es gratis.")}
+                    </p>
+                  </>
+                ) : options?.didit ? (
                   <>
                     <p className="flex items-center gap-2 font-bold"><ShieldCheck size={18} />{" "}{tt("Verificación con Didit")}</p>
                     <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate">
@@ -207,7 +223,7 @@ export function KycPage({ nav }: { nav: Nav }) {
 }
 
 type FlowProps = {
-  provider: KycProvider;
+  options: KycOptions;
   owner: string;
   from: KycTier;
   target: KycTier;
@@ -218,13 +234,15 @@ type FlowProps = {
   onFinish: () => void;
 };
 
-function Flow({ provider, owner, from, target, onCancel, onDone, onVerified, onPending, onFinish }: FlowProps) {
-  // Fixed when the flow starts: finishing it raises the current tier, which must not change the steps.
-  const [steps] = useState<Step[]>(() =>
-    provider === "didit"
-      ? ["antes", "didit", "listo"]
-      : [...(from < 1 ? (["datos", "codigo", "listas"] as Step[]) : []), ...(target >= 2 ? (["documento", "selfie"] as Step[]) : []), "listo"],
-  );
+function Flow({ options, owner, from, target, onCancel, onDone, onVerified, onPending, onFinish }: FlowProps) {
+  const methods: KycMethod[] = [...(options.zkpassport ? (["zkpassport"] as const) : []), ...(options.didit ? (["didit"] as const) : []), "demo"];
+  // Fixed when the flow starts (finishing it raises the current tier, which must not change them), and when a method is chosen.
+  const [simulated] = useState<Step[]>(() => [...(from < 1 ? (["datos", "codigo", "listas"] as Step[]) : []), ...(target >= 2 ? (["documento", "selfie"] as Step[]) : []), "listo"]);
+  const [steps, setSteps] = useState<Step[]>(() => (methods.length > 1 ? ["antes", methods[0] === "zkpassport" ? "zk" : "didit", "listo"] : simulated));
+  const choose = (m: KycMethod) => {
+    setSteps(m === "zkpassport" ? ["antes", "zk", "listo"] : m === "didit" ? ["antes", "didit", "listo"] : ["antes", ...simulated]);
+    setI(1);
+  };
   const [granted, setGranted] = useState<KycTier>(target);
   const [i, setI] = useState(0);
   const step = steps[i]!;
@@ -261,7 +279,10 @@ function Flow({ provider, owner, from, target, onCancel, onDone, onVerified, onP
         {step === "listas" && <ScreeningStep busy={saving} onNext={() => (isLastCheck("listas") ? void finishWith() : next())} />}
         {step === "documento" && <DocumentStep onCancel={from >= 1 ? onCancel : undefined} onNext={next} />}
         {step === "selfie" && <SelfieStep busy={saving} onNext={() => void finishWith()} />}
-        {step === "antes" && <BeforeStep onCancel={onCancel} onNext={next} />}
+        {step === "antes" && <BeforeStep methods={methods} tier={target >= 2 ? 2 : 1} onCancel={onCancel} onChoose={choose} />}
+        {step === "zk" && (
+          <ZkStep owner={owner} tier={target >= 2 ? 2 : 1} devMode={options.zkDevMode} onCancel={onCancel} onVerified={(r) => (onVerified(r), setGranted(r.tier), next())} />
+        )}
         {step === "didit" && (
           <DiditStep
             owner={owner}
@@ -554,16 +575,16 @@ function StepTitle({ icon, title, body }: { icon: ReactNode; title: string; body
   );
 }
 
-// ---- Didit ----
+// ---- providers ----
 
-function useKycProvider(): KycProvider | "loading" {
-  const [p, setP] = useState<KycProvider | "loading">("loading");
+function useKycOptions(): KycOptions | null {
+  const [o, setO] = useState<KycOptions | null>(null);
   useEffect(() => {
     let live = true;
-    void kycConfig().then((c) => live && setP(c.provider));
+    void kycConfig().then((c) => live && setO(c));
     return () => void (live = false);
   }, []);
-  return p;
+  return o;
 }
 
 const CHECK_LABEL: Record<KycCheck["name"], string> = {
@@ -573,6 +594,8 @@ const CHECK_LABEL: Record<KycCheck["name"], string> = {
   aml: tt("Listas de sanciones y PEP"),
   phone: tt("Teléfono"),
   email: tt("Correo"),
+  age: tt("Mayor de 18 años"),
+  wallet: tt("Prueba hecha para esta wallet"),
 };
 
 function Checks({ checks }: { checks: KycCheck[] }) {
@@ -593,28 +616,79 @@ function Checks({ checks }: { checks: KycCheck[] }) {
   );
 }
 
-function BeforeStep({ onNext, onCancel }: { onNext: () => void; onCancel: () => void }) {
+const METHOD: Record<KycMethod, { icon: ReactNode; title: string; body: string; needs: string; tags: string[] }> = {
+  zkpassport: {
+    icon: <IconChip duo size={24} className="duo" />,
+    title: tt("Con el chip de tu documento"),
+    body: tt("La app zkPassport lee el chip de tu pasaporte o cédula y crea pruebas de conocimiento cero. Fundora sabe que cumples los requisitos sin ver tus datos."),
+    needs: tt("Necesitas la app zkPassport y un documento con chip NFC."),
+    tags: [tt("Gratis"), tt("Privado"), tt("Unos 2 minutos")],
+  },
+  didit: {
+    icon: <IconIdCard duo size={24} className="duo" />,
+    title: tt("Con foto del documento y selfie"),
+    body: tt("Didit revisa una foto de tu documento, una selfie en video y las listas de sanciones. Sirve con cualquier documento, también sin chip."),
+    needs: tt("Necesitas tu documento y una cámara."),
+    tags: [tt("Cualquier documento"), tt("Unos 3 minutos")],
+  },
+  demo: {
+    icon: <IconScan duo size={24} className="duo" />,
+    title: tt("Simulación"),
+    body: tt("Recorre el flujo con datos de prueba. No verifica tu identidad real y solo sirve en testnet."),
+    needs: tt("No necesitas nada."),
+    tags: [tt("Solo testnet")],
+  },
+};
+
+const CONSENT: Record<KycMethod, string> = {
+  zkpassport: tt(", y que la app zkPassport lea el chip de mi documento en mi teléfono para generar las pruebas."),
+  didit: tt(", y que Didit procese mi documento y mi imagen para verificar mi identidad."),
+  demo: tt(", y entiendo que la simulación no verifica mi identidad."),
+};
+
+function BeforeStep({ methods, tier, onChoose, onCancel }: { methods: KycMethod[]; tier: 1 | 2; onChoose: (m: KycMethod) => void; onCancel: () => void }) {
+  const [method, setMethod] = useState<KycMethod>(methods[0]!);
   const [consent, setConsent] = useState(false);
-  const items = [
-    { icon: <IconScan duo size={22} className="duo" />, title: tt("Tu documento"), body: tt("Cédula, pasaporte o licencia vigente. Foto del frente y, si aplica, del reverso.") },
-    { icon: <IconUser duo size={22} className="duo" />, title: tt("Una selfie en video"), body: tt("Unos segundos frente a la cámara para comprobar que eres tú.") },
-    { icon: <ShieldCheck size={22} />, title: tt("Revisión de listas"), body: tt("Didit coteja tu nombre con listas de sanciones y de personas expuestas políticamente.") },
-  ];
   return (
     <div className="space-y-5">
-      <StepTitle icon={<BadgeCheck size={26} className="text-moss" />} title={tt("Verifícate en unos 3 minutos")} body={tt("Lo hace Didit, nuestro proveedor de verificación, aquí mismo o en tu teléfono.")} />
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {items.map((it) => (
-          <li key={it.title} className="rounded-2xl border border-mist bg-white p-4">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-mint">{it.icon}</span>
-            <p className="mt-3 font-bold">{it.title}</p>
-            <p className="mt-1 text-[13.5px] leading-snug text-slate">{it.body}</p>
-          </li>
-        ))}
-      </ul>
-      <div className="flex items-start gap-3 rounded-2xl bg-sky-soft p-4 text-[13.5px] text-sky-ink">
-        <Info size={18} className="mt-0.5 shrink-0" />
-        <p>{tt("Busca un lugar con buena luz y ten el documento a mano. Tu navegador te pedirá permiso para usar la cámara.")}</p>
+      <StepTitle
+        icon={<BadgeCheck size={26} className="text-moss" />}
+        title={tt("Elige cómo verificarte")}
+        body={tier === 2 ? tt("El nivel 2 confirma tu documento, tu edad, las listas de sanciones y que tu rostro coincide.") : tt("El nivel 1 confirma tu documento, tu edad y las listas de sanciones.")}
+      />
+      <div role="radiogroup" aria-label={tt("Método de verificación")} className="grid grid-cols-1 gap-3">
+        {methods.map((m, n) => {
+          const d = METHOD[m];
+          const on = m === method;
+          return (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setMethod(m)}
+              className={`flex w-full items-start gap-4 rounded-2xl border p-4 text-left transition sm:p-5 ${on ? "border-ink bg-white shadow-[0_0_0_1px_#0e1311]" : "border-mist bg-white hover:border-slate/40"}`}
+            >
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-mint">{d.icon}</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-bold">{d.title}</span>
+                  {n === 0 && m !== "demo" && <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-neon">{tt("Recomendado")}</span>}
+                </span>
+                <span className="mt-1 block text-[13.5px] leading-snug text-slate">{d.body}</span>
+                <span className="mt-2.5 flex flex-wrap gap-1.5">
+                  {d.tags.map((t) => (
+                    <span key={t} className="rounded-full bg-fog px-2.5 py-1 text-[12px] font-bold text-ink/80">{t}</span>
+                  ))}
+                </span>
+                <span className="mt-2 block text-[12.5px] font-semibold text-slate">{d.needs}</span>
+              </span>
+              <span aria-hidden className={`mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${on ? "border-ink bg-ink" : "border-mist"}`}>
+                {on && <span className="h-2 w-2 rounded-full bg-neon" />}
+              </span>
+            </button>
+          );
+        })}
       </div>
       <label className="flex items-start gap-3 rounded-xl bg-fog p-3.5 text-[13.5px]">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0e1311]" />
@@ -623,11 +697,11 @@ function BeforeStep({ onNext, onCancel }: { onNext: () => void; onCancel: () => 
           <a href="#/legal?terminos" className="link font-semibold">{tt("Términos de uso")}</a>{" "}
           {tt("y la")}{" "}
           <a href="#/legal?privacidad" className="link font-semibold">{tt("Política de privacidad")}</a>
-          {tt(", y que Didit procese mi documento y mi imagen para verificar mi identidad.")}
+          {CONSENT[method]}
         </span>
       </label>
       <div className="flex flex-wrap gap-3">
-        <button onClick={onNext} disabled={!consent} className="btn-neon px-6 py-3 text-sm disabled:opacity-45">
+        <button onClick={() => onChoose(method)} disabled={!consent} className="btn-neon px-6 py-3 text-sm disabled:opacity-45">
           {tt("Empezar verificación")}
         </button>
         <button onClick={onCancel} className="btn-ghost px-5 py-3 text-sm">{tt("Cancelar")}</button>
@@ -635,6 +709,214 @@ function BeforeStep({ onNext, onCancel }: { onNext: () => void; onCancel: () => 
     </div>
   );
 }
+
+// ---- zkPassport ----
+
+type ZkStage = "waiting" | "received" | "proving" | "verifying";
+const STAGE_ORDER: ZkStage[] = ["waiting", "received", "proving", "verifying"];
+
+function ZkStep({ owner, tier, devMode, onVerified, onCancel }: { owner: string; tier: 1 | 2; devMode: boolean; onVerified: (r: KycRecord) => void; onCancel: () => void }) {
+  const [phase, setPhase] = useState<ZkPhase>({ kind: "connecting" });
+  const [attempt, setAttempt] = useState(0);
+  const [qr, setQr] = useState<string | null>(null);
+  const phone = isPhone();
+
+  // A new request per attempt; leaving the step cancels it.
+  useEffect(() => {
+    let live = true;
+    let cancel: (() => void) | null = null;
+    setPhase({ kind: "connecting" });
+    startZkPassport({
+      owner,
+      tier,
+      devMode,
+      purpose:
+        tier === 2
+          ? tt("Demuestra que eres mayor de edad, que no estás en listas de sanciones y que tu rostro coincide con tu documento, sin revelar tus datos.")
+          : tt("Demuestra que eres mayor de edad y que no estás en listas de sanciones, sin revelar tus datos."),
+      onPhase: (p) => live && setPhase(p),
+    })
+      .then((c) => (live ? (cancel = c) : c()))
+      .catch((e: Error) => live && setPhase({ kind: "error", message: e.message }));
+    return () => {
+      live = false;
+      cancel?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
+
+  useEffect(() => {
+    if (phase.kind === "approved") onVerified(phase.record);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  const url = "url" in phase ? phase.url : null;
+  useEffect(() => {
+    if (!url) return setQr(null);
+    void QRCode.toDataURL(url, { margin: 1, width: 280, color: { dark: "#0e1311", light: "#ffffff" } }).then(setQr);
+  }, [url]);
+
+  const retry = () => setAttempt((n) => n + 1);
+  const retryButtons = (
+    <div className="flex flex-wrap gap-3">
+      <button onClick={retry} className="btn-neon inline-flex items-center gap-2 px-6 py-3 text-sm"><RotateCcw size={16} />{" "}{tt("Intentar de nuevo")}</button>
+      <button onClick={onCancel} className="btn-ghost px-5 py-3 text-sm">{tt("Cancelar")}</button>
+    </div>
+  );
+
+  if (phase.kind === "connecting" || phase.kind === "approved")
+    return (
+      <p className="flex items-center gap-2 py-10 font-semibold text-slate" aria-live="polite">
+        <Loader2 size={18} className="animate-spin" />{" "}{tt("Preparando tu verificación…")}
+      </p>
+    );
+
+  if (phase.kind === "error")
+    return (
+      <div className="space-y-4" role="alert">
+        <StepTitle icon={<AlertTriangle size={26} className="text-red-700" />} title={tt("La verificación se interrumpió")} body={tt("Revisa la conexión del teléfono y del navegador e inténtalo otra vez.")} />
+        <p className="rounded-xl bg-fog px-3.5 py-2.5 font-mono text-[12px] text-slate">{phase.message}</p>
+        {retryButtons}
+      </div>
+    );
+
+  if (phase.kind === "rejected")
+    return (
+      <div className="space-y-4">
+        <StepTitle icon={<Info size={26} />} title={tt("Cancelaste la solicitud en la app")} body={tt("No se compartió nada. Puedes empezar de nuevo cuando quieras.")} />
+        {retryButtons}
+      </div>
+    );
+
+  if (phase.kind === "used")
+    return (
+      <div className="space-y-4" role="alert">
+        <StepTitle icon={<XCircle size={26} className="text-red-700" />} title={tt("Este documento ya verificó otra wallet")} body={tt("Cada documento puede verificar una sola wallet en Fundora. Usa la wallet con la que te verificaste o escríbenos.")} />
+        <div className="flex flex-wrap gap-3">
+          <a href="#/soporte" className="btn-neon px-6 py-3 text-sm">{tt("Hablar con soporte")}</a>
+          <button onClick={onCancel} className="btn-ghost px-5 py-3 text-sm">{tt("Cancelar")}</button>
+        </div>
+      </div>
+    );
+
+  if (phase.kind === "declined")
+    return (
+      <div className="space-y-4" role="alert">
+        <StepTitle icon={<XCircle size={26} className="text-red-700" />} title={tt("No pudimos verificar tu identidad")} body={tt("Las pruebas no cumplen algún requisito. Esto es lo que se comprobó:")} />
+        <Checks checks={phase.checks} />
+        {retryButtons}
+      </div>
+    );
+
+  // waiting, received, proving, verifying
+  const stage: ZkStage = phase.kind;
+  const at = STAGE_ORDER.indexOf(stage);
+  const steps: { at: ZkStage; text: string }[] = [
+    { at: "waiting", text: phone ? tt("Abre la solicitud en la app zkPassport") : tt("Escanea el código con la app zkPassport") },
+    { at: "received", text: tt("Acerca tu documento al teléfono para leer el chip") },
+    ...(tier === 2 ? [{ at: "received" as const, text: tt("Mira a la cámara: la app compara tu rostro con la foto del chip") }] : []),
+    { at: "proving", text: tt("Tu teléfono genera las pruebas sin enviar tus datos") },
+    { at: "verifying", text: tt("Fundora comprueba las pruebas") },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="rounded-2xl border border-mist bg-white p-4 text-center">
+          {stage === "verifying" ? (
+            <div className="grid h-[228px] place-items-center" aria-live="polite">
+              <div>
+                <Loader2 size={34} className="mx-auto animate-spin text-moss" />
+                <p className="mt-3 font-bold">{tt("Comprobando las pruebas…")}</p>
+              </div>
+            </div>
+          ) : phone ? (
+            <div className="grid place-items-center py-6">
+              <div className="space-y-3">
+                <IconPhone duo size={40} className="duo mx-auto" />
+                {url && (
+                  <a href={url} className="btn-neon inline-flex items-center gap-2 px-5 py-3 text-sm">
+                    <ExternalLink size={16} />{" "}{tt("Abrir en zkPassport")}
+                  </a>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+              {qr ? (
+                <img src={qr} alt={tt("Código QR de la solicitud de verificación para la app zkPassport")} className={`mx-auto h-52 w-52 rounded-lg transition ${stage !== "waiting" ? "opacity-25 blur-[2px]" : ""}`} />
+              ) : (
+                <div className="mx-auto h-52 w-52 rounded-lg bg-fog" />
+              )}
+              <p className="mt-2 text-[12.5px] leading-snug text-slate">{stage === "waiting" ? tt("Escanéalo con la app zkPassport, no con la cámara.") : tt("Sigue en tu teléfono.")}</p>
+            </>
+          )}
+          <a href="https://zkpassport.id" target="_blank" rel="noopener noreferrer" className="link mt-2 inline-block text-[12.5px] font-semibold">
+            {tt("¿No tienes la app? Descárgala gratis")}
+          </a>
+        </div>
+
+        <ol className="space-y-2.5" aria-live="polite">
+          {steps.map((s, n) => {
+            const k = STAGE_ORDER.indexOf(s.at);
+            const state = k < at ? "done" : k === at ? "now" : "next";
+            return (
+              <li key={n} className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-[14px] transition ${state === "now" ? "border-ink bg-white font-bold" : "border-mist bg-white"} ${state === "next" ? "text-slate" : ""}`}>
+                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12.5px] font-extrabold tabular-nums ${state === "done" ? "bg-mint text-moss" : state === "now" ? "bg-ink text-neon" : "bg-fog text-slate"}`}>
+                  {state === "done" ? <Check size={15} /> : state === "now" && stage !== "waiting" ? <Loader2 size={15} className="animate-spin" /> : n + 1}
+                </span>
+                {s.text}
+              </li>
+            );
+          })}
+          {devMode && (
+            <li className="flex items-start gap-2 rounded-xl bg-sky-soft px-4 py-3 text-[12.5px] text-sky-ink">
+              <Info size={16} className="mt-0.5 shrink-0" />
+              {tt("Modo de desarrollo: también se aceptan los pasaportes de prueba de la app zkPassport.")}
+            </li>
+          )}
+        </ol>
+      </div>
+
+      <ZkPrivacy tier={tier} />
+      <button onClick={onCancel} className="text-[14px] font-semibold text-slate">{tt("Cancelar")}</button>
+    </div>
+  );
+}
+
+/** What the proofs show and what Fundora never sees. */
+function ZkPrivacy({ tier }: { tier: 1 | 2 }) {
+  const proven = [
+    tt("Tu documento es auténtico y lo firmó tu país"),
+    tt("Tienes 18 años o más"),
+    tt("No apareces en listas de sanciones de EE. UU., la UE, el Reino Unido ni Suiza"),
+    ...(tier === 2 ? [tt("Tu rostro coincide con la foto del chip")] : []),
+    tt("La prueba es para tu wallet y no sirve para otra"),
+  ];
+  const hidden = [tt("Tu nombre"), tt("Tu número de documento"), tt("Tu fecha de nacimiento"), tt("Tu foto"), tt("Tu nacionalidad")];
+  return (
+    <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-mist sm:grid-cols-2">
+      <div className="bg-white p-5">
+        <p className="flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-wider text-moss"><ShieldCheck size={17} />{" "}{tt("Lo que se demuestra")}</p>
+        <ul className="mt-3 space-y-2 text-[14px]">
+          {proven.map((p) => (
+            <li key={p} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-moss" />{p}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="bg-ink p-5 text-white">
+        <p className="flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-wider text-neon"><IconHidden size={17} />{" "}{tt("Lo que Fundora nunca ve")}</p>
+        <ul className="mt-3 space-y-2 text-[14px] text-white/80">
+          {hidden.map((h) => (
+            <li key={h} className="flex items-center gap-2"><span aria-hidden className="h-[7px] w-14 shrink-0 rounded-full bg-white/15" />{h}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+// ---- Didit ----
 
 type DiditPhase =
   | { kind: "starting" }

@@ -2,9 +2,11 @@
 //
 // A KYC provider runs the checks and an attestation is derived from the
 // result; only its hash reaches Fundora and, later, the profile-opening
-// transaction. With Didit configured (frontend/server/didit.ts) the checks are
-// real and run on Didit's side; without it they are simulated in the browser.
-// Either way the app keeps only the tier, the dates and the attestation hash,
+// transaction. With zkPassport (frontend/server/zkpassport.ts) the checks are
+// zero-knowledge proofs made on the person's phone from their passport's chip;
+// with Didit (frontend/server/didit.ts) they run on Didit's side; the prototype
+// can also simulate them in the browser.
+// In every case the app keeps only the tier, the dates and the attestation hash,
 // in this browser's local storage.
 
 export type KycTier = 0 | 1 | 2;
@@ -28,7 +30,7 @@ export type KycRecord = {
   expires: number;
   /** sha256 of the attestation preimage, hex. */
   attestation: string;
-  provider: "demo" | "didit";
+  provider: "demo" | "didit" | "zkpassport";
 };
 
 export const tierOf = (r: KycRecord | null, now = Date.now()): KycTier => (r && r.expires > now ? r.tier : 0);
