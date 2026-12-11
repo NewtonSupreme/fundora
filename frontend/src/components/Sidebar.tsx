@@ -3,6 +3,7 @@ import { asset } from "../lib/catalog";
 import {
   Activity,
   type AppIcon,
+  BadgeCheck,
   CalendarClock,
   Compass,
   Crown,
@@ -14,6 +15,7 @@ import {
   IconGift,
   IconScales,
   IconUser,
+  Lock,
   PiggyBank,
   QrCode,
   Settings,
@@ -39,8 +41,10 @@ const ITEMS: { id: Page; label: string; icon: AppIcon }[] = [
   { id: "modalidades", label: tt("Cómo funciona"), icon: IconScales },
   { id: "actividad", label: tt("Actividad"), icon: Activity },
   { id: "wallet", label: tt("Wallet"), icon: Wallet },
+  { id: "verificacion", label: tt("Verificación"), icon: BadgeCheck },
   { id: "configuracion", label: tt("Configuración"), icon: Settings },
   { id: "soporte", label: tt("Soporte"), icon: HelpCircle },
+  { id: "legal", label: tt("Centro de confianza"), icon: Lock },
 ];
 
 export function Sidebar({ page, nav }: { page: Page; nav: Nav }) {
@@ -72,6 +76,7 @@ export function Sidebar({ page, nav }: { page: Page; nav: Nav }) {
         <p className="mt-3 text-[14px] font-semibold text-neon">{tt("Powered by")}</p>
         <p className="font-display text-lg font-bold leading-tight text-white">{tt("Cardano")}</p>
         <p className="relative mt-3 text-[12.5px] leading-snug text-white/70">{tt("Transparencia.")}<br />{tt("Confianza. Futuro.")}</p>
+        <button onClick={() => nav.go("conoce")} className="btn-neon relative mt-4 px-4 py-2 text-[13px]">{tt("Conoce Fundora")}</button>
         <img src={asset("img/waves.jpg")} alt="" className="pointer-events-none absolute inset-x-0 bottom-0 h-32 w-full object-cover object-bottom opacity-90 [mask-image:linear-gradient(180deg,transparent,black_35%)]" />
       </div>
     </aside>
@@ -102,7 +107,7 @@ const TABS: { id: Page; label: string; icon: AppIcon; also?: Page[] }[] = [
   { id: "inicio", label: tt("Inicio"), icon: Home },
   { id: "explorar", label: tt("Comprar"), icon: ShoppingBag, also: ["comercios", "seguros"] },
   { id: "cuotas", label: tt("Pagos"), icon: IconCalendar, also: ["financiacion"] },
-  { id: "perfil", label: tt("Perfil"), icon: IconUser, also: ["club", "wallet", "configuracion", "soporte", "actividad", "invertir", "modalidades", "pagos", "recompensas"] },
+  { id: "perfil", label: tt("Perfil"), icon: IconUser, also: ["club", "wallet", "configuracion", "soporte", "actividad", "invertir", "modalidades", "pagos", "recompensas", "verificacion", "legal"] },
 ];
 
 /** Mobile tab bar, as in a shopping app, with the in-store QR payment in the middle. */

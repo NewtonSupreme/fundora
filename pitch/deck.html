@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Fundora · Pitch</title>
+<style>
+@font-face { font-family: "Poppins"; font-weight: 600; src: url(assets/fonts/poppins-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 700; src: url(assets/fonts/poppins-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 800; src: url(assets/fonts/poppins-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Jakarta"; font-weight: 200 800; src: url(assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2) format("woff2"); }
+:root { --ink:#0e1311; --ink2:#16201c; --line:#24352e; --neon:#1ee38a; --neon2:#17c97a; --moss:#0b7a47; --mint:#dcfbec; --paper:#f4f6f5; --mist:#e4e9e6; --fog:#eef2f0; --slate:#59635f; --sun:#ffd84d; }
+@page { size: 1920px 1080px; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #888; }
+body { font-family: "Jakarta", system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.slide { width: 1920px; height: 1080px; position: relative; overflow: hidden; background: var(--paper); padding: 92px 120px 0; page-break-after: always; break-after: page; }
+.slide.dark { background: radial-gradient(120% 140% at 100% 0%, #12402d 0%, #0f1f19 48%, #0b1310 100%); color: #fff; }
+.slide.white { background: #fff; }
+h1, h2, h3, .display { font-family: "Poppins", sans-serif; font-weight: 800; letter-spacing: -0.03em; }
+h2 { font-size: 76px; line-height: 1.02; max-width: 1400px; text-wrap: balance; }
+h3 { font-size: 34px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.12; }
+p { font-size: 26px; line-height: 1.5; }
+.eyebrow { font-size: 22px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--moss); margin-bottom: 22px; }
+.dark .eyebrow { color: var(--neon); }
+.muted { color: rgba(14,19,17,.7); }
+.dark .muted { color: rgba(255,255,255,.72); }
+.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.foot { position: absolute; left: 120px; right: 120px; bottom: 46px; display: flex; justify-content: space-between; align-items: center; font-size: 19px; color: var(--slate); }
+.dark .foot { color: rgba(255,255,255,.55); }
+.brand { display: flex; align-items: center; gap: 14px; font-family: "Poppins"; font-weight: 800; letter-spacing: .06em; color: var(--ink); font-size: 22px; }
+.dark .brand { color: #fff; }
+.mark { width: 48px; height: 32px; -webkit-mask: url(assets/mark.png) center/contain no-repeat; mask: url(assets/mark.png) center/contain no-repeat; background: linear-gradient(135deg,#5bffb7 0%,#1ee38a 45%,#0e9f5f 100%); }
+.hl { background: linear-gradient(transparent 60%, var(--neon) 60%, var(--neon) 90%, transparent 90%); padding: 0 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.dark .hl { background: none; color: var(--neon); padding: 0; }
+.card { background: #fff; border: 1.5px solid var(--mist); border-radius: 30px; padding: 40px; }
+.dark .card { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }
+.grid { display: grid; gap: 28px; }
+.pill { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; padding: 10px 22px; font-weight: 700; font-size: 21px; background: #fff; border: 1.5px solid var(--mist); }
+.big { font-family: "Poppins"; font-weight: 800; letter-spacing: -0.035em; line-height: .95; }
+.shots .shot { height: 100%; object-fit: cover; object-position: top left; }
+.shot { border-radius: 22px; box-shadow: 0 30px 60px -30px rgba(14,19,17,.45); border: 1.5px solid var(--mist); width: 100%; display: block; }
+.doodle { position: absolute; pointer-events: none; }
+ul.ticks { list-style: none; display: grid; gap: 18px; }
+ul.ticks li { font-size: 25px; line-height: 1.4; padding-left: 44px; position: relative; }
+ul.ticks li::before { content: ""; position: absolute; left: 0; top: 9px; width: 24px; height: 24px; border-radius: 999px; background: var(--neon) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12.5l4 4 8-9' fill='none' stroke='%230e1311' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/16px no-repeat; }
+table { border-collapse: collapse; width: 100%; font-size: 24px; }
+th, td { padding: 16px 22px; text-align: right; border-bottom: 1.5px solid var(--mist); }
+th:first-child, td:first-child { text-align: left; }
+thead th { font-size: 19px; text-transform: uppercase; letter-spacing: .12em; color: var(--slate); }
+tr.key td { font-weight: 800; font-family: "Poppins"; font-size: 28px; background: var(--mint); }
+/* receipt */
+.receipt { background: #fff; width: 520px; padding: 46px 40px 50px; font-size: 21px; color: var(--ink);
+  --zz: conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/20px 51% repeat-x, conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/20px 51% repeat-x;
+  -webkit-mask: var(--zz); mask: var(--zz); }
+.receipt .row { display: flex; justify-content: space-between; padding: 6px 0; }
+.receipt .rule { border-top: 3px dashed rgba(14,19,17,.22); margin: 16px 0; }
+.receipt .perf { height: 8px; margin: 8px -40px; background: radial-gradient(circle, #cfd8d3 2.5px, transparent 3px) 0 50%/13px 8px repeat-x; }
+.receipt .n { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; background: var(--fog); font-size: 16px; margin-right: 14px; }
+.receipt .n.on { background: var(--neon); }
+/* flow diagram */
+.node { border-radius: 24px; padding: 26px 30px; font-size: 23px; line-height: 1.35; background: #fff; border: 1.5px solid var(--mist); }
+.node b { display: block; font-family: "Poppins"; font-size: 26px; margin-bottom: 4px; }
+.node.ink { background: var(--ink); color: #fff; border-color: var(--ink); }
+.node.ink b { color: var(--neon); }
+.node.mint { background: var(--mint); border-color: #b9efd3; }
+.arrow { font-family: "Poppins"; font-size: 46px; color: var(--moss); display: grid; place-items: center; }
+/* flywheel */
+.wheel { position: absolute; width: 760px; height: 760px; right: 150px; top: 200px; }
+.wheel .ring { position: absolute; inset: 70px; border-radius: 50%; border: 4px dashed rgba(14,19,17,.18); }
+.wheel .hub { position: absolute; inset: 250px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; text-align: center; padding: 30px; font-family: "Poppins"; font-weight: 700; font-size: 25px; line-height: 1.2; }
+.wheel .hub span { color: var(--neon); }
+.wheel .spoke { position: absolute; width: 230px; transform: translate(-50%,-50%); text-align: center; background: #fff; border: 1.5px solid var(--mist); border-radius: 22px; padding: 16px 14px; font-weight: 700; font-size: 21px; line-height: 1.25; box-shadow: 0 14px 30px -20px rgba(14,19,17,.35); }
+.wheel .spoke i { display: block; font-style: normal; font-family: "Poppins"; color: var(--moss); font-size: 18px; margin-bottom: 2px; }
+.phase { border-top: 6px solid var(--mist); padding-top: 26px; }
+.phase.now { border-color: var(--neon); }
+.phase .when { font-size: 19px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--slate); }
+.phase.now .when { color: var(--moss); }
+</style>
+</head>
+<body>
+<div id="deck"></div>
+<script>
+const lang = new URLSearchParams(location.search).get("lang") === "es" ? "es" : "en";
+document.documentElement.lang = lang;
+const t = (en, es) => (lang === "es" ? es : en);
+const D = (name, style) => `<img class="doodle" src="assets/doodles/${name}.svg" style="${style}" alt="">`;
+const TOTAL = 13;
+const foot = (n, label) => `<div class="foot"><div class="brand"><span class="mark"></span>FUNDORA</div><div>${label}</div><div class="mono">${String(n).padStart(2, "0")} / ${TOTAL}</div></div>`;
+const money = (n) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+
+const slides = [];
+
+// 1 · cover
+slides.push(`
+<section class="slide dark">
+  <div class="brand" style="font-size:30px"><span class="mark" style="width:72px;height:48px"></span>FUNDORA</div>
+  <div style="position:absolute;left:120px;top:250px;width:1100px">
+    <p class="eyebrow">${t("Cardano DevX Hackathon 2026", "Cardano DevX Hackathon 2026")}</p>
+    <h1 class="big" style="font-size:${lang === "es" ? 118 : 150}px">${t("Buy now.<br><span class='hl'>Pay smart.</span>", "Compra ahora.<br><span class='hl'>Paga inteligente.</span>")}</h1>
+    <p class="muted" style="font-size:34px;margin-top:40px;max-width:860px">${t("Interest-free installments for Latin America, with every rule enforced by smart contracts on Cardano.", "Cuotas sin intereses para Latinoamérica, con cada regla garantizada por contratos inteligentes en Cardano.")}</p>
+    <div style="display:flex;gap:18px;margin-top:56px">
+      <span class="pill" style="background:var(--neon);border-color:var(--neon)">${t("Team Newton", "Equipo Newton")}</span>
+      <span class="pill" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.3)">Leandro Marquez · Venezuela</span>
+    </div>
+  </div>
+  <div style="position:absolute;right:170px;top:150px;transform:rotate(3deg);filter:drop-shadow(0 40px 60px rgba(0,0,0,.45))">
+    <div class="receipt mono">
+      <div style="text-align:center;font-weight:700;letter-spacing:.2em">FUNDORA · TECHSTORE</div>
+      <div style="text-align:center;color:var(--slate);font-size:17px;margin-top:6px">${t("Receipt No. 005340", "Ticket N.º 005340")}</div>
+      <div class="rule"></div>
+      <div class="row"><span>MacBook Air 13"</span><span>$699.00</span></div>
+      <div class="row" style="color:var(--slate);font-size:17px"><span>${t("Level 3 · Silver", "Nivel 3 · Plata")}</span><span>${t("Down 50%", "Inicial 50%")}</span></div>
+      <div class="rule"></div>
+      <div class="row" style="font-weight:700"><span><span class="n on">✓</span>${t("TODAY · down", "HOY · inicial")}</span><span>$349.50</span></div>
+      <div class="perf"></div><div class="row"><span><span class="n">1</span>${t("+14 DAYS", "+14 DÍAS")}</span><span>$116.50</span></div>
+      <div class="perf"></div><div class="row"><span><span class="n">2</span>${t("+28 DAYS", "+28 DÍAS")}</span><span>$116.50</span></div>
+      <div class="perf"></div><div class="row"><span><span class="n">3</span>${t("+42 DAYS", "+42 DÍAS")}</span><span>$116.50</span></div>
+      <div class="rule"></div>
+      <div class="row"><span>${t("Interest", "Intereses")}</span><span>$0.00</span></div>
+      <div class="row" style="font-weight:700;font-size:24px"><span>Total</span><span>$699.00</span></div>
+    </div>
+  </div>
+  ${D("sprinting", "right:560px;bottom:70px;width:300px;filter:invert(1) hue-rotate(180deg)")}
+  ${foot(1, t("Interest-free BNPL on Cardano", "Compra ahora, paga después en Cardano"))}
+</section>`);
+
+// 2 · problem
+slides.push(`
+<section class="slide">
+  <p class="eyebrow">${t("The problem", "El problema")}</p>
+  <h2>${t("Millions of people buy in installments. Few of them get fair credit.", "Millones de personas compran en cuotas. Pocas consiguen crédito justo.")}</h2>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:70px;width:1260px">
+    <div class="card"><p class="big" style="font-size:64px">01</p><h3 style="margin-top:20px">${t("Banks say no", "Los bancos dicen que no")}</h3><p class="muted" style="margin-top:12px;font-size:23px">${t("Most of the region has no credit card and no credit history, so a phone or a fridge has to be paid at once.", "Gran parte de la región no tiene tarjeta ni historial de crédito, así que un teléfono o una nevera se pagan de contado.")}</p></div>
+    <div class="card"><p class="big" style="font-size:64px">02</p><h3 style="margin-top:20px">${t("Street credit is expensive", "El crédito en la calle es caro")}</h3><p class="muted" style="margin-top:12px;font-size:23px">${t("Informal lenders and store credit fill the gap at high interest, with rules nobody can check.", "Prestamistas informales y el crédito de tienda llenan el hueco con intereses altos y reglas que nadie puede revisar.")}</p></div>
+    <div class="card"><p class="big" style="font-size:64px">03</p><h3 style="margin-top:20px">${t("Today's BNPL is closed", "El BNPL de hoy es cerrado")}</h3><p class="muted" style="margin-top:12px;font-size:23px">${t("In Venezuela, Cashea proved the demand: millions pay in installments at the till. But its ledger, rules and funding are closed.", "En Venezuela, Cashea probó la demanda: millones pagan en cuotas en la caja. Pero su registro, sus reglas y su financiamiento son cerrados.")}</p></div>
+  </div>
+  ${D("reading", "right:40px;bottom:110px;width:420px")}
+  ${foot(2, t("Problem", "Problema"))}
+</section>`);
+
+// 3 · solution
+const party = (big, title, body) => `<div class="card" style="padding:44px"><p class="big" style="font-size:72px;white-space:nowrap">${big}</p><h3 style="margin-top:18px">${title}</h3><p class="muted" style="margin-top:12px;font-size:23px">${body}</p></div>`;
+slides.push(`
+<section class="slide white">
+  <p class="eyebrow">${t("The solution", "La solución")}</p>
+  <h2 style="font-size:70px;max-width:1600px">${t("Fundora: the installment model people already use, <span class='hl'>open and on-chain.</span>", "Fundora: el modelo de cuotas que la gente ya usa, <span class='hl'>abierto y on-chain.</span>")}</h2>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:64px">
+    ${party("0%", t("Buyers", "Compradores"), t("Pay a down payment (60% down to 20% by level) and the rest in 3 to 6 installments every 14 days. Paying on time raises the line and earns cashback.", "Pagan una inicial (de 60% a 20% según el nivel) y el resto en 3 a 6 cuotas cada 14 días. Pagar a tiempo sube la línea y da cashback."))}
+    ${party(t("Instant", "Al instante"), t("Merchants", "Comercios"), t("Receive the full price minus a 3–6% fee in the same transaction as the sale, and carry no collection risk.", "Reciben el precio completo menos una comisión de 3–6% en la misma transacción de la venta, sin riesgo de cobro."))}
+    ${party(t("Real yield", "Rendimiento real"), t("Liquidity providers", "Proveedores de liquidez"), t("Fund a shared pool and earn from merchant fees and late fees through fLP shares. No lock-up.", "Financian un pool común y ganan con las comisiones y los recargos por mora a través de participaciones fLP. Sin bloqueo."))}
+  </div>
+  <div style="margin-top:36px;background:var(--ink);color:#fff;border-radius:26px;padding:30px 40px;font-size:26px;display:flex;gap:18px;align-items:center">
+    <b style="color:var(--neon);font-family:Poppins">${t("Every rule is a validator.", "Cada regla es un validador.")}</b>
+    <span style="color:rgba(255,255,255,.8)">${t("Levels, limits, schedules, fees and payouts are enforced on-chain and visible to everyone.", "Niveles, límites, calendarios, comisiones y pagos se cumplen on-chain y todos los pueden ver.")}</span>
+  </div>
+  ${foot(3, t("Solution", "Solución"))}
+</section>`);
+
+// 4 · how it works
+slides.push(`
+<section class="slide">
+  <p class="eyebrow">${t("How it works", "Cómo funciona")}</p>
+  <h2 style="font-size:66px">${t("One purchase, one transaction. One installment, one transaction.", "Una compra, una transacción. Una cuota, una transacción.")}</h2>
+  <div style="display:grid;grid-template-columns:400px 90px 1fr;gap:20px;margin-top:60px;align-items:center">
+    <div class="grid" style="gap:20px">
+      <div class="node"><b>${t("Buyer", "Comprador")}</b>${t("down payment for their level", "inicial de su nivel")}</div>
+      <div class="node"><b>Pool</b>${t("price − fee − down payment", "precio − comisión − inicial")}</div>
+    </div>
+    <div class="arrow">→</div>
+    <div style="display:grid;grid-template-columns:1fr 90px 1fr;gap:20px;align-items:center">
+      <div class="node ink" style="padding:40px"><b>${t("Purchase transaction", "Transacción de compra")}</b>${t("The validator checks the down payment, the credit line and the merchant's payout, then mints the plan NFT.", "El validador revisa la inicial, la línea de crédito y el pago al comercio, y acuña el NFT del plan.")}</div>
+      <div class="arrow">→</div>
+      <div class="grid" style="gap:16px">
+        <div class="node mint"><b>${t("Merchant", "Comercio")}</b>${t("price − fee, instantly", "precio − comisión, al instante")}</div>
+        <div class="node"><b>${t("Plan NFT", "NFT del plan")}</b>${t("the agreement, at the protocol address", "el acuerdo, en la dirección del protocolo")}</div>
+      </div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:400px 90px 1fr;gap:20px;margin-top:40px;align-items:center">
+    <div class="node"><b>${t("Buyer or anyone", "Comprador o cualquiera")}</b>${t("pays an installment", "paga una cuota")}</div>
+    <div class="arrow">→</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="node mint"><b>Pool</b>${t("+ installment, + 5% late fee if past grace", "+ cuota, + 5% de recargo si pasó la gracia")}</div>
+      <div class="node"><b>${t("Profile NFT", "NFT de perfil")}</b>${t("line freed, points, level up or down", "libera línea, suma puntos, sube o baja de nivel")}</div>
+    </div>
+  </div>
+  <p class="muted" style="margin-top:40px;font-size:22px">${t("One Aiken script is both the minting policy of every protocol NFT and the spending validator; each action has one coordinator that pins its exact inputs and outputs.", "Un solo script Aiken es la política de acuñación de todos los NFT del protocolo y el validador de gasto; cada acción tiene un coordinador que fija sus entradas y salidas exactas.")}</p>
+  ${foot(4, t("How it works", "Cómo funciona"))}
+</section>`);
+
+// 5 · product
+slides.push(`
+<section class="slide white" style="padding-top:80px">
+  <p class="eyebrow">${t("The product", "El producto")}</p>
+  <h2 style="font-size:60px;max-width:none">${t("A complete app, live on preprod and in demo mode.", "Una app completa, en preprod y en modo demo.")}</h2>
+  <div class="shots" style="display:grid;grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:270px 270px;gap:24px;margin-top:40px">
+    <img class="shot" src="../docs/app-home.jpg" style="grid-row:span 2">
+    <img class="shot" src="../docs/site-hero.jpg">
+    <img class="shot" src="../docs/app-rewards.jpg">
+    <img class="shot" src="../docs/app-checkout.jpg">
+    <img class="shot" src="../docs/app-kyc.jpg">
+  </div>
+  <div style="display:flex;gap:14px;margin-top:30px;flex-wrap:wrap">
+    ${[t("Checkout with live rates", "Checkout con tasas en vivo"), t("Rewards and cashback", "Recompensas y cashback"), t("Insurance in installments", "Seguros en cuotas"), t("Merchant QR and links", "QR y enlaces de cobro"), t("Liquidity pool", "Pool de liquidez"), t("Identity verification", "Verificación de identidad"), t("6 languages, auto-detected", "6 idiomas, detectados solos")].map((s) => `<span class="pill" style="font-size:19px;padding:9px 18px">${s}</span>`).join("")}
+  </div>
+  ${foot(5, t("Product", "Producto"))}
+</section>`);
+
+// 6 · business model
+const bar = (parts) => `<div style="display:flex;height:30px;border-radius:999px;overflow:hidden;margin-top:22px">${parts.map(([v, c]) => `<span style="width:${(v / 24) * 100}%;background:${c}"></span>`).join("")}</div>`;
+slides.push(`
+<section class="slide">
+  <p class="eyebrow">${t("Business model", "Modelo de negocio")}</p>
+  <h2 style="font-size:70px">${t("Merchants pay, like with a card. Buyers never pay interest.", "Paga el comercio, como con una tarjeta. El comprador nunca paga intereses.")}</h2>
+  <div style="display:grid;grid-template-columns:1fr 1.05fr;gap:40px;margin-top:56px">
+    <div class="grid" style="gap:20px">
+      ${[
+        ["3–6%", t("Merchant discount rate", "Comisión del comercio (MDR)"), t("3% groceries and pharmacy, 4% general retail, 5% restaurants and insurance, 6% online.", "3% mercado y farmacia, 4% comercio general, 5% restaurantes y seguros, 6% online.")],
+        ["15%", t("Fundora's share of every fee", "La parte de Fundora en cada comisión"), t("Paid to the protocol treasury; the rest funds cashback and the liquidity pool.", "Va a la tesorería del protocolo; el resto paga el cashback y el pool de liquidez.")],
+        ["5%", t("Late fee", "Recargo por mora"), t("Only on an installment paid after the 3-day grace period; it goes to the pool.", "Solo en una cuota pagada después de los 3 días de gracia; va al pool.")],
+      ].map(([b, h, s]) => `<div class="card" style="display:flex;gap:30px;align-items:center;padding:30px 36px"><span class="big" style="font-size:66px;min-width:190px">${b}</span><span><h3 style="font-size:28px">${h}</h3><p class="muted" style="font-size:21px;margin-top:6px">${s}</p></span></div>`).join("")}
+    </div>
+    <div class="card" style="background:var(--ink);color:#fff;border-color:var(--ink);padding:48px">
+      <p class="eyebrow" style="color:var(--neon)">${t("Unit economics · one purchase", "Economía unitaria · una compra")}</p>
+      <p style="font-size:26px;color:rgba(255,255,255,.8)">${t("$600 at level 3 (Silver): $300 down, 3 × $100. Merchant fee 4% = <b style='color:#fff'>$24</b>.", "$600 en nivel 3 (Plata): $300 de inicial, 3 × $100. Comisión de 4% = <b style='color:#fff'>$24</b>.")}</p>
+      ${bar([[17.4, "var(--neon)"], [3, "var(--sun)"], [3.6, "rgba(255,255,255,.7)"]])}
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px">
+        ${[["$17.40", t("Liquidity pool", "Pool de liquidez"), "var(--neon)"], ["$3.00", t("Buyer cashback", "Cashback del comprador"), "var(--sun)"], ["$3.60", "Fundora", "rgba(255,255,255,.7)"]].map(([v, k, c]) => `<div><span style="display:block;width:40px;height:8px;border-radius:9px;background:${c};margin-bottom:12px"></span><span class="big" style="font-size:52px">${v}</span><p style="font-size:20px;color:rgba(255,255,255,.65)">${k}</p></div>`).join("")}
+      </div>
+      <div style="margin-top:34px;border-top:1px solid rgba(255,255,255,.15);padding-top:26px;font-size:24px;line-height:1.45;color:rgba(255,255,255,.85)">
+        ${t("The pool advances <b style='color:#fff'>$276</b> and collects <b style='color:#fff'>$300</b> in six weeks: <b style='color:var(--neon)'>+6.3% for LPs before losses</b>, while the merchant gets $576 today.", "El pool adelanta <b style='color:#fff'>$276</b> y cobra <b style='color:#fff'>$300</b> en seis semanas: <b style='color:var(--neon)'>+6,3% para los LP antes de pérdidas</b>, y el comercio recibe $576 hoy.")}
+      </div>
+    </div>
+  </div>
+  ${foot(6, t("Business model", "Modelo de negocio"))}
+</section>`);
+
+// 7 · revenue scenarios
+const S = [250_000, 1_000_000, 5_000_000];
+const k = (n) => (n >= 1e6 ? "$" + n / 1e6 + "M" : "$" + (n / 1e3).toLocaleString(lang === "es" ? "es-ES" : "en-US", { maximumFractionDigits: 2 }) + "k");
+const row = (label, f, cls = "") => `<tr class="${cls}"><td>${label}</td>${S.map((g) => `<td>${k(f(g))}</td>`).join("")}</tr>`;
+slides.push(`
+<section class="slide white">
+  <p class="eyebrow">${t("Revenue model", "Modelo de ingresos")}</p>
+  <h2 style="font-size:70px">${t("Revenue grows with purchase volume, not with debt.", "Los ingresos crecen con el volumen de compras, no con la deuda.")}</h2>
+  <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:56px;margin-top:50px;align-items:start">
+    <table>
+      <thead><tr><th>${t("Per month", "Por mes")}</th>${S.map((g) => `<th>GMV ${k(g)}</th>`).join("")}</tr></thead>
+      <tbody>
+        ${row(t("Merchant fees (4%)", "Comisiones (4%)"), (g) => g * 0.04)}
+        ${row(t("Buyer cashback", "Cashback de compradores"), (g) => g * 0.005)}
+        ${row(t("Expected losses", "Pérdidas esperadas"), (g) => g * 0.5 * 0.0225)}
+        ${row(t("Late fees to the pool", "Recargos por mora al pool"), (g) => g * 0.002)}
+        ${row(t("Liquidity providers, net", "Neto para los LP"), (g) => g * 0.04 - g * 0.005 - g * 0.006 - g * 0.01125 + g * 0.002)}
+        ${row(t("Fundora revenue", "Ingresos de Fundora"), (g) => g * 0.006, "key")}
+        ${row(t("Fundora revenue, per year", "Ingresos de Fundora, al año"), (g) => g * 0.006 * 12)}
+      </tbody>
+    </table>
+    <div class="card" style="background:var(--fog);border:0">
+      <h3 style="font-size:28px">${t("Assumptions", "Supuestos")}</h3>
+      <ul class="ticks" style="margin-top:22px;gap:14px">
+        ${[t("Average merchant fee 4%", "Comisión media del comercio 4%"), t("50% of each purchase is financed", "Se financia 50% de cada compra"), t("Cashback ≈ 1% of what is financed", "Cashback ≈ 1% de lo financiado"), t("Losses 2.25% of what is financed", "Pérdidas de 2,25% de lo financiado"), t("8% of installments late, paying the 5% fee", "8% de las cuotas pagan tarde, con 5% de recargo"), t("Fundora keeps 15% of every fee", "Fundora se queda con 15% de cada comisión")].map((s) => `<li style="font-size:22px">${s}</li>`).join("")}
+      </ul>
+      <p class="muted" style="font-size:19px;margin-top:22px">${t("Illustrative, not a forecast. Next revenue lines: insurers selling policies as merchants, paid Boost placements and a merchant SDK.", "Ilustrativo, no es una proyección. Próximas líneas de ingreso: aseguradoras que venden pólizas como comercios, posiciones Boost pagadas y un SDK para comercios.")}</p>
+    </div>
+  </div>
+  ${foot(7, t("Revenue model", "Modelo de ingresos"))}
+</section>`);
+
+// 8 · flywheel
+const spokes = [
+  [t("Rewards", "Recompensas"), t("Cashback for paying on time", "Cashback por pagar a tiempo")],
+  [t("Behavior", "Conducta"), t("More on-time payments", "Más pagos a tiempo")],
+  [t("Risk", "Riesgo"), t("Lower losses", "Menos mora")],
+  [t("Yield", "Rendimiento"), t("Higher LP returns", "Más rendimiento para LP")],
+  [t("Liquidity", "Liquidez"), t("Bigger pool, bigger lines", "Más pool, más línea")],
+  [t("Growth", "Crecimiento"), t("More merchants and buyers", "Más comercios y compradores")],
+];
+slides.push(`
+<section class="slide">
+  <div style="width:780px">
+    <p class="eyebrow">${t("The flywheel", "El volante")}</p>
+    <h2 style="font-size:70px">${t("Paying on time is rewarded, so it happens more.", "Pagar a tiempo tiene premio, así que pasa más.")}</h2>
+    <p class="muted" style="margin-top:34px">${t("Cashback is funded from merchant fees. It brings back the buyers who pay on time, and those buyers are the ones that keep the pool's loss rate low.", "El cashback sale de las comisiones de los comercios. Hace volver a quienes pagan a tiempo, y son esos compradores los que mantienen baja la mora del pool.")}</p>
+    <ul class="ticks" style="margin-top:36px">
+      <li>${t("0.5% to 2% per on-time installment, by level", "0,5% a 2% por cuota a tiempo, según el nivel")}</li>
+      <li>${t("×1.2, ×1.5, ×2 for streaks of 3, 6 and 12", "×1,2, ×1,5, ×2 por rachas de 3, 6 y 12")}</li>
+      <li>${t("+0.5% for a down payment in ADA, USDM or DJED", "+0,5% por una inicial en ADA, USDM o DJED")}</li>
+      <li>${t("$5 + $5 referrals, redeemed as stablecoins", "Referidos de $5 + $5, canjeados como stablecoins")}</li>
+    </ul>
+  </div>
+  <div class="wheel">
+    <div class="ring"></div>
+    <div class="hub"><div>${t("Paid by <span>merchant fees</span>, not by buyers", "Lo pagan las <span>comisiones</span>, no los compradores")}</div></div>
+    ${spokes.map(([a, b], i) => { const ang = (i / spokes.length) * 2 * Math.PI - Math.PI / 2; return `<div class="spoke" style="left:${380 + Math.cos(ang) * 320}px;top:${380 + Math.sin(ang) * 320}px"><i>${a}</i>${b}</div>`; }).join("")}
+  </div>
+  ${foot(8, t("Flywheel", "Volante"))}
+</section>`);
+
+// 9 · why Cardano
+const why = [
+  ["eUTxO", t("You know exactly what a transaction does and costs before you sign it: no surprise fees on a $20 installment.", "Sabes qué hará y cuánto cuesta una transacción antes de firmarla: sin comisiones sorpresa en una cuota de $20.")],
+  [t("Native assets", "Activos nativos"), t("Profiles, plans and pool shares are NFTs and tokens, no extra contracts per token.", "Perfiles, planes y participaciones del pool son NFT y tokens, sin contratos extra por token.")],
+  [t("Stablecoins", "Stablecoins"), t("USDM and DJED let buyers and merchants think in dollars while the chain settles.", "USDM y DJED permiten pensar en dólares mientras la cadena liquida.")],
+  ["contracts-library", t("IOG's Settings validator governs parameters with a public timelock.", "El validador Settings de IOG gobierna los parámetros con un timelock público.")],
+  ["Hyperledger Identus", t("Verifiable credentials for KYC: verify once, prove it anywhere, no personal data on-chain.", "Credenciales verificables para KYC: verificas una vez y lo pruebas en cualquier lugar, sin datos personales on-chain.")],
+  ["Aiken", t("Readable, testable validators: 59 tests break one rule each and the chain must reject it.", "Validadores legibles y probados: 59 tests rompen una regla cada uno y la cadena debe rechazarla.")],
+];
+slides.push(`
+<section class="slide dark">
+  <p class="eyebrow">${t("Why Cardano", "Por qué Cardano")}</p>
+  <h2 style="font-size:70px">${t("Credit needs rules you can read before you sign.", "El crédito necesita reglas que puedas leer antes de firmar.")}</h2>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:60px;gap:24px">
+    ${why.map(([h, b]) => `<div class="card" style="padding:36px"><h3 style="color:var(--neon);font-size:30px">${h}</h3><p class="muted" style="margin-top:12px;font-size:22px">${b}</p></div>`).join("")}
+  </div>
+  ${foot(9, t("Why Cardano", "Por qué Cardano"))}
+</section>`);
+
+// 10 · trust & compliance
+slides.push(`
+<section class="slide white">
+  <p class="eyebrow">${t("Security, privacy and compliance", "Seguridad, privacidad y cumplimiento")}</p>
+  <h2 style="font-size:66px">${t("Your money stays in your wallet. Your identity stays off-chain.", "Tu dinero se queda en tu wallet. Tu identidad, fuera de la cadena.")}</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr 0.95fr;gap:30px;margin-top:52px">
+    <div class="card">
+      <h3>${t("Security", "Seguridad")}</h3>
+      <ul class="ticks" style="margin-top:22px;gap:14px">
+        ${[t("Non-custodial: every transaction signed in the user's wallet", "Sin custodia: cada transacción se firma en la wallet del usuario"), t("Merchant paid in the same transaction or it fails", "El comercio cobra en la misma transacción o falla"), t("Pause never blocks repayments or withdrawals", "La pausa nunca bloquea pagos ni retiros"), t("Timelocked parameters; audit and bug bounty before mainnet", "Parámetros con timelock; auditoría y bug bounty antes de mainnet")].map((s) => `<li style="font-size:22px">${s}</li>`).join("")}
+      </ul>
+    </div>
+    <div class="card">
+      <h3>${t("KYC by tiers", "KYC por niveles")}</h3>
+      <ul class="ticks" style="margin-top:22px;gap:14px">
+        ${[t("Tier 1: name, 18+, email, phone code, sanctions and PEP screening, up to $500", "Nivel 1: nombre, 18+, correo, código al teléfono, listas de sanciones y PEP, hasta $500"), t("Tier 2: ID document and liveness selfie, up to $5,000", "Nivel 2: documento y selfie con prueba de vida, hasta $5.000"), t("Only an anonymous attestation hash reaches Fundora", "A Fundora solo llega un hash de atestación anónimo"), t("One identity, one profile: the defense against sybil credit lines", "Una identidad, un perfil: la defensa contra líneas sybil")].map((s) => `<li style="font-size:22px">${s}</li>`).join("")}
+      </ul>
+    </div>
+    <div>
+      <img class="shot" src="../docs/app-trust.jpg">
+      <p class="muted" style="font-size:20px;margin-top:18px">${t("Terms, Privacy Policy, Security and KYC/AML policy in the app and in the repo, in English and Spanish. No backend, no cookies, no trackers.", "Términos, Política de privacidad, Seguridad y política de KYC/PLD en la app y en el repo, en inglés y español. Sin backend, sin cookies, sin rastreadores.")}</p>
+    </div>
+  </div>
+  ${foot(10, t("Trust", "Confianza"))}
+</section>`);
+
+// 11 · what's built
+const nums = [
+  ["59", t("validator tests, each breaking one rule", "tests del validador, cada uno rompe una regla")],
+  ["61", t("frontend tests, incl. translation coverage", "tests del frontend, con cobertura de traducciones")],
+  ["19", t("screens: app, Trust Center and marketing site", "pantallas: app, centro de confianza y sitio")],
+  ["6", t("languages, detected on arrival", "idiomas, detectados al entrar")],
+  ["1", t("Aiken script for the whole protocol", "script Aiken para todo el protocolo")],
+  ["1", t("command to run it: just frontend", "comando para correrlo: just frontend")],
+];
+slides.push(`
+<section class="slide">
+  <p class="eyebrow">${t("What is built", "Lo que está construido")}</p>
+  <h2 style="font-size:70px">${t("Not a mock-up: contracts, library, CLI and app.", "No es una maqueta: contratos, librería, CLI y app.")}</h2>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:56px;gap:24px">
+    ${nums.map(([n, s]) => `<div class="card" style="padding:36px 40px"><span class="big" style="font-size:110px">${n}</span><p class="muted" style="font-size:23px;margin-top:10px">${s}</p></div>`).join("")}
+  </div>
+  <p class="muted" style="font-size:22px;margin-top:34px">${t("Aiken validators · MeshJS off-chain library and CLI · end-to-end test on a Yaci devnet · React app on preprod with a full demo mode · open source, Apache-2.0", "Validadores Aiken · librería off-chain y CLI con MeshJS · prueba de punta a punta en devnet Yaci · app React en preprod con modo demo completo · código abierto, Apache-2.0")}</p>
+  ${D("levitate", "right:60px;top:70px;width:330px")}
+  ${foot(11, t("Traction", "Avance"))}
+</section>`);
+
+// 12 · go-to-market and roadmap
+const phases = [
+  [t("Now", "Hoy"), t("Hackathon", "Hackathon"), [t("Protocol and app on preprod", "Protocolo y app en preprod"), t("Demo mode, 6 languages", "Modo demo, 6 idiomas"), t("KYC and legal design", "Diseño de KYC y legal")], true],
+  [t("Next", "Después"), t("Hardening", "Endurecimiento"), [t("Independent audit, bug bounty", "Auditoría independiente, bug bounty"), t("Multisig admin", "Administrador multifirma"), t("KYC provider + attestation in the validator", "Proveedor KYC + atestación en el validador")]],
+  [t("Pilot", "Piloto"), t("Venezuela", "Venezuela"), [t("Tech and grocery merchants in one city", "Comercios de tecnología y mercado en una ciudad"), t("Capped pool in USDM", "Pool con tope en USDM"), t("Pago móvil on-ramp partner", "Aliado on-ramp para Pago móvil")]],
+  [t("Scale", "Escala"), t("Latin America", "Latinoamérica"), [t("Spanish and Portuguese markets", "Mercados en español y portugués"), t("Merchant SDK and point of sale", "SDK y punto de venta para comercios"), t("Identus credentials, DAO parameters", "Credenciales Identus, parámetros por DAO")]],
+];
+slides.push(`
+<section class="slide white">
+  <p class="eyebrow">${t("Go-to-market and roadmap", "Salida al mercado y hoja de ruta")}</p>
+  <h2 style="font-size:70px">${t("Start where installments already work: at the till.", "Empezar donde las cuotas ya funcionan: en la caja.")}</h2>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:34px;margin-top:70px">
+    ${phases.map(([w, h, items, now]) => `<div class="phase ${now ? "now" : ""}"><p class="when">${w}</p><h3 style="margin-top:10px">${h}</h3><ul class="ticks" style="margin-top:22px;gap:12px">${items.map((s) => `<li style="font-size:22px">${s}</li>`).join("")}</ul></div>`).join("")}
+  </div>
+  <p class="muted" style="font-size:22px;margin-top:56px;max-width:1250px">${t("Merchants come first: they get paid today and pay a fee they already know from cards. Buyers follow the merchants; liquidity follows the fees.", "Los comercios van primero: cobran hoy y pagan una comisión que ya conocen de las tarjetas. Los compradores siguen a los comercios; la liquidez sigue a las comisiones.")}</p>
+  ${D("strolling", "right:110px;bottom:90px;width:300px")}
+  ${foot(12, t("Roadmap", "Hoja de ruta"))}
+</section>`);
+
+// 13 · team and ask
+slides.push(`
+<section class="slide dark">
+  <p class="eyebrow">${t("Team and ask", "Equipo y lo que buscamos")}</p>
+  <h2 style="font-size:84px">${t("Team <span class='hl'>Newton</span>", "Equipo <span class='hl'>Newton</span>")}</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:56px;width:1300px">
+    <div class="card" style="padding:44px">
+      <h3 style="font-size:40px">Leandro Marquez</h3>
+      <p class="muted" style="margin-top:8px">Venezuela</p>
+      <p style="margin-top:22px;font-size:24px;color:rgba(255,255,255,.85)">${t("Solo builder: Aiken validators, MeshJS off-chain library and CLI, web app, product and design.", "Desarrollador único: validadores Aiken, librería off-chain y CLI con MeshJS, app web, producto y diseño.")}</p>
+    </div>
+    <div class="card" style="padding:44px">
+      <h3 style="font-size:34px">${t("We are looking for", "Buscamos")}</h3>
+      <ul class="ticks" style="margin-top:22px;gap:14px">
+        ${[t("Pilot merchants in Venezuela", "Comercios piloto en Venezuela"), t("Liquidity partners for a capped mainnet pool", "Aliados de liquidez para un pool con tope en mainnet"), t("Audit and grant support from the Cardano ecosystem", "Apoyo para auditoría y grants del ecosistema Cardano")].map((s) => `<li>${s}</li>`).join("")}
+      </ul>
+    </div>
+  </div>
+  <p class="mono" style="margin-top:56px;font-size:28px;color:var(--neon)">github.com/NewtonSupreme/fundora</p>
+  ${D("dancing", "right:120px;bottom:80px;width:430px;filter:invert(1) hue-rotate(180deg)")}
+  ${foot(13, t("Thank you", "Gracias"))}
+</section>`);
+
+document.getElementById("deck").innerHTML = slides.join("");
+document.title = t("Fundora · Pitch", "Fundora · Pitch");
+</script>
+</body>
+</html>

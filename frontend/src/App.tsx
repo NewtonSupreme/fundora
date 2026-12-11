@@ -22,6 +22,9 @@ import { ModalitiesPage } from "./pages/ModalitiesPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RewardsPage } from "./pages/RewardsPage";
+import { KycPage } from "./pages/KycPage";
+import { LandingPage } from "./pages/LandingPage";
+import { LegalPage } from "./pages/LegalPage";
 import { InsurancePage } from "./pages/InsurancePage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SupportPage } from "./pages/SupportPage";
@@ -45,6 +48,9 @@ export type Page =
   | "modalidades"
   | "pagos"
   | "recompensas"
+  | "verificacion"
+  | "legal"
+  | "conoce"
   | "pagar";
 
 export type Nav = {
@@ -115,8 +121,22 @@ export function App() {
     modalidades: <ModalitiesPage nav={nav} />,
     pagos: <PaymentsPage nav={nav} />,
     recompensas: <RewardsPage nav={nav} />,
+    verificacion: <KycPage nav={nav} />,
+    legal: <LegalPage nav={nav} query={route.query} />,
+    conoce: <LandingPage nav={nav} />,
     pagar: <HomePage nav={nav} />,
   };
+
+  // The marketing site is a full-bleed page, outside the app shell.
+  if (route.page === "conoce") {
+    return (
+      <>
+        <LandingPage nav={nav} />
+        {walletOpen && <WalletModal onClose={() => setWalletOpen(false)} />}
+        <Toasts />
+      </>
+    );
+  }
 
   return (
     <div className="flex h-full bg-paper">

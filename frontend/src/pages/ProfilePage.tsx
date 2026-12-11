@@ -14,6 +14,8 @@ import {
   IconShield,
   IconStore,
   IconUser,
+  BadgeCheck,
+  Lock,
   Activity,
   ArrowRight,
   HelpCircle,
@@ -46,10 +48,12 @@ export function ProfilePage({ nav }: { nav: Nav }) {
     { icon: IconGift, label: tt("Recompensas"), hint: tt("Cashback, rachas y referidos"), go: "recompensas" },
     { icon: IconShield, label: tt("Mis seguros"), hint: tt("Pólizas de carro, salud y hogar en cuotas"), go: "seguros" },
     { icon: IconChart, label: "Fundora Earn", hint: tt("Invierte en el pool de crédito"), go: "invertir" },
+    { icon: BadgeCheck, label: tt("Verificación"), hint: tt("Identidad y niveles de KYC"), go: "verificacion" },
     { icon: IconScales, label: tt("Cómo funciona"), hint: tt("Modalidades, niveles y reglas"), go: "modalidades" },
     { icon: IconStore, label: tt("Comercios"), hint: tt("Tiendas y cobros con QR"), go: "comercios" },
     { icon: Activity, label: tt("Actividad"), hint: tt("Tus transacciones on-chain"), go: "actividad" },
     { icon: Settings, label: tt("Configuración"), hint: tt("Red {0}", NETWORK_LABEL), go: "configuracion" },
+    { icon: Lock, label: tt("Centro de confianza"), hint: tt("Términos, privacidad, seguridad y KYC"), go: "legal" },
   ];
 
   return (

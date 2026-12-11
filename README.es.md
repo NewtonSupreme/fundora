@@ -4,6 +4,8 @@
 
 <h3 align="center">Compra ahora. Paga inteligente. Cuotas sin intereses, on-chain en Cardano.</h3>
 
+<p align="center"><b>Pitch:</b> <a href="pitch/Fundora-pitch-es.pdf">Español (PDF)</a> · <a href="pitch/Fundora-pitch-en.pdf">English (PDF)</a></p>
+
 <p align="center"><img src="docs/app-home.jpg" alt="App web de Fundora" width="900"></p>
 
 <table>
@@ -17,6 +19,10 @@
   </tr>
   <tr>
     <td colspan="2"><img src="docs/app-rewards.jpg" alt="Fundora Rewards: cashback por pagar a tiempo, canjeado on-chain"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/site-hero.jpg" alt="El sitio de Fundora, con el ticket de cuotas"></td>
+    <td><img src="docs/app-kyc.jpg" alt="Verificación de identidad por niveles, con una atestación anónima"></td>
   </tr>
 </table>
 <p align="center"><img src="docs/app-mobile.jpg" alt="Tienda en el teléfono, con pago en tienda por QR" width="300"></p>
@@ -193,6 +199,27 @@ Qué hace la app:
   superior o *Configuración* lo cambia y recuerda la elección;
   `?lang=en|es|pt|fr|de|zh` fuerza uno en un enlace compartido. Las fechas y
   los números también siguen el idioma.
+- **Sitio de Fundora** (`#/conoce`): la página pública de marketing. Su pieza
+  central es un ticket de caja que se imprime y se separa en el talón de hoy
+  y un talón por cuota, con fechas reales, para cualquier producto y nivel;
+  luego cómo funciona, la escalera de niveles, las recompensas, comercios e
+  inversionistas (con el reparto de la comisión del comercio), seguridad y
+  privacidad, y los seis idiomas. La animan revelados al hacer scroll, un
+  titular resaltado y las mascotas de Open Doodles; todo queda quieto cuando
+  el sistema pide reducir el movimiento.
+- **Verificación de identidad**: los niveles de KYC del protocolo de
+  registro. El nivel 1 pide nombre, fecha de nacimiento (18+), correo y un
+  teléfono confirmado con un código de un solo uso, y revisa listas de
+  sanciones y PEP; el nivel 2 agrega documento de identidad y una selfie con
+  prueba de vida. El resultado es una atestación anónima, `sha256(versión |
+  key hash de la wallet | nivel | vencimiento | nonce)`, válida por 24 meses.
+  En este prototipo el proveedor es simulado: las imágenes se quedan en la
+  memoria del navegador y solo se guardan el nivel, las fechas y el hash, en
+  el almacenamiento local.
+- **Centro de confianza**: los Términos de uso, la Política de privacidad, la
+  página de Seguridad y la Política de registro, KYC y prevención de
+  legitimación de capitales, generados desde [`docs/legal`](docs/legal) en
+  español e inglés.
 - **Seguros**: pólizas de carro, moto, salud, vida, accidentes personales,
   funerario y hogar, financiadas en cuotas como cualquier compra, con un
   comparador de tres aseguradoras ficticias de demostración (*Escudo*,
@@ -255,7 +282,7 @@ Los comandos van a una devnet local cuando hay una activa (`INDEXER_URL` en
 - **Off-chain** (`vitest`): codificación de datums y redeemers contra el
   formato on-chain, tabla de niveles, cotizaciones, calendarios e ida y vuelta
   de Settings.
-- **Frontend** (`vitest`, 55 tests): tasas de cashback, rachas y topes, la
+- **Frontend** (`vitest`, 61 tests): niveles de KYC, atestaciones y validación de datos, tasas de cashback, rachas y topes, la
   proyección de una compra y el reparto de la comisión, el redondeo del canje,
   cotizaciones de métodos de pago, precios de seguros, el motor del modo demo,
   la detección de idioma y una verificación de que cada texto de la app tiene
@@ -277,6 +304,8 @@ devnet/        Ciclo de vida de Yaci DevKit para la prueba de punta a punta
 spec/          Especificación del protocolo
 deployments/   Registros públicos de despliegue por red
 blueprint/     Blueprint CIP-57 generado por el build on-chain
+docs/legal/    Términos, privacidad, seguridad y políticas de KYC/PLD (inglés y español)
+pitch/         Pitch: deck.html, build.cjs y los PDF generados
 ```
 
 Creado a partir de **cardano-init** (`--contracts-library`, Aiken + MeshJS +
@@ -295,7 +324,26 @@ demostración son ficticias y no tienen relación con ninguna marca cuyos
 productos aparezcan en el catálogo. Todo lo que hay en `on-chain/lib/fundora`,
 `on-chain/validators`, `off-chain/src` y `frontend/src` se escribió para Fundora.
 
-## Notas de seguridad
+## Seguridad, privacidad y cumplimiento
+
+| Documento | Español | English |
+|---|---|---|
+| Términos de uso | [terms.es.md](docs/legal/terms.es.md) | [terms.en.md](docs/legal/terms.en.md) |
+| Política de privacidad | [privacy.es.md](docs/legal/privacy.es.md) | [privacy.en.md](docs/legal/privacy.en.md) |
+| Seguridad | [security.es.md](docs/legal/security.es.md) | [security.en.md](docs/legal/security.en.md) |
+| Registro, KYC y PLD | [kyc.es.md](docs/legal/kyc.es.md) | [kyc.en.md](docs/legal/kyc.en.md) |
+
+El diseño en breve: **ningún dato personal en la cadena**. La identidad la
+verifica un proveedor KYC autorizado, en niveles proporcionales al crédito
+que se usa, y a Fundora solo llega una atestación anónima; en mainnet la
+transacción que abre un perfil la exigirá, así el validador hace cumplir
+"solo personas verificadas" sin saber quiénes son (hoja de ruta: credenciales
+verificables con Hyperledger Identus). Una identidad, un perfil: es la
+defensa principal contra líneas de crédito sybil. La app no tiene backend,
+cookies ni rastreadores. Las vulnerabilidades se reportan en privado, ver
+[SECURITY.md](SECURITY.md). Estos documentos son borradores de trabajo para
+un prototipo en red de prueba, que revisarán abogados de cada país antes del
+lanzamiento.
 
 Los contratos son código de hackathon sin auditar, en una red de prueba. Los
 límites conocidos y sus mitigaciones (perfiles sybil, colusión de comercios,

@@ -4,6 +4,8 @@
 
 <h3 align="center">Buy now. Pay smart. Interest-free installments, on-chain on Cardano.</h3>
 
+<p align="center"><b>Pitch deck:</b> <a href="pitch/Fundora-pitch-en.pdf">English (PDF)</a> · <a href="pitch/Fundora-pitch-es.pdf">Español (PDF)</a></p>
+
 <p align="center"><img src="docs/app-home.jpg" alt="Fundora web app" width="900"></p>
 
 <table>
@@ -17,6 +19,10 @@
   </tr>
   <tr>
     <td colspan="2"><img src="docs/app-rewards.jpg" alt="Fundora Rewards: cashback for paying on time, redeemed on-chain"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/site-hero.jpg" alt="The Fundora site, with the installment receipt"></td>
+    <td><img src="docs/app-kyc.jpg" alt="Identity verification by tiers, with an anonymous attestation"></td>
   </tr>
 </table>
 <p align="center"><img src="docs/app-mobile.jpg" alt="Mobile storefront, with in-store QR payment" width="300"></p>
@@ -204,6 +210,24 @@ What the app does:
   loading screen on. The globe button in the top bar or *Settings* changes it
   and remembers the choice; `?lang=en|es|pt|fr|de|zh` forces one in a shared
   link. Dates and numbers follow the language too.
+- **Fundora site** (`#/conoce`): the public marketing page. Its centrepiece
+  is a till receipt that prints and tears into today's stub and one stub per
+  installment, with real dates, for any product and level; then how it
+  works, the level ladder, rewards, merchants and investors (with the
+  merchant-fee split), security and privacy, and the six languages. Scroll
+  reveals, a highlighter headline and the Open Doodles mascots animate it;
+  everything is still when the system asks for reduced motion.
+- **Identity verification** (*Verificación*): the KYC tiers of the
+  registration protocol. Tier 1 asks for name, date of birth (18+), email and
+  a phone confirmed with a one-time code, then screens sanctions and PEP
+  lists; tier 2 adds an identity document and a liveness selfie. The result
+  is an anonymous attestation, `sha256(version | wallet key hash | tier |
+  expiry | nonce)`, valid for 24 months. In this prototype the provider is
+  simulated: pictures stay in the browser's memory and only the tier, dates
+  and hash are kept, in local storage.
+- **Trust center** (*Centro de confianza*): the Terms of Use, Privacy Policy,
+  Security page and Registration, KYC and AML Policy, rendered from
+  [`docs/legal`](docs/legal) in English and Spanish.
 - **Cómo funciona**: the financing modalities (installment purchase, daily
   line, pay in store, insurance, flexible down payment, early payment), the
   level table, an interactive "who pays what" split for any price and level,
@@ -243,7 +267,7 @@ otherwise to `CARDANO_NETWORK` (preprod) through Blockfrost, Demeter or Koios.
   while paused, and more.
 - **Off-chain** (`vitest`): datum and redeemer codecs against the on-chain
   layout, level table, quotes, schedules, settings round-trips.
-- **Frontend** (`vitest`, 55 tests): cashback rates, streaks and caps, the
+- **Frontend** (`vitest`, 61 tests): KYC tiers, attestations and input checks, cashback rates, streaks and caps, the
   purchase projection and fee split, redemption rounding, payment-method
   quotes, insurance pricing, the demo engine, language detection, and a check
   that every text in the app has a translation, with the same placeholders,
@@ -264,6 +288,8 @@ devnet/        Yaci DevKit lifecycle for the end-to-end test
 spec/          Protocol specification
 deployments/   Public deployment records per network
 blueprint/     CIP-57 blueprint produced by the on-chain build
+docs/legal/    Terms, privacy, security and KYC/AML policies (English and Spanish)
+pitch/         Pitch deck: deck.html, build.cjs and the rendered PDFs
 ```
 
 Scaffolded with **cardano-init** (`--contracts-library`, Aiken + MeshJS + Yaci).
@@ -280,7 +306,25 @@ the same licences) and `qrcode`. The demo stores and the insurer are fictional
 and not affiliated with any brand whose products appear in the catalogue. Everything in `on-chain/lib/fundora`, `on-chain/validators`,
 `off-chain/src` and `frontend/src` was written for Fundora.
 
-## Security notes
+## Security, privacy and compliance
+
+| Document | English | Español |
+|---|---|---|
+| Terms of Use | [terms.en.md](docs/legal/terms.en.md) | [terms.es.md](docs/legal/terms.es.md) |
+| Privacy Policy | [privacy.en.md](docs/legal/privacy.en.md) | [privacy.es.md](docs/legal/privacy.es.md) |
+| Security | [security.en.md](docs/legal/security.en.md) | [security.es.md](docs/legal/security.es.md) |
+| Registration, KYC and AML | [kyc.en.md](docs/legal/kyc.en.md) | [kyc.es.md](docs/legal/kyc.es.md) |
+
+The design in short: **no personal data on-chain**. Identity checks are done
+by a licensed KYC provider, in tiers proportional to the credit used, and
+only an anonymous attestation reaches Fundora; on mainnet the profile-opening
+transaction will require it, so the validator enforces "verified people
+only" without seeing who they are (roadmap: Hyperledger Identus verifiable
+credentials). One identity, one profile is the main defence against sybil
+credit lines. The app has no backend, cookies or trackers. Vulnerabilities
+are reported privately, see [SECURITY.md](SECURITY.md). These documents are
+working drafts for a testnet prototype, to be reviewed by counsel in each
+country before launch.
 
 The contracts are unaudited hackathon code on a test network. Known limits
 and their mitigations (sybil profiles, merchant collusion, admin key, single
