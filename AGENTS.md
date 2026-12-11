@@ -25,7 +25,7 @@ These invariants are what let the components compose. Preserve them in any chang
 ```
 fundora/
 ├── Justfile                    # Top-level task orchestration (build/test/clean)
-├── AGENTS.md / CLAUDE.md       # This guidance
+├── AGENTS.md                   # This guidance
 ├── .env                        # Shared connection vars (the .env seam)
 ├── on-chain/                   # Aiken — validators / smart-contract logic (produces the blueprint)
 ├── off-chain/                  # MeshJS — transaction building & submission
@@ -79,7 +79,7 @@ This project was generated with `--contracts-library` (**beta**): the `redeem` v
 
 ## Cardano knowledge: use cardano-dev-skills
 
-For Cardano-specific work (writing validators, building transactions, debugging on-chain failures, tokens, governance), consult the [**cardano-dev-skills**](https://github.com/cardano-foundation/cardano-dev-skills) skill set rather than relying on model training data — Cardano tooling drifts fast. In Claude Code, install once:
+For Cardano-specific work (writing validators, building transactions, debugging on-chain failures, tokens, governance), consult the [**cardano-dev-skills**](https://github.com/cardano-foundation/cardano-dev-skills) skill set rather than relying on model training data — Cardano tooling drifts fast. If your coding agent supports skill plugins, install once:
 
 ```
 /plugin marketplace add cardano-foundation/cardano-dev-skills
