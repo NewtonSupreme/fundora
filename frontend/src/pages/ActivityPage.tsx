@@ -6,17 +6,18 @@ import { explorerTx } from "../lib/chain";
 import { dateTime, shortHash } from "../lib/format";
 import { useFundora } from "../lib/store";
 import { ActivityItem } from "./HomePage";
+import { tt } from "../i18n";
 
 export function ActivityPage({ nav }: { nav: Nav }) {
   const { activity, wallet } = useFundora();
   return (
     <>
-      <PageHeader title="Actividad" subtitle="Cada acción es una transacción en Cardano. Ábrela en el explorador para verificarla." />
+      <PageHeader title={tt("Actividad")} subtitle={tt("Cada acción es una transacción en Cardano. Ábrela en el explorador para verificarla.")} />
       <Panel>
         {!wallet ? (
           <ConnectPrompt onConnect={nav.openWallet} />
         ) : activity.length === 0 ? (
-          <Empty doodle="reading" title="Sin actividad todavía" body="Recarga fUSD de prueba, abre tu perfil y financia tu primera compra." action="Explorar ofertas" onAction={() => nav.go("explorar")} />
+          <Empty doodle="reading" title={tt("Sin actividad todavía")} body={tt("Recarga fUSD de prueba, abre tu perfil y financia tu primera compra.")} action={tt("Explorar ofertas")} onAction={() => nav.go("explorar")} />
         ) : (
           <div className="card divide-y divide-mist px-5">
             {activity.map((a) => (

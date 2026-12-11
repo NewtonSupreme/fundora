@@ -9,6 +9,7 @@ import { useFundora } from "../lib/store";
 import { MerchantLogo } from "./Art";
 import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, Link2 } from "./icons";
 import { Modal } from "./ui";
+import { tt } from "../i18n";
 
 const hexToText = (hex: string) => new TextDecoder().decode(new Uint8Array(hex.match(/../g)?.map((b) => parseInt(b, 16)) ?? []));
 
@@ -56,10 +57,10 @@ export function StoreModal({ onClose, nav }: { onClose: () => void; nav: Nav }) 
   };
 
   return (
-    <Modal title="Pagar en tienda" onClose={onClose}>
+    <Modal title={tt("Pagar en tienda")} onClose={onClose}>
       {!merchant ? (
         <>
-          <p className="text-[14.5px] leading-relaxed text-slate">Elige el comercio donde estás comprando. Pagas la inicial y el resto en cuotas; el comercio cobra al instante.</p>
+          <p className="text-[14.5px] leading-relaxed text-slate">{tt("Elige el comercio donde estás comprando. Pagas la inicial y el resto en cuotas; el comercio cobra al instante.")}</p>
           <div className="mt-4 grid grid-cols-3 gap-2.5">
             {ids.map((id) => (
               <button key={id} onClick={() => setMerchant(id)} className="card card-hover flex flex-col items-center gap-2 p-3 text-center">
@@ -70,21 +71,17 @@ export function StoreModal({ onClose, nav }: { onClose: () => void; nav: Nav }) 
           </div>
           <div className="mt-5 rounded-[1.25rem] bg-sky-soft p-4">
             <p className="flex items-center gap-2 text-[14px] font-bold">
-              <Link2 size={17} className="text-sky-ink" /> ¿El comercio te envió un enlace de cobro?
-            </p>
+              <Link2 size={17} className="text-sky-ink" />{" "}{tt("¿El comercio te envió un enlace de cobro?")}</p>
             <div className="mt-2.5 flex gap-2">
-              <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Pega el enlace aquí" aria-label="Enlace de cobro" className="field h-11 min-w-0 flex-1 text-[14px] font-medium" />
-              <button onClick={fromLink} disabled={!readPaymentLink(link)} className="btn-ink h-11 px-5 text-[14px]">
-                Abrir
-              </button>
+              <input value={link} onChange={(e) => setLink(e.target.value)} placeholder={tt("Pega el enlace aquí")} aria-label={tt("Enlace de cobro")} className="field h-11 min-w-0 flex-1 text-[14px] font-medium" />
+              <button onClick={fromLink} disabled={!readPaymentLink(link)} className="btn-ink h-11 px-5 text-[14px]">{tt("Abrir")}</button>
             </div>
           </div>
         </>
       ) : (
         <div className="flex flex-col gap-4">
           <button onClick={() => setMerchant(null)} className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-slate hover:text-ink">
-            <ArrowLeft size={15} /> Cambiar comercio
-          </button>
+            <ArrowLeft size={15} />{" "}{tt("Cambiar comercio")}</button>
           <div className="flex items-center gap-3">
             <MerchantLogo id={merchant} size="sm" />
             <div>
@@ -93,13 +90,13 @@ export function StoreModal({ onClose, nav }: { onClose: () => void; nav: Nav }) 
             </div>
           </div>
           <label className="block">
-            <span className="text-[14px] font-semibold text-slate">Monto que marca la caja</span>
+            <span className="text-[14px] font-semibold text-slate">{tt("Monto que marca la caja")}</span>
             <div className="mt-1 flex items-baseline gap-1 border-b-2 border-mist pb-1 focus-within:border-ink">
               <span className="font-display text-3xl font-bold text-slate">$</span>
               <input autoFocus inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.00" className="tabular w-full bg-transparent font-display text-[42px] font-bold leading-none outline-none" />
             </div>
           </label>
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="¿Qué compras? (opcional)" aria-label="Descripción de la compra" className="field text-[14.5px] font-medium" />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tt("¿Qué compras? (opcional)")} aria-label={tt("Descripción de la compra")} className="field text-[14.5px] font-medium" />
           <button
             disabled={!(value >= 5)}
             onClick={() => {
@@ -107,10 +104,9 @@ export function StoreModal({ onClose, nav }: { onClose: () => void; nav: Nav }) 
               nav.buy(customProduct(merchant, parseUnits(String(Math.round(value * 100) / 100)), note));
             }}
             className="btn-neon inline-flex h-13 min-h-[52px] items-center justify-center gap-2 px-5 text-[15.5px]"
-          >
-            Continuar {value >= 5 ? `con ${usd(parseUnits(String(Math.round(value * 100) / 100)))}` : ""} <ArrowRight size={17} />
+          >{tt("Continuar")}{" "}{value >= 5 ? tt("con {0}", usd(parseUnits(String(Math.round(value * 100) / 100)))) : ""} <ArrowRight size={17} />
           </button>
-          {value > 0 && value < 5 && <p className="text-xs text-slate">El monto mínimo es $5.</p>}
+          {value > 0 && value < 5 && <p className="text-xs text-slate">{tt("El monto mínimo es $5.")}</p>}
         </div>
       )}
     </Modal>
@@ -136,12 +132,10 @@ export function ChargeCard({ nav }: { nav: Nav }) {
     <div className="card grid gap-6 p-6 md:grid-cols-[minmax(0,1fr)_auto]">
       <div className="flex min-w-0 flex-col gap-3">
         <div>
-          <p className="font-display text-[21px] font-bold tracking-tight">Cobra con Fundora</p>
-          <p className="mt-1 text-[14.5px] leading-relaxed text-slate">Genera un QR o un enlace de cobro. Tu cliente lo abre, paga la inicial y tú recibes el resto al instante.</p>
+          <p className="font-display text-[21px] font-bold tracking-tight">{tt("Cobra con Fundora")}</p>
+          <p className="mt-1 text-[14.5px] leading-relaxed text-slate">{tt("Genera un QR o un enlace de cobro. Tu cliente lo abre, paga la inicial y tú recibes el resto al instante.")}</p>
         </div>
-        <label className="text-[14px] font-semibold">
-          Comercio
-          <select value={merchant} onChange={(e) => setMerchant(e.target.value)} className="field mt-1.5 text-[14.5px]">
+        <label className="text-[14px] font-semibold">{tt("Comercio")}<select value={merchant} onChange={(e) => setMerchant(e.target.value)} className="field mt-1.5 text-[14.5px]">
             {ids.map((id) => (
               <option key={id} value={id}>
                 {MERCHANT_NAMES[id] ?? id}
@@ -150,13 +144,9 @@ export function ChargeCard({ nav }: { nav: Nav }) {
           </select>
         </label>
         <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-3">
-          <label className="text-[14px] font-semibold">
-            Monto ($)
-            <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="field tabular mt-1.5 text-[14.5px]" />
+          <label className="text-[14px] font-semibold">{tt("Monto ($)")}<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="field tabular mt-1.5 text-[14.5px]" />
           </label>
-          <label className="text-[14px] font-semibold">
-            Descripción
-            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ej. Nevera 12 pies" className="field mt-1.5 text-[14.5px]" />
+          <label className="text-[14px] font-semibold">{tt("Descripción")}<input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tt("Ej. Nevera 12 pies")} className="field mt-1.5 text-[14.5px]" />
           </label>
         </div>
         {url && (
@@ -169,7 +159,7 @@ export function ChargeCard({ nav }: { nav: Nav }) {
               }}
               className="btn-ghost inline-flex h-11 items-center gap-1.5 px-5 text-[14px]"
             >
-              {copied ? <Check size={15} className="text-moss" /> : <Copy size={15} />} {copied ? "Copiado" : "Copiar enlace"}
+              {copied ? <Check size={15} className="text-moss" /> : <Copy size={15} />} {copied ? tt("Copiado") : tt("Copiar enlace")}
             </button>
             <button
               onClick={() => {
@@ -178,14 +168,13 @@ export function ChargeCard({ nav }: { nav: Nav }) {
               }}
               className="btn-ink inline-flex h-11 items-center gap-1.5 px-5 text-[14px]"
             >
-              <ExternalLink size={15} /> Probar checkout
-            </button>
+              <ExternalLink size={15} />{" "}{tt("Probar checkout")}</button>
           </div>
         )}
       </div>
       <div className="grid place-items-center">
         <div className="rounded-[1.4rem] border-[3px] border-neon bg-white p-3">
-          {qr ? <img src={qr} alt="QR de cobro" className="h-44 w-44" /> : <div className="grid h-44 w-44 place-items-center text-center text-xs text-slate">Monto mínimo $5</div>}
+          {qr ? <img src={qr} alt={tt("QR de cobro")} className="h-44 w-44" /> : <div className="grid h-44 w-44 place-items-center text-center text-xs text-slate">{tt("Monto mínimo $5")}</div>}
         </div>
         <p className="mt-2 text-xs font-semibold text-slate">{url ? `${MERCHANT_NAMES[merchant]} · ${usd(parseUnits(String(Math.round(Number(amount) * 100) / 100)))}` : ""}</p>
       </div>

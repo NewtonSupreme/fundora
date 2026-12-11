@@ -1,6 +1,7 @@
 import { useId } from "react";
 
 import type { MethodId } from "../lib/payments";
+import { tt } from "../i18n";
 
 // Fundora's own marks for each payment method: drawn coins, a phone, a card
 // and a banknote. They identify the method without using any issuer's,
@@ -43,9 +44,7 @@ export function PayMark({ id, size = 40, className = "" }: { id: MethodId; size?
           <rect x="15" y="8.5" width="18" height="31" rx="4" fill="#fff" />
           <rect x="17.2" y="12.5" width="13.6" height="21" rx="1.6" fill="#ede9fe" />
           <rect x="21" y="10.2" width="6" height="1.3" rx=".65" fill="#c4b5fd" />
-          <text x="24" y="23" dy=".36em" textAnchor="middle" fontFamily="Poppins, system-ui, sans-serif" fontWeight="800" fontSize="8.5" fill="#5b21b6">
-            Bs
-          </text>
+          <text x="24" y="23" dy=".36em" textAnchor="middle" fontFamily="Poppins, system-ui, sans-serif" fontWeight="800" fontSize="8.5" fill="#5b21b6">{tt("Bs")}</text>
           <circle cx="24" cy="36.6" r="1.3" fill="#c4b5fd" />
         </>
       )}

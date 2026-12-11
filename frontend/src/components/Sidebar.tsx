@@ -11,6 +11,7 @@ import {
   Home,
   IconCalendar,
   IconExchange,
+  IconGift,
   IconScales,
   IconUser,
   PiggyBank,
@@ -22,31 +23,33 @@ import {
   Wallet,
 } from "./icons";
 import { Logo } from "./Logo";
+import { tt } from "../i18n";
 
 const ITEMS: { id: Page; label: string; icon: AppIcon }[] = [
-  { id: "inicio", label: "Inicio", icon: Home },
-  { id: "financiacion", label: "Mi financiación", icon: FileText },
-  { id: "explorar", label: "Explorar", icon: Compass },
-  { id: "cuotas", label: "Mis cuotas", icon: CalendarClock },
-  { id: "comercios", label: "Comercios", icon: Store },
-  { id: "seguros", label: "Seguros", icon: ShieldCheck },
+  { id: "inicio", label: tt("Inicio"), icon: Home },
+  { id: "financiacion", label: tt("Mi financiación"), icon: FileText },
+  { id: "explorar", label: tt("Explorar"), icon: Compass },
+  { id: "cuotas", label: tt("Mis cuotas"), icon: CalendarClock },
+  { id: "comercios", label: tt("Comercios"), icon: Store },
+  { id: "seguros", label: tt("Seguros"), icon: ShieldCheck },
   { id: "club", label: "Fundora Club", icon: Crown },
-  { id: "invertir", label: "Invertir", icon: PiggyBank },
-  { id: "pagos", label: "Pagos y tasas", icon: IconExchange },
-  { id: "modalidades", label: "Cómo funciona", icon: IconScales },
-  { id: "actividad", label: "Actividad", icon: Activity },
-  { id: "wallet", label: "Wallet", icon: Wallet },
-  { id: "configuracion", label: "Configuración", icon: Settings },
-  { id: "soporte", label: "Soporte", icon: HelpCircle },
+  { id: "recompensas", label: tt("Recompensas"), icon: IconGift },
+  { id: "invertir", label: tt("Invertir"), icon: PiggyBank },
+  { id: "pagos", label: tt("Pagos y tasas"), icon: IconExchange },
+  { id: "modalidades", label: tt("Cómo funciona"), icon: IconScales },
+  { id: "actividad", label: tt("Actividad"), icon: Activity },
+  { id: "wallet", label: tt("Wallet"), icon: Wallet },
+  { id: "configuracion", label: tt("Configuración"), icon: Settings },
+  { id: "soporte", label: tt("Soporte"), icon: HelpCircle },
 ];
 
 export function Sidebar({ page, nav }: { page: Page; nav: Nav }) {
   return (
     <aside className="on-dark scroll-thin hidden w-[244px] shrink-0 flex-col overflow-y-auto bg-ink px-4 pb-5 pt-8 lg:flex">
-      <button onClick={() => nav.go("inicio")} className="px-3 text-left" aria-label="Fundora, inicio">
+      <button onClick={() => nav.go("inicio")} className="px-3 text-left" aria-label={tt("Fundora, inicio")}>
         <Logo />
       </button>
-      <nav className="mt-8 flex flex-col gap-1" aria-label="Principal">
+      <nav className="mt-8 flex flex-col gap-1" aria-label={tt("Principal")}>
         {ITEMS.map(({ id, label, icon: Icon }) => {
           const active = page === id || (id === "club" && page === "perfil");
           return (
@@ -66,13 +69,9 @@ export function Sidebar({ page, nav }: { page: Page; nav: Nav }) {
       </nav>
       <div className="relative mt-8 overflow-hidden rounded-[1.375rem] border border-line bg-gradient-to-b from-ink-2 to-ink px-4 pb-32 pt-6 text-center">
         <CardanoDots />
-        <p className="mt-3 text-[14px] font-semibold text-neon">Powered by</p>
-        <p className="font-display text-lg font-bold leading-tight text-white">Cardano</p>
-        <p className="relative mt-3 text-[12.5px] leading-snug text-white/70">
-          Transparencia.
-          <br />
-          Confianza. Futuro.
-        </p>
+        <p className="mt-3 text-[14px] font-semibold text-neon">{tt("Powered by")}</p>
+        <p className="font-display text-lg font-bold leading-tight text-white">{tt("Cardano")}</p>
+        <p className="relative mt-3 text-[12.5px] leading-snug text-white/70">{tt("Transparencia.")}<br />{tt("Confianza. Futuro.")}</p>
         <img src={asset("img/waves.jpg")} alt="" className="pointer-events-none absolute inset-x-0 bottom-0 h-32 w-full object-cover object-bottom opacity-90 [mask-image:linear-gradient(180deg,transparent,black_35%)]" />
       </div>
     </aside>
@@ -100,10 +99,10 @@ export function CardanoDots({ size = 44, color = "#1ee38a" }: { size?: number; c
 }
 
 const TABS: { id: Page; label: string; icon: AppIcon; also?: Page[] }[] = [
-  { id: "inicio", label: "Inicio", icon: Home },
-  { id: "explorar", label: "Comprar", icon: ShoppingBag, also: ["comercios", "seguros"] },
-  { id: "cuotas", label: "Pagos", icon: IconCalendar, also: ["financiacion"] },
-  { id: "perfil", label: "Perfil", icon: IconUser, also: ["club", "wallet", "configuracion", "soporte", "actividad", "invertir", "modalidades", "pagos"] },
+  { id: "inicio", label: tt("Inicio"), icon: Home },
+  { id: "explorar", label: tt("Comprar"), icon: ShoppingBag, also: ["comercios", "seguros"] },
+  { id: "cuotas", label: tt("Pagos"), icon: IconCalendar, also: ["financiacion"] },
+  { id: "perfil", label: tt("Perfil"), icon: IconUser, also: ["club", "wallet", "configuracion", "soporte", "actividad", "invertir", "modalidades", "pagos", "recompensas"] },
 ];
 
 /** Mobile tab bar, as in a shopping app, with the in-store QR payment in the middle. */
@@ -126,14 +125,14 @@ export function BottomNav({ page, nav }: { page: Page; nav: Nav }) {
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-30 border-t border-mist bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),4px)] pt-1.5 shadow-[0_-8px_24px_-18px_rgba(14,19,17,0.35)] backdrop-blur lg:hidden"
-      aria-label="Principal"
+      aria-label={tt("Principal")}
     >
       <div className="mx-auto flex max-w-lg items-end">
         {TABS.slice(0, 2).map(tab)}
         <div className="flex flex-1 flex-col items-center">
           <button
             onClick={nav.payInStore}
-            aria-label="Pagar en tienda con QR"
+            aria-label={tt("Pagar en tienda con QR")}
             className="-mt-8 grid h-[64px] w-[64px] place-items-center rounded-full border-[3.5px] border-neon bg-white text-ink shadow-[0_10px_22px_-10px_rgba(14,19,17,0.45)] transition active:scale-95"
           >
             <QrCode size={30} weight="bold" />

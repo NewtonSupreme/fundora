@@ -6,8 +6,11 @@ import { PRODUCTS, productImageFor } from "../lib/catalog";
 import { date, usd } from "../lib/format";
 import { type Located, useFundora } from "../lib/store";
 import { Progress, StatusChip, TxButton } from "./ui";
+import { tt } from "../i18n";
+import { paymentCashback } from "../lib/rewards";
+import { useRewards } from "../lib/useRewards";
 
-const hexToText = (hex: string) => {
+export const hexToText = (hex: string) => {
   try {
     return new TextDecoder().decode(new Uint8Array(hex.match(/../g)!.map((b) => parseInt(b, 16))));
   } catch {
@@ -20,26 +23,30 @@ export function planLabel(plan: Plan, merchantName?: string) {
   const custom = product ? null : planLabelFor(plan.planId);
   const merchantId = hexToText(plan.merchantId);
   return {
-    title: product?.name ?? custom?.name ?? `Compra en ${merchantName ?? merchantId}`,
+    title: product?.name ?? custom?.name ?? tt("Compra en {0}", merchantName ?? merchantId),
     picture: product ? product.image : (custom?.image ?? productImageFor(merchantId)),
     merchant: merchantName ?? merchantId,
   };
 }
 
-/** Pay the next installment of a plan, from anywhere in the app. */
+/** Pay the next installment of a plan, from anywhere in the app. On time, it earns cashback. */
 export function usePay() {
-  const { run, merchants } = useFundora();
-  return (located: Located<{ plan: Plan }>) => {
+  const { run, merchants, profile } = useFundora();
+  const rewards = useRewards();
+  return async (located: Located<{ plan: Plan }>) => {
     const name = merchants.find((m) => m.merchant.merchantId === located.plan.merchantId)?.merchant.name;
     const label = planLabel(located.plan, name);
     const amount = nextDueAmount(located.plan);
-    return run(`pay-${located.plan.planId}`, async (c) => (await c.pay(located.utxo)).built, {
+    const cashback = paymentCashback(located.plan, amount, profile?.profile.level ?? 1, rewards.streak, hexToText(located.plan.merchantId), Date.now());
+    const hash = await run(`pay-${located.plan.planId}`, async (c) => (await c.pay(located.utxo)).built, {
       kind: "payment",
-      title: "Cuota pagada exitosamente",
+      title: tt("Cuota pagada exitosamente"),
       detail: label.title,
       amount: usd(amount),
-      success: "Cuota pagada",
+      success: tt("Cuota pagada"),
     });
+    if (hash) rewards.creditPayment({ cashback, title: label.title, detail: label.merchant, txHash: hash });
+    return hash;
   };
 }
 
@@ -63,18 +70,17 @@ export function PlanRow({ located, compact = false }: { located: Located<{ plan:
         <div className="mt-2.5 flex items-center gap-3">
           <Progress value={plan.installmentsPaid / plan.installmentsTotal} className="w-full max-w-[200px]" />
           <span className="whitespace-nowrap text-[13px] font-semibold">
-            {plan.installmentsPaid}/{plan.installmentsTotal} cuotas
+            {tt("{0}/{1} cuotas", plan.installmentsPaid, plan.installmentsTotal)}
           </span>
         </div>
       </div>
       <div className="flex w-full shrink-0 items-center justify-between gap-3 sm:w-auto sm:flex-col sm:items-end sm:gap-1.5">
         <div className="sm:text-right">
           <p className="tabular font-display text-[19px] font-bold leading-tight">{usd(due)}</p>
-          <p className="text-[12.5px] text-slate">
-            Vence <span className="font-semibold text-ink">{date(plan.nextDue)}</span>
+          <p className="text-[12.5px] text-slate">{tt("Vence")}{" "}<span className="font-semibold text-ink">{date(plan.nextDue)}</span>
           </p>
         </div>
-        <TxButton label="Pagar cuota" busyKey={`pay-${plan.planId}`} onClick={() => void pay(located)} />
+        <TxButton label={tt("Pagar cuota")} busyKey={`pay-${plan.planId}`} onClick={() => void pay(located)} />
       </div>
     </div>
   );

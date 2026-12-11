@@ -1,3 +1,5 @@
+<p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
+
 <p align="center"><img src="docs/logo.png" alt="Fundora" width="420"></p>
 
 <h3 align="center">Buy now. Pay smart. Interest-free installments, on-chain on Cardano.</h3>
@@ -13,12 +15,19 @@
     <td><img src="docs/app-explore.jpg" alt="Storefront with real products, financed in installments"></td>
     <td><img src="docs/app-insurance.jpg" alt="Seguros: insurance policies paid in installments"></td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/app-rewards.jpg" alt="Fundora Rewards: cashback for paying on time, redeemed on-chain"></td>
+  </tr>
 </table>
 <p align="center"><img src="docs/app-mobile.jpg" alt="Mobile storefront, with in-store QR payment" width="300"></p>
 
 ## Team
 
-**Newton**: Leandro Marquez (solo), Venezuela. Built for the Cardano DevX Hackathon 2026.
+| Team | Member | Role | Country |
+|---|---|---|---|
+| **Newton** | **Leandro Marquez** | Solo builder: Aiken validators, MeshJS off-chain library, web app, product and design | Venezuela |
+
+Built for the Cardano DevX Hackathon 2026.
 
 ## Overview
 
@@ -43,6 +52,10 @@ provide.
   payment and add installments; a late payment costs a level. Two lines, like
   Cashea: a **main** line and a **daily** line (one third of it) for groceries,
   pharmacy and restaurants.
+- **Fundora Rewards**: cashback on every installment paid on time (0.5% to
+  2% by level), bonuses for paying early, for paying with Cardano assets and
+  for payment streaks, boosted merchants and referrals. It is funded by the
+  merchant fee, so buyers still pay exactly the price of the product.
 - **Every rule is a validator.** Levels, limits, schedules, fees and payouts
   are enforced on-chain and visible to everyone; the protocol's parameters are
   governed through IOG's **contracts-library Settings** with a public timelock.
@@ -56,6 +69,23 @@ MDR of 3% (groceries, pharmacies), 4% (general retail), 5% (restaurants), 6%
 payments and levels gate exposure. In a purchase of 150 at a 4% MDR, the pool
 advances 54 and collects 60: **+11% on capital in six weeks**, before losses.
 The protocol can take a share of the MDR as its fee; LP yield is the rest.
+
+**Rewards are part of the same split.** Of every merchant fee, the buyer's
+cashback comes first, Fundora keeps 15% for the treasury, and the rest goes to
+the liquidity pool. A $600 purchase at a 4% fee pays $24: at level 3 the buyer
+earns $3 of cashback over the plan, Fundora keeps $3.60 and LPs get $17.40.
+Cashback brings back the buyers who pay on time, and those buyers are the ones
+that make the pool's loss rate low.
+
+| Cashback rule | Rate |
+|---|---|
+| Each installment paid on time, by level (Semilla → Diamante) | 0.5%, 0.75%, 1%, 1.25%, 1.5%, 2% |
+| Paid 3 or more days early | +0.5% |
+| Down payment in ADA, USDM or DJED | +0.5% of the down payment |
+| Streak of 3, 6 and 12 on-time payments | ×1.2, ×1.5, ×2 (a late payment resets it) |
+| Boosted merchants (limited time) | up to +2% |
+| Referral, when the friend pays their first installment on time | $5 + $5 |
+| Maximum | 5% per installment |
 
 ## How it works
 
@@ -126,7 +156,8 @@ What the app does:
 
 - **Checkout**: choose today's down payment (minimum for your level, quick
   steps, or *Ajustar a mi línea* to fit your available credit), see every
-  installment date, what the merchant receives and the points you earn.
+  installment date, what the merchant receives, and the points and cashback
+  you earn.
 - **Tus líneas** and **Simula tu compra**: available main and daily credit,
   and how a price splits at each of the six levels.
 - **Next installment** with a live countdown, and one-tap payment.
@@ -157,6 +188,22 @@ What the app does:
   live; demo mode simulates the rest. **Pagos y tasas** has the rate board, a
   USD / Bs / ADA converter, the cost of each method, the path a payment takes
   to the contract, and the user's transactions with their hashes.
+- **Rewards** (*Recompensas*): available and lifetime cashback, streak and
+  multiplier, a real-time calculator (price, level, down payment, merchant,
+  streak, paying early, ADA down payment) that compares the result with a 24%
+  APR credit card and shows how the merchant fee is split, a referral code to
+  share, and a history with each transaction hash. Paying an installment
+  credits cashback at once. **Redeem** sends it to the wallet as fUSD in a
+  real preprod transaction (simulated in demo mode). In this version the
+  cashback ledger is kept in the browser; on mainnet a rewards treasury
+  funded by merchant fees would pay it.
+- **Six languages, detected automatically**: Spanish, English, Portuguese,
+  French, German and Simplified Chinese. The app picks the language from the
+  browser, then from the visitor's region (time zone), so a visitor from the
+  United States sees English and one from China sees Chinese, from the
+  loading screen on. The globe button in the top bar or *Settings* changes it
+  and remembers the choice; `?lang=en|es|pt|fr|de|zh` forces one in a shared
+  link. Dates and numbers follow the language too.
 - **Cómo funciona**: the financing modalities (installment purchase, daily
   line, pay in store, insurance, flexible down payment, early payment), the
   level table, an interactive "who pays what" split for any price and level,
@@ -196,6 +243,11 @@ otherwise to `CARDANO_NETWORK` (preprod) through Blockfrost, Demeter or Koios.
   while paused, and more.
 - **Off-chain** (`vitest`): datum and redeemer codecs against the on-chain
   layout, level table, quotes, schedules, settings round-trips.
+- **Frontend** (`vitest`, 55 tests): cashback rates, streaks and caps, the
+  purchase projection and fee split, redemption rounding, payment-method
+  quotes, insurance pricing, the demo engine, language detection, and a check
+  that every text in the app has a translation, with the same placeholders,
+  in all six languages.
 - **End to end** (`off-chain/src/fundora.integration.test.ts`, on a Yaci
   devnet): deploy the protocol, open a profile, see the chain reject an
   under-sized down payment, buy, pay on time (level up), pay late (fee, level

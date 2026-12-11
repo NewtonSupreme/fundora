@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useFundora } from "../lib/store";
 import { Doodle, type DoodleName } from "./Art";
 import { FastForward, FlaskConical, Info, Loader2, LogOut, RotateCcw, X } from "./icons";
+import { tt } from "../i18n";
 
 /** The body of a page, under its header. */
 export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -37,11 +38,11 @@ export function SectionTitle({ title, action, onAction, className = "mb-3.5" }: 
 }
 
 const STATUS: Record<PlanStatus, { label: string; cls: string }> = {
-  current: { label: "Al día", cls: "bg-mint text-moss" },
-  grace: { label: "En gracia", cls: "bg-amber-100 text-amber-800" },
-  late: { label: "Atrasado", cls: "bg-orange-100 text-orange-800" },
-  default: { label: "En mora", cls: "bg-red-100 text-red-700" },
-  closed: { label: "Pagado", cls: "bg-fog text-slate" },
+  current: { label: tt("Al día"), cls: "bg-mint text-moss" },
+  grace: { label: tt("En gracia"), cls: "bg-amber-100 text-amber-800" },
+  late: { label: tt("Atrasado"), cls: "bg-orange-100 text-orange-800" },
+  default: { label: tt("En mora"), cls: "bg-red-100 text-red-700" },
+  closed: { label: tt("Pagado"), cls: "bg-fog text-slate" },
 };
 
 export function StatusChip({ status }: { status: PlanStatus }) {
@@ -99,7 +100,7 @@ export function Empty({
 }
 
 /** "Try the demo": the whole app with simulated data, no wallet needed. */
-export function DemoButton({ className = "link text-[14px]", label = "Probar demo sin wallet" }: { className?: string; label?: string }) {
+export function DemoButton({ className = "link text-[14px]", label = tt("Probar demo sin wallet") }: { className?: string; label?: string }) {
   const { enterDemo, demo } = useFundora();
   if (demo) return null;
   return (
@@ -109,13 +110,13 @@ export function DemoButton({ className = "link text-[14px]", label = "Probar dem
   );
 }
 
-export function ConnectPrompt({ onConnect, title = "Conecta tu wallet", body }: { onConnect: () => void; title?: string; body?: string }) {
+export function ConnectPrompt({ onConnect, title = tt("Conecta tu wallet"), body }: { onConnect: () => void; title?: string; body?: string }) {
   return (
     <Empty
       doodle="selfie"
       title={title}
-      body={body ?? "Usa una wallet Cardano (Lace, Eternl, Nami…) en la red preprod para ver tu crédito y tus cuotas."}
-      action="Conectar wallet"
+      body={body ?? tt("Usa una wallet Cardano (Lace, Eternl, Nami…) en la red preprod para ver tu crédito y tus cuotas.")}
+      action={tt("Conectar wallet")}
       onAction={onConnect}
       secondary={<DemoButton />}
     />
@@ -143,7 +144,7 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
           <span className="mx-auto mb-2.5 block h-1.5 w-10 rounded-full bg-mist sm:hidden" aria-hidden />
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-display text-[19px] font-bold tracking-tight">{title}</h3>
-            <button aria-label="Cerrar" onClick={onClose} className="grid h-10 w-10 place-items-center rounded-full bg-fog text-ink transition hover:bg-mist">
+            <button aria-label={tt("Cerrar")} onClick={onClose} className="grid h-10 w-10 place-items-center rounded-full bg-fog text-ink transition hover:bg-mist">
               <X size={18} weight="bold" />
             </button>
           </div>
@@ -174,7 +175,7 @@ export function TxButton({
   return (
     <button onClick={onClick} disabled={disabled || busy !== null} className={`${className} inline-flex items-center justify-center gap-2`}>
       {mine && <Loader2 size={15} className="animate-spin" />}
-      {mine ? "Firmando…" : label}
+      {mine ? tt("Firmando…") : label}
     </button>
   );
 }
@@ -222,10 +223,7 @@ export function Notice({ title, children, action, tone = "sky" }: { title: strin
 export function NotDeployed() {
   return (
     <div className="px-4 pb-5 md:px-7">
-      <Notice title="Fundora aún no está desplegado en esta red" action={<DemoButton className="link text-[14px]" label="Abrir modo demo" />}>
-        Ejecuta <code className="rounded bg-white/70 px-1 font-mono text-[13px]">just deploy</code> para crear el protocolo (ver README), o recorre la app
-        completa en modo demo.
-      </Notice>
+      <Notice title={tt("Fundora aún no está desplegado en esta red")} action={<DemoButton className="link text-[14px]" label={tt("Abrir modo demo")} />}>{tt("Ejecuta")}{" "}<code className="rounded bg-white/70 px-1 font-mono text-[13px]">{tt("just deploy")}</code>{" "}{tt("para crear el protocolo (ver README), o recorre la app completa en modo demo.")}</Notice>
     </div>
   );
 }
@@ -240,19 +238,16 @@ export function DemoBar() {
     <div className="px-4 pb-5 md:px-7">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-3 rounded-[1.375rem] bg-lav-soft px-3 py-2.5 sm:gap-x-4 sm:px-5 sm:py-3">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-lav-ink px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
-          <FlaskConical size={13} weight="bold" /> <span className="hidden sm:inline">Modo</span> demo
-        </span>
-        <p className="hidden min-w-0 flex-1 text-[13.5px] leading-snug text-ink/80 sm:block">Datos de ejemplo, simulados en tu navegador con las mismas reglas del contrato.</p>
+          <FlaskConical size={13} weight="bold" /> <span className="hidden sm:inline">{tt("Modo demo")}</span><span className="sm:hidden">{tt("demo")}</span></span>
+        <p className="hidden min-w-0 flex-1 text-[13.5px] leading-snug text-ink/80 sm:block">{tt("Datos de ejemplo, simulados en tu navegador con las mismas reglas del contrato.")}</p>
         <div className="ml-auto flex gap-2">
-          <button className={btn} disabled={busy !== null} onClick={() => demoAdvance(7)} title="Adelanta el reloj 7 días">
-            <FastForward size={15} weight="bold" /> +7 días
-          </button>
-          <button className={btn} disabled={busy !== null} onClick={demoReset} aria-label="Reiniciar demo" title="Reiniciar demo">
-            <RotateCcw size={15} weight="bold" /> <span className="hidden sm:inline">Reiniciar</span>
+          <button className={btn} disabled={busy !== null} onClick={() => demoAdvance(7)} title={tt("Adelanta el reloj 7 días")}>
+            <FastForward size={15} weight="bold" />{" "}{tt("+7 días")}</button>
+          <button className={btn} disabled={busy !== null} onClick={demoReset} aria-label={tt("Reiniciar demo")} title={tt("Reiniciar demo")}>
+            <RotateCcw size={15} weight="bold" /> <span className="hidden sm:inline">{tt("Reiniciar")}</span>
           </button>
           <button className={btn} onClick={exitDemo}>
-            <LogOut size={15} weight="bold" /> Salir
-          </button>
+            <LogOut size={15} weight="bold" />{" "}{tt("Salir")}</button>
         </div>
       </div>
     </div>

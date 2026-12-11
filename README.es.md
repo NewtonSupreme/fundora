@@ -1,0 +1,317 @@
+<p align="center"><a href="README.md">English</a> · <b>Español</b></p>
+
+<p align="center"><img src="docs/logo.png" alt="Fundora" width="420"></p>
+
+<h3 align="center">Compra ahora. Paga inteligente. Cuotas sin intereses, on-chain en Cardano.</h3>
+
+<p align="center"><img src="docs/app-home.jpg" alt="App web de Fundora" width="900"></p>
+
+<table>
+  <tr>
+    <td><img src="docs/app-checkout.jpg" alt="Checkout: inicial, cuotas y línea de crédito"></td>
+    <td><img src="docs/app-invest.jpg" alt="Fundora Earn: el pool de liquidez"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/app-explore.jpg" alt="Tienda con productos reales, financiados en cuotas"></td>
+    <td><img src="docs/app-insurance.jpg" alt="Seguros: pólizas pagadas en cuotas"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/app-rewards.jpg" alt="Fundora Rewards: cashback por pagar a tiempo, canjeado on-chain"></td>
+  </tr>
+</table>
+<p align="center"><img src="docs/app-mobile.jpg" alt="Tienda en el teléfono, con pago en tienda por QR" width="300"></p>
+
+## Equipo
+
+| Equipo | Integrante | Rol | País |
+|---|---|---|---|
+| **Newton** | **Leandro Marquez** | Desarrollador único: validadores Aiken, librería off-chain con MeshJS, app web, producto y diseño | Venezuela |
+
+Hecho para el Cardano DevX Hackathon 2026.
+
+## Resumen
+
+En Latinoamérica, millones de personas compran su teléfono, su mercado o sus
+medicinas en cuotas. En Venezuela, una sola app de compra ahora y paga después
+(Cashea) superó los diez millones de usuarios en pocos años, porque da lo que
+los bancos no dan: **crédito que crece a medida que pagas a tiempo, sin
+intereses, aceptado en la tienda**. Sus puntos débiles son justo los que una
+blockchain elimina: un registro cerrado, reglas opacas y un financiamiento que
+solo pueden aportar instituciones.
+
+**Fundora** lleva ese modelo a Cardano:
+
+- **Compradores**: pagan una inicial (60% en el primer nivel, hasta bajar a
+  20%) y el resto en 3 a 6 cuotas cada 14 días, con **0% de interés**.
+- **Comercios**: reciben el precio completo menos su comisión (3–6%), **en la
+  misma transacción** de la venta, y no asumen riesgo de cobro.
+- **Cualquiera puede ser el banco**: un pool de liquidez financia cada compra.
+  Quienes aportan liquidez reciben fLP, cuyo valor crece con las comisiones de
+  los comercios y los recargos por mora.
+- **Fundora Club**: seis niveles, de *Semilla* a *Diamante*. Pagar a tiempo
+  da puntos que suben tu línea de crédito (100 → 5.000), bajan tu inicial y
+  suman cuotas; pagar tarde cuesta un nivel. Dos líneas, como en Cashea: una
+  línea **principal** y una línea **cotidiana** (un tercio de la principal)
+  para mercado, farmacia y restaurantes.
+- **Fundora Rewards**: cashback en cada cuota pagada a tiempo (0,5% a 2%
+  según el nivel), bonos por pagar antes, por pagar con activos de Cardano y
+  por rachas de pagos, comercios Boost y referidos. Lo financia la comisión
+  del comercio, así que el comprador sigue pagando exactamente el precio del
+  producto.
+- **Cada regla es un validador.** Niveles, límites, calendarios, comisiones y
+  pagos se hacen cumplir on-chain y son visibles para todos; los parámetros
+  del protocolo se gobiernan con **contracts-library Settings** de IOG, con un
+  retraso público (timelock).
+
+### Modelo de negocio
+
+El ingreso es la **comisión del comercio (MDR)**, como en una red de tarjetas,
+más los recargos por mora; el comprador nunca paga intereses. Referencias del
+mercado venezolano: MDR de 3% (mercado, farmacias), 4% (comercio general), 5%
+(restaurantes) y 6% (online), cuotas cada 14 días y una mora de alrededor de
+2–2,5% cuando la inicial y los niveles limitan la exposición. En una compra de
+150 con un MDR de 4%, el pool adelanta 54 y cobra 60: **+11% sobre el capital
+en seis semanas**, antes de pérdidas. El protocolo puede quedarse con una
+parte del MDR como comisión; el resto es el rendimiento de los LP.
+
+**Las recompensas salen del mismo reparto.** De cada comisión del comercio,
+primero se paga el cashback del comprador, Fundora guarda 15% para la
+tesorería y el resto va al pool de liquidez. Una compra de $600 con una
+comisión de 4% paga $24: en el nivel 3 el comprador gana $3 de cashback a lo
+largo del plan, Fundora se queda con $3,60 y los LP reciben $17,40. El
+cashback hace volver a los compradores que pagan a tiempo, y son esos
+compradores los que mantienen baja la mora del pool.
+
+| Regla de cashback | Tasa |
+|---|---|
+| Cada cuota pagada a tiempo, según el nivel (Semilla → Diamante) | 0,5%, 0,75%, 1%, 1,25%, 1,5%, 2% |
+| Pago 3 o más días antes | +0,5% |
+| Inicial en ADA, USDM o DJED | +0,5% de la inicial |
+| Racha de 3, 6 y 12 pagos a tiempo | ×1,2, ×1,5, ×2 (un pago tarde la reinicia) |
+| Comercios Boost (tiempo limitado) | hasta +2% |
+| Referido, cuando tu amigo paga su primera cuota a tiempo | $5 + $5 |
+| Máximo | 5% por cuota |
+
+## Cómo funciona
+
+```
+ Comprador ──inicial──────┐                         ┌──► Comercio: precio − comisión (al instante)
+                          ├──► tx de compra ────────┤
+ Pool ───capital − comisión┘  (acuña NFT del plan)  └──► NFT del plan: el acuerdo, en la dirección del protocolo
+
+ Comprador / cualquiera ──cuota──► tx de pago ──► Pool (+ cuota, + recargo por mora)
+                                              └──► Perfil: libera línea, suma puntos, sube o baja de nivel
+```
+
+Un solo script Aiken, `fundora`, es a la vez la política de acuñación de los
+NFT del protocolo (pool, comercios, perfiles, planes, participaciones fLP) y el
+validador de gasto de la dirección del protocolo. Cada acción tiene un
+**coordinador** (la política de acuñación en una compra, la entrada del plan
+en una cuota, la entrada del pool en la liquidez) que fija las entradas exactas
+del protocolo, las salidas que continúan y todo lo que se acuña, para que las
+acciones no se puedan combinar para robar valor. La especificación completa,
+con invariantes y modelo de amenazas, está en
+[`spec/fundora.md`](spec/fundora.md) (en inglés).
+
+## Desplegado en preprod
+
+| | |
+|---|---|
+| Hash del script Fundora / policy id | _despliegue pendiente_ |
+| Dirección del protocolo | _despliegue pendiente_ |
+| Policy id del NFT de Settings (contracts-library) | _despliegue pendiente_ |
+| Dirección de Settings | _despliegue pendiente_ |
+| Policy id de la stablecoin de prueba fUSD | `548efd1c49a211678880a081fa20bfc3668e3273864ab13c02b9aa2b` |
+| UTxO del script de referencia | _despliegue pendiente_ |
+
+El registro completo (semillas, key hash del administrador, script de
+referencia) está en [`deployments/preprod.json`](deployments/). El frontend lo lee.
+
+## Cómo ejecutarlo
+
+Requisitos: [just](https://just.systems), [Aiken](https://aiken-lang.org) 1.1.x,
+Node.js 22 y, para la prueba de punta a punta, [Yaci DevKit](https://devkit.yaci.xyz)
+(`npm install -g @bloxbean/yaci-devkit` en Linux/macOS; en Windows, arranca
+primero su distribución en Docker: la prueba reutiliza una devnet activa).
+
+```bash
+just build       # validadores → blueprint, librería off-chain, frontend
+just test        # tests de Aiken, tests unitarios off-chain y del frontend, y una corrida de punta a punta en devnet
+just frontend    # la app web contra preprod en http://localhost:5173
+```
+
+### Frontend
+
+`just frontend` sirve la app en preprod. Lee la cadena con **Koios**, sin
+clave; para usar Blockfrost o Demeter, copia
+[`frontend/.env.example`](frontend/.env.example) a `frontend/.env.local` y
+define `VITE_BLOCKFROST_PROJECT_ID` o `VITE_DEMETER_API_KEY` (una clave de
+puerto Blockfrost de Demeter, `blockfrost1…`). Conecta cualquier wallet CIP-30
+(Lace, Eternl…) en preprod con algo de ADA de prueba del
+[faucet](https://docs.cardano.org/cardano-testnets/tools/faucet) y pulsa
+**Recargar** para acuñar fUSD de prueba, abrir tu perfil y financiar una compra.
+
+**¿Sin wallet? Usa el modo demo.** Abre `http://localhost:5173/?demo` (o pulsa
+*Probar demo*). Todo el protocolo corre en el navegador con datos de ejemplo y
+con las mismas reglas que hacen cumplir los validadores (vienen de la misma
+librería off-chain): inicial según el nivel, líneas de crédito, cuotas,
+recargos por mora y participaciones del pool. Un botón **+7 días** adelanta el
+reloj para que veas cómo un pago tarde cuesta un nivel. Los datos de ejemplo
+están señalados como tales en cada página.
+
+Qué hace la app:
+
+- **Checkout**: eliges la inicial de hoy (la mínima de tu nivel, pasos
+  rápidos o *Ajustar a mi línea* para que quepa en tu crédito disponible), ves
+  la fecha de cada cuota, lo que recibe el comercio, los puntos y el cashback
+  que ganas.
+- **Tus líneas** y **Simula tu compra**: crédito principal y cotidiano
+  disponible, y cómo se reparte un precio en cada uno de los seis niveles.
+- **Próxima cuota** con cuenta regresiva en vivo y pago con un toque.
+- **Pago en tienda**: el botón QR elige un comercio y el monto que marca la
+  caja. Los comercios generan un **enlace y un QR de cobro**
+  (`#/pagar?m=…&a=…`) que abre el checkout con el monto ya cargado.
+- **Fundora Earn**: depositar o retirar fUSD a cambio de fLP, composición del
+  pool, un APR estimado según la utilización actual y un simulador de rendimiento.
+- **Fundora Club**: la escalera de niveles, tus puntos y lo que desbloquea el
+  siguiente nivel.
+- **Recompensas**: cashback disponible y total ganado, racha y multiplicador,
+  una calculadora en tiempo real (precio, nivel, inicial, comercio, racha,
+  pago anticipado, inicial en ADA) que compara el resultado con una tarjeta
+  de crédito al 24% anual y muestra cómo se reparte la comisión del comercio,
+  un código de referido para compartir y un historial con el hash de cada
+  transacción. Al pagar una cuota el cashback se acredita al instante.
+  **Canjear** lo envía a la wallet como fUSD en una transacción real en
+  preprod (simulada en modo demo). En esta versión el registro del cashback se
+  guarda en el navegador; en mainnet lo pagaría una tesorería de recompensas
+  financiada con las comisiones de los comercios.
+- **Seis idiomas, detectados automáticamente**: español, inglés, portugués,
+  francés, alemán y chino simplificado. La app elige el idioma por el
+  navegador y, si no, por la región del visitante (zona horaria): quien entra
+  desde Estados Unidos ve la página en inglés y quien entra desde China la ve
+  en chino, desde la pantalla de carga. El botón del globo en la barra
+  superior o *Configuración* lo cambia y recuerda la elección;
+  `?lang=en|es|pt|fr|de|zh` fuerza uno en un enlace compartido. Las fechas y
+  los números también siguen el idioma.
+- **Seguros**: pólizas de carro, moto, salud, vida, accidentes personales,
+  funerario y hogar, financiadas en cuotas como cualquier compra, con un
+  comparador de tres aseguradoras ficticias de demostración (*Escudo*,
+  *Ceiba* y *Brújula Seguros*) que se diferencian en precio, deducible,
+  rapidez de pago de siniestros y la comisión que pagan. Cada aseguradora es
+  un comercio registrado más, así que no hace falta cambiar el contrato. Un
+  motor de cotización calcula cada póliza según sus factores de riesgo (valor,
+  antigüedad y uso del vehículo; edad del asegurado y familiares; suma
+  asegurada), el checkout emite una póliza de 12 meses con su número y el
+  estado de la póliza sigue a su plan: *vigente*, *en gracia* cuando una
+  cuota está atrasada, *suspendida* si el plan pasa a pérdida.
+- **Métodos de pago**: la inicial se puede pagar en fUSD, ADA, USDM, DJED,
+  *Pago móvil* (bolívares), tarjeta o efectivo en tienda. El contrato siempre
+  cobra fUSD: un swap en un DEX o un aliado on-ramp convierte primero el
+  dinero del comprador, así que los validadores son los mismos para todos los
+  métodos. El checkout cotiza cada método con tasas de referencia en vivo (el
+  dólar oficial del BCV vía ve.dolarapi.com y ADA/USD vía CoinGecko, ambas sin
+  clave y con respaldo sin conexión): comisión del swap, deslizamiento máximo
+  y comisión del batcher en cripto, comisión del procesador en tarjeta y
+  on-ramp, y la comisión de la red Cardano. En preprod solo fUSD está activo;
+  el modo demo simula el resto. **Pagos y tasas** tiene la pizarra de tasas,
+  un convertidor USD / Bs / ADA, el costo de cada método, el camino que sigue
+  un pago hasta el contrato y las transacciones del usuario con sus hashes.
+- **Cómo funciona**: las modalidades de financiamiento (compra en cuotas,
+  línea cotidiana, pago en tienda, seguros, inicial flexible, pago
+  anticipado), la tabla de niveles, un reparto interactivo de "quién paga qué"
+  para cualquier precio y nivel, y las reglas del contrato en lenguaje claro.
+- **Catálogo**: productos reales y actuales (iPhone 15 Pro, Galaxy S24 Ultra,
+  MacBook Air, PlayStation 5, Nintendo Switch OLED, POCO, iPad Air, AirPods
+  Pro) de frente y sin fondo, vendidos por tiendas ficticias de demostración.
+
+### Línea de comandos
+
+Todo lo que hace la app también es un comando (`off-chain/`, firmando con la
+mnemónica de `off-chain/.env.local`, ver
+[`off-chain/.env.example`](off-chain/.env.example)):
+
+```bash
+just deploy                                  # Settings, pool, script de referencia, 8 comercios, liquidez inicial
+just -f off-chain/Justfile dev               # estado: configuración, pool, comercios, tu perfil
+just -f off-chain/Justfile faucet 1000       # acuña fUSD de prueba
+just -f off-chain/Justfile open-profile
+just -f off-chain/Justfile buy techstore 150 # 90 hoy, 3 × 20 después
+just -f off-chain/Justfile pay
+just -f off-chain/Justfile deposit 500       # conviértete en proveedor de liquidez
+just -f off-chain/Justfile pause             # gobernado con contracts-library Settings
+```
+
+Los comandos van a una devnet local cuando hay una activa (`INDEXER_URL` en
+`.env`); si no, a `CARDANO_NETWORK` (preprod) mediante Blockfrost, Demeter o Koios.
+
+## Pruebas
+
+- **Validadores** (`on-chain/lib/fundora/tests.ak`, `aiken check`): 59 tests.
+  Cada regla se prueba cambiando una sola condición de una transacción válida:
+  inicial incorrecta, exceso de línea, comercio mal pagado, pool sobregirado,
+  puntos inflados, entrada extra del protocolo, rango de validez ambiguo, pago
+  tarde sin recargo, último pago sin quema, castigo anticipado, acuñación de
+  fLP de más, depósitos en pausa y más.
+- **Off-chain** (`vitest`): codificación de datums y redeemers contra el
+  formato on-chain, tabla de niveles, cotizaciones, calendarios e ida y vuelta
+  de Settings.
+- **Frontend** (`vitest`, 55 tests): tasas de cashback, rachas y topes, la
+  proyección de una compra y el reparto de la comisión, el redondeo del canje,
+  cotizaciones de métodos de pago, precios de seguros, el motor del modo demo,
+  la detección de idioma y una verificación de que cada texto de la app tiene
+  traducción, con los mismos marcadores, en los seis idiomas.
+- **De punta a punta** (`off-chain/src/fundora.integration.test.ts`, en una
+  devnet Yaci): desplegar el protocolo, abrir un perfil, ver cómo la cadena
+  rechaza una inicial insuficiente, comprar, pagar a tiempo (sube de nivel),
+  pagar tarde (recargo, baja de nivel), cerrar el plan (se quema el NFT),
+  verificar la ganancia del LP y pausar (se detienen compras y depósitos, los
+  retiros no).
+
+## Estructura del repositorio
+
+```
+on-chain/      Aiken: validators/fundora.ak, validators/fusd.ak, lib/fundora/*
+off-chain/     Librería + CLI con MeshJS: src/fundora.ts (transacciones), src/settings.ts (contracts-library)
+frontend/      App Vite + React (usa la librería off-chain tal cual)
+devnet/        Ciclo de vida de Yaci DevKit para la prueba de punta a punta
+spec/          Especificación del protocolo
+deployments/   Registros públicos de despliegue por red
+blueprint/     Blueprint CIP-57 generado por el build on-chain
+```
+
+Creado a partir de **cardano-init** (`--contracts-library`, Aiken + MeshJS +
+Yaci). Partes de código abierto usadas: contracts-library de IOG (validador
+Settings y sus bindings para MeshJS), MeshJS, Aiken stdlib, Yaci DevKit,
+React, Tailwind CSS, [Phosphor Icons](https://phosphoricons.com) (MIT), las
+tipografías Poppins y Plus Jakarta Sans (OFL),
+[Open Doodles](https://www.opendoodles.com) de Pablo Stanley (CC0, a través
+del paquete MIT `react-open-doodles`), fotografía de producto CC0 de
+[StockSnap](https://stocksnap.io), fotografías de producto de
+[Wikimedia Commons](https://commons.wikimedia.org) bajo licencias CC BY,
+CC BY-SA y dominio público (cada una con su autor y licencia en
+`frontend/public/img/products/CREDITS.txt`; los recortes son obras derivadas
+bajo las mismas licencias) y `qrcode`. Las tiendas y aseguradoras de
+demostración son ficticias y no tienen relación con ninguna marca cuyos
+productos aparezcan en el catálogo. Todo lo que hay en `on-chain/lib/fundora`,
+`on-chain/validators`, `off-chain/src` y `frontend/src` se escribió para Fundora.
+
+## Notas de seguridad
+
+Los contratos son código de hackathon sin auditar, en una red de prueba. Los
+límites conocidos y sus mitigaciones (perfiles sybil, colusión de comercios,
+clave del administrador, un único UTxO de pool) están descritos en
+[`spec/fundora.md`](spec/fundora.md#threat-model-and-known-limits).
+La pausa nunca bloquea los pagos de cuotas ni los retiros, y los cambios de
+parámetros tienen timelock. fUSD es un token de prueba gratuito y no tiene valor.
+
+## Hoja de ruta
+
+Perfiles ligados a identidad (KYC / atestaciones DID), una stablecoin de
+producción (USDM, iUSD), administración multifirma y parámetros gobernados
+por una DAO con contracts-library, un pool fragmentado para más capacidad, un
+SDK para comercios e integraciones con puntos de venta, y una reputación
+crediticia que se pueda llevar a otras dApps.
+
+## Licencia
+
+Apache-2.0

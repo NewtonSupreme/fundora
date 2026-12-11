@@ -8,6 +8,8 @@ import { useFundora } from "../lib/store";
 import { LevelBadge } from "./Art";
 import { Avatar } from "./Avatar";
 import { Bell, ChevronRight, HelpCircle, Search, WalletCards } from "./icons";
+import { tt } from "../i18n";
+import { LanguagePicker } from "./LanguagePicker";
 
 const pill = "flex h-11 items-center gap-2 rounded-full bg-white/80 px-3.5 text-[14px] font-semibold text-ink ring-1 ring-black/[0.06] backdrop-blur transition hover:bg-white";
 
@@ -35,23 +37,23 @@ export function Topbar({ nav }: { nav: Nav }) {
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="¿Qué quieres comprar hoy?"
-        aria-label="Buscar productos o comercios"
+        placeholder={tt("¿Qué quieres comprar hoy?")}
+        aria-label={tt("Buscar productos o comercios")}
         className="w-full min-w-0 bg-transparent text-[15.5px] text-ink outline-none placeholder:text-ink/55"
       />
     </form>
   );
 
   const levelPill = (
-    <button onClick={() => (wallet ? nav.go("club") : nav.openWallet())} className={`${pill} pl-1.5`} aria-label={level ? `Nivel ${level}, ver Fundora Club` : "Conectar wallet"}>
+    <button onClick={() => (wallet ? nav.go("club") : nav.openWallet())} className={`${pill} pl-1.5`} aria-label={level ? tt("Nivel {0}, ver Fundora Club", level) : tt("Conectar wallet")}>
       {level ? <LevelBadge level={level} size={34} /> : <Avatar seed={keyHash} size={34} />}
-      <span className="whitespace-nowrap">{level ? `Nivel ${level}` : wallet ? "Mi perfil" : "Ingresar"}</span>
+      <span className="whitespace-nowrap">{level ? tt("Nivel {0}", level) : wallet ? tt("Mi perfil") : tt("Ingresar")}</span>
       {level && <span className="hidden text-slate xl:inline">· {LEVEL_NAMES[level - 1]}</span>}
     </button>
   );
 
   const bell = (
-    <button onClick={() => nav.go("cuotas")} aria-label={alerts ? `${alerts} pagos por atender` : "Notificaciones"} className={`${pill} relative w-11 justify-center px-0`}>
+    <button onClick={() => nav.go("cuotas")} aria-label={alerts ? tt("{0} pagos por atender", alerts) : tt("Notificaciones")} className={`${pill} relative w-11 justify-center px-0`}>
       <Bell size={22} />
       {alerts > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />}
     </button>
@@ -63,7 +65,8 @@ export function Topbar({ nav }: { nav: Nav }) {
       <div className="flex items-center gap-2 md:hidden">
         {levelPill}
         <div className="ml-auto flex items-center gap-2">
-          <button onClick={() => nav.go("soporte")} aria-label="Ayuda" className={`${pill} w-11 justify-center px-0`}>
+          <LanguagePicker compact />
+          <button onClick={() => nav.go("soporte")} aria-label={tt("Ayuda")} className={`${pill} w-11 justify-center px-0`}>
             <HelpCircle size={22} />
           </button>
           {bell}
@@ -75,14 +78,15 @@ export function Topbar({ nav }: { nav: Nav }) {
       <div className="hidden items-center gap-3 md:flex">
         {search}
         <div className="ml-auto flex shrink-0 items-center gap-2.5">
+          <LanguagePicker />
           <button onClick={() => nav.go("configuracion")} className={pill}>
             <span className="h-2.5 w-2.5 rounded-full bg-neon ring-4 ring-neon/25" />
             {NETWORK_LABEL}
             <ChevronRight size={14} weight="bold" className="text-slate" />
           </button>
-          <button onClick={() => (wallet ? nav.go("wallet") : nav.openWallet())} aria-label={wallet ? "Wallet" : "Conectar wallet"} className={pill}>
+          <button onClick={() => (wallet ? nav.go("wallet") : nav.openWallet())} aria-label={wallet ? tt("Wallet") : tt("Conectar wallet")} className={pill}>
             <WalletCards size={20} />
-            <span className="tabular">{wallet ? ada(balance.lovelace ?? 0n) : "Conectar wallet"}</span>
+            <span className="tabular">{wallet ? ada(balance.lovelace ?? 0n) : tt("Conectar wallet")}</span>
           </button>
           {bell}
           {levelPill}

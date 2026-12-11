@@ -3,6 +3,8 @@
 // stablecoin): every other method is an on-ramp that turns the buyer's money
 // into fUSD first, so the validators do not change with the payment method.
 
+import { tt } from "../i18n";
+
 export type MethodId = "fusd" | "ada" | "usdm" | "djed" | "pagomovil" | "card" | "cash";
 export type MethodGroup = "cardano" | "local";
 export type Currency = "fUSD" | "ADA" | "USDM" | "DJED" | "VES" | "USD";
@@ -34,99 +36,99 @@ export const METHODS: PayMethod[] = [
   {
     id: "fusd",
     name: "fUSD",
-    hint: "Stablecoin en tu wallet",
+    hint: tt("Stablecoin en tu wallet"),
     group: "cardano",
     currency: "fUSD",
-    route: "Directo al contrato, en la misma transacción",
+    route: tt("Directo al contrato, en la misma transacción"),
     feeBps: 0,
     fixedUsd: 0,
     batcherAda: 0,
     slippageBps: 0,
-    eta: "~20 s",
+    eta: tt("~20 s"),
     live: true,
   },
   {
     id: "ada",
     name: "ADA",
-    hint: "Se cambia a fUSD al pagar",
+    hint: tt("Se cambia a fUSD al pagar"),
     group: "cardano",
     currency: "ADA",
-    route: "Swap ADA → fUSD en un DEX de Cardano y pago al contrato",
+    route: tt("Swap ADA → fUSD en un DEX de Cardano y pago al contrato"),
     feeBps: 30,
     fixedUsd: 0,
     batcherAda: 1,
     slippageBps: 100,
-    eta: "~1 min",
+    eta: tt("~1 min"),
     live: false,
   },
   {
     id: "usdm",
     name: "USDM",
-    hint: "Stablecoin respaldada en USD",
+    hint: tt("Stablecoin respaldada en USD"),
     group: "cardano",
     currency: "USDM",
-    route: "Swap estable USDM → fUSD (pool 1:1) y pago al contrato",
+    route: tt("Swap estable USDM → fUSD (pool 1:1) y pago al contrato"),
     feeBps: 10,
     fixedUsd: 0,
     batcherAda: 1,
     slippageBps: 20,
-    eta: "~1 min",
+    eta: tt("~1 min"),
     live: false,
   },
   {
     id: "djed",
     name: "DJED",
-    hint: "Stablecoin sobrecolateralizada",
+    hint: tt("Stablecoin sobrecolateralizada"),
     group: "cardano",
     currency: "DJED",
-    route: "Swap estable DJED → fUSD (pool 1:1) y pago al contrato",
+    route: tt("Swap estable DJED → fUSD (pool 1:1) y pago al contrato"),
     feeBps: 10,
     fixedUsd: 0,
     batcherAda: 1,
     slippageBps: 20,
-    eta: "~1 min",
+    eta: tt("~1 min"),
     live: false,
   },
   {
     id: "pagomovil",
-    name: "Pago móvil",
-    hint: "En bolívares, a tasa BCV",
+    name: tt("Pago móvil"),
+    hint: tt("En bolívares, a tasa BCV"),
     group: "local",
     currency: "VES",
-    route: "Un aliado on-ramp recibe bolívares y acredita fUSD en tu wallet",
+    route: tt("Un aliado on-ramp recibe bolívares y acredita fUSD en tu wallet"),
     feeBps: 100,
     fixedUsd: 0,
     batcherAda: 0,
     slippageBps: 0,
-    eta: "~2 min",
+    eta: tt("~2 min"),
     live: false,
   },
   {
     id: "card",
-    name: "Tarjeta",
-    hint: "Débito o crédito",
+    name: tt("Tarjeta"),
+    hint: tt("Débito o crédito"),
     group: "local",
     currency: "USD",
-    route: "El procesador cobra la tarjeta y acredita fUSD en tu wallet",
+    route: tt("El procesador cobra la tarjeta y acredita fUSD en tu wallet"),
     feeBps: 350,
     fixedUsd: 0.3,
     batcherAda: 0,
     slippageBps: 0,
-    eta: "~1 min",
+    eta: tt("~1 min"),
     live: false,
   },
   {
     id: "cash",
-    name: "Efectivo",
-    hint: "Dólares en caja, en tienda",
+    name: tt("Efectivo"),
+    hint: tt("Dólares en caja, en tienda"),
     group: "local",
     currency: "USD",
-    route: "La caja del comercio recibe el efectivo y firma el pago desde su wallet",
+    route: tt("La caja del comercio recibe el efectivo y firma el pago desde su wallet"),
     feeBps: 0,
     fixedUsd: 0,
     batcherAda: 0,
     slippageBps: 0,
-    eta: "Al instante",
+    eta: tt("Al instante"),
     live: false,
     inStore: true,
   },
@@ -193,7 +195,7 @@ export function payQuote(methodId: MethodId, amountUsd: number, rates: Rates): P
         feeUsd: round(swapFee + m.batcherAda * rates.usdPerAda, 2),
         pay: round(ada, 2),
         payMax: round(ada * (1 + m.slippageBps / 10_000), 2),
-        rateLabel: `1 ADA = $${rates.usdPerAda.toFixed(4)}`,
+        rateLabel: tt("1 ADA = ${0}", rates.usdPerAda.toFixed(4)),
       };
     }
     case "USDM":
@@ -204,7 +206,7 @@ export function payQuote(methodId: MethodId, amountUsd: number, rates: Rates): P
         feeUsd: round(swapFee + m.batcherAda * rates.usdPerAda, 2),
         pay: round(amountUsd + swapFee, 2),
         payMax: round((amountUsd + swapFee) * (1 + m.slippageBps / 10_000), 2),
-        rateLabel: `1 ${m.currency} ≈ 1 fUSD`,
+        rateLabel: tt("1 {0} ≈ 1 fUSD", m.currency),
       };
     }
     case "VES": {
@@ -214,7 +216,7 @@ export function payQuote(methodId: MethodId, amountUsd: number, rates: Rates): P
         feeUsd: round(fee, 2),
         pay: round((amountUsd + fee) * rates.vesPerUsd, 2),
         payMax: null,
-        rateLabel: `Tasa BCV: Bs ${rates.vesPerUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} por $1`,
+        rateLabel: tt("Tasa BCV: Bs {0} por $1", rates.vesPerUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
       };
     }
     case "USD": {
@@ -230,7 +232,7 @@ const num = (v: number, d = 2) => v.toLocaleString("en-US", { minimumFractionDig
 export function money(v: number, c: Currency): string {
   switch (c) {
     case "VES":
-      return `Bs ${num(v)}`;
+      return tt("Bs {0}", num(v));
     case "ADA":
       return `₳ ${num(v)}`;
     case "USD":

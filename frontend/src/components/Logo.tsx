@@ -1,3 +1,5 @@
+import { tt } from "../i18n";
+
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex flex-col">
@@ -5,7 +7,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <>
           <span className="mt-2 text-[30px] font-extrabold leading-none tracking-wide text-white">FUNDORA</span>
-          <span className="mt-1.5 text-[15px] font-medium text-white/85">Buy now. Pay smart.</span>
+          <span className="mt-1.5 text-[15px] font-medium text-white/85">{tt("Buy now. Pay smart.")}</span>
         </>
       )}
     </div>

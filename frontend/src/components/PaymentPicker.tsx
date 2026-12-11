@@ -2,10 +2,11 @@ import { type MethodId, METHODS, money, payQuote, type PayQuote } from "../lib/p
 import { useRates } from "../lib/rates";
 import { ArrowRight, Check, FileText } from "./icons";
 import { PayMark } from "./PayMarks";
+import { tt } from "../i18n";
 
 const GROUPS = [
-  { id: "cardano", label: "Cripto en Cardano" },
-  { id: "local", label: "Bolívares, tarjeta y efectivo" },
+  { id: "cardano", label: tt("Cripto en Cardano") },
+  { id: "local", label: tt("Bolívares, tarjeta y efectivo") },
 ] as const;
 
 /** Whether a method can be used here: on preprod only fUSD moves; the demo simulates the rest. */
@@ -21,7 +22,7 @@ export function PaymentPicker({
   onChange,
   demo,
   inStore,
-  title = "¿Con qué pagas la inicial?",
+  title = tt("¿Con qué pagas la inicial?"),
 }: {
   amountUsd: number;
   method: MethodId;
@@ -52,7 +53,7 @@ export function PaymentPicker({
                   role="radio"
                   aria-checked={on}
                   aria-label={`${m.name}: ${m.hint}`}
-                  title={ok ? m.hint : "Disponible en mainnet"}
+                  title={ok ? m.hint : tt("Disponible en mainnet")}
                   disabled={!ok}
                   onClick={() => onChange(m.id)}
                   className={`relative flex min-h-[78px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-1.5 py-2.5 text-center transition duration-150 ${
@@ -79,7 +80,7 @@ export function RateBadge({ live }: { live: boolean }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-fog px-2.5 py-1 text-[12px] font-semibold text-slate">
       <span className={`h-2 w-2 rounded-full ${live ? "animate-pulse bg-neon" : "bg-[#c5d3ce]"}`} />
-      {live ? "Tasas en vivo" : "Tasas de referencia"}
+      {live ? tt("Tasas en vivo") : tt("Tasas de referencia")}
     </span>
   );
 }
@@ -87,12 +88,12 @@ export function RateBadge({ live }: { live: boolean }) {
 function QuoteBreakdown({ q, demo }: { q: PayQuote; demo: boolean }) {
   const m = q.method;
   const rows: [string, string][] = [
-    ["Pagas", money(q.pay, q.currency)],
-    ...(q.rateLabel ? [["Tasa", q.rateLabel] as [string, string]] : []),
-    ...(q.feeUsd > 0 ? [[m.currency === "ADA" || m.group === "cardano" ? "Comisión del swap" : "Comisión del procesador", money(q.feeUsd, "USD")] as [string, string]] : []),
-    ...(q.payMax ? [["Máximo con deslizamiento", money(q.payMax, q.currency)] as [string, string]] : []),
-    ["El contrato recibe", money(q.toContract, "fUSD")],
-    ["Red Cardano", `₳ ${q.networkFeeAda.toFixed(2)}${m.inStore ? " · la paga el comercio" : ""}`],
+    [tt("Pagas"), money(q.pay, q.currency)],
+    ...(q.rateLabel ? [[tt("Tasa"), q.rateLabel] as [string, string]] : []),
+    ...(q.feeUsd > 0 ? [[m.currency === "ADA" || m.group === "cardano" ? tt("Comisión del swap") : tt("Comisión del procesador"), money(q.feeUsd, "USD")] as [string, string]] : []),
+    ...(q.payMax ? [[tt("Máximo con deslizamiento"), money(q.payMax, q.currency)] as [string, string]] : []),
+    [tt("El contrato recibe"), money(q.toContract, "fUSD")],
+    [tt("Red Cardano"), `₳ ${q.networkFeeAda.toFixed(2)}${m.inStore ? tt(" · la paga el comercio") : ""}`],
   ];
   return (
     <div className="mt-4 rounded-2xl bg-fog p-3.5">
@@ -102,8 +103,7 @@ function QuoteBreakdown({ q, demo }: { q: PayQuote; demo: boolean }) {
         <PayMark id="fusd" size={22} />
         <ArrowRight size={13} />
         <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-ink">
-          <FileText size={13} /> Contrato Fundora
-        </span>
+          <FileText size={13} />{" "}{tt("Contrato Fundora")}</span>
         <span className="ml-auto">{m.eta}</span>
       </div>
       <p className="mt-2 text-[13px] font-bold leading-snug">
@@ -114,12 +114,12 @@ function QuoteBreakdown({ q, demo }: { q: PayQuote; demo: boolean }) {
         {rows.map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-slate">{k}</dt>
-            <dd className={`tabular text-right ${k === "Pagas" ? "font-extrabold" : "font-semibold"}`}>{v}</dd>
+            <dd className={`tabular text-right ${k === tt("Pagas") ? "font-extrabold" : "font-semibold"}`}>{v}</dd>
           </div>
         ))}
       </dl>
-      {demo && m.id !== "fusd" && <p className="mt-2 text-[12px] text-slate">Simulado en modo demo: el on-ramp acredita los fUSD y el contrato cobra igual que siempre.</p>}
-      {!demo && <p className="mt-2 text-[12px] text-slate">En preprod el contrato cobra en fUSD. ADA, USDM, DJED y los métodos locales llegan con aliados de swap y on-ramp en mainnet.</p>}
+      {demo && m.id !== "fusd" && <p className="mt-2 text-[12px] text-slate">{tt("Simulado en modo demo: el on-ramp acredita los fUSD y el contrato cobra igual que siempre.")}</p>}
+      {!demo && <p className="mt-2 text-[12px] text-slate">{tt("En preprod el contrato cobra en fUSD. ADA, USDM, DJED y los métodos locales llegan con aliados de swap y on-ramp en mainnet.")}</p>}
     </div>
   );
 }

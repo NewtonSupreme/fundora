@@ -6,6 +6,7 @@ import { planLabel, usePay } from "../components/PlanRow";
 import { ConnectPrompt, Empty, PageHeader, Panel, StatusChip, TxButton } from "../components/ui";
 import { date, until, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
+import { tt } from "../i18n";
 
 export function InstallmentsPage({ nav }: { nav: Nav }) {
   const { wallet, plans, merchants, config } = useFundora();
@@ -19,23 +20,23 @@ export function InstallmentsPage({ nav }: { nav: Nav }) {
   return (
     <>
       <PageHeader
-        title="Mis cuotas"
-        subtitle={`Paga antes del vencimiento (más ${grace} días de gracia) para ganar 2 puntos por cada $1 y subir de nivel. Puedes adelantar cuotas cuando quieras.`}
+        title={tt("Mis cuotas")}
+        subtitle={tt("Paga antes del vencimiento (más {0} días de gracia) para ganar 2 puntos por cada $1 y subir de nivel. Puedes adelantar cuotas cuando quieras.", grace)}
       />
       <Panel>
         {!wallet ? (
           <ConnectPrompt onConnect={nav.openWallet} />
         ) : rows.length === 0 ? (
-          <Empty doodle="meditating" title="No tienes pagos pendientes" body="¡Estás al día! Financia tu próxima compra cuando quieras." action="Explorar ofertas" onAction={() => nav.go("explorar")} />
+          <Empty doodle="meditating" title={tt("No tienes pagos pendientes")} body={tt("¡Estás al día! Financia tu próxima compra cuando quieras.")} action={tt("Explorar ofertas")} onAction={() => nav.go("explorar")} />
         ) : (
           <div className="card overflow-hidden">
             <table className="w-full text-left text-sm">
               <thead className="bg-paper text-[12px] uppercase tracking-wide text-slate">
                 <tr>
-                  <th className="px-5 py-3">Vence</th>
-                  <th className="px-5 py-3">Compra</th>
-                  <th className="px-5 py-3">Cuota</th>
-                  <th className="px-5 py-3">Monto</th>
+                  <th className="px-5 py-3">{tt("Vence")}</th>
+                  <th className="px-5 py-3">{tt("Compra")}</th>
+                  <th className="px-5 py-3">{tt("Cuota")}</th>
+                  <th className="px-5 py-3">{tt("Monto")}</th>
                   <th className="px-5 py-3" />
                 </tr>
               </thead>
@@ -58,7 +59,7 @@ export function InstallmentsPage({ nav }: { nav: Nav }) {
                       </td>
                       <td className="px-5 py-3.5 font-extrabold text-ink">{usd(next ? nextDueAmount(located.plan) : amount)}</td>
                       <td className="px-5 py-3.5 text-right">
-                        {next && <TxButton label="Pagar cuota" busyKey={`pay-${located.plan.planId}`} onClick={() => void pay(located)} />}
+                        {next && <TxButton label={tt("Pagar cuota")} busyKey={`pay-${located.plan.planId}`} onClick={() => void pay(located)} />}
                       </td>
                     </tr>
                   );

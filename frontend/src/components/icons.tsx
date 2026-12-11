@@ -9,6 +9,9 @@ import {
   ArrowRight as PArrowRight,
   ArrowSquareOut,
   ArrowsLeftRight,
+  Fire,
+  GlobeHemisphereWest,
+  ShareNetwork,
   Cube,
   Bag,
   Basket,
@@ -242,3 +245,6 @@ export const IconCountdown = wrap(ClockCountdown);
 export const IconCertificate = wrap(Certificate);
 export const IconExchange = wrap(ArrowsLeftRight);
 export const IconCube = wrap(Cube);
+export const IconFire = wrap(Fire);
+export const IconGlobe = wrap(GlobeHemisphereWest);
+export const IconShare = wrap(ShareNetwork);

@@ -8,7 +8,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./App";
+import { translateLevels } from "./i18n/levels";
 import { FundoraProvider } from "./lib/store";
+
+translateLevels();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

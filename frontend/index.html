@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/img/mark.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Fundora: compra hoy, paga en cuotas sin intereses, on-chain en Cardano." />
+    <meta name="description" content="Fundora: buy today, pay in interest-free installments, on-chain on Cardano." />
     <meta name="theme-color" content="#06100c" />
     <title>Fundora · Buy now. Pay smart.</title>
     <link rel="preload" href="/fonts/poppins-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -125,7 +125,7 @@
       <div class="sp-foot">
         <div class="sp-bar"><b></b></div>
         <p class="sp-step" id="sp-step">Preparando tu línea de crédito</p>
-        <span class="sp-chain">On-chain en Cardano</span>
+        <span class="sp-chain" id="sp-chain">On-chain en Cardano</span>
       </div>
     </div>
     <script>
@@ -143,8 +143,32 @@
         // Full intro on entering; a shorter one on reloads in the same tab.
         var min = reduce ? 500 : seen ? 1300 : 2100;
         var t0 = performance.now();
+        // The same language the app will pick (see src/i18n): link, saved choice, browser, region.
+        var T = {
+          es: ["Preparando tu línea de crédito", "Conectando con Cardano", "Cargando ofertas", "Listo", "On-chain en Cardano"],
+          en: ["Preparing your credit line", "Connecting to Cardano", "Loading offers", "Ready", "On-chain on Cardano"],
+          pt: ["Preparando sua linha de crédito", "Conectando à Cardano", "Carregando ofertas", "Pronto", "On-chain na Cardano"],
+          fr: ["Préparation de votre ligne de crédit", "Connexion à Cardano", "Chargement des offres", "Prêt", "On-chain sur Cardano"],
+          de: ["Dein Kreditrahmen wird vorbereitet", "Verbindung mit Cardano", "Angebote werden geladen", "Fertig", "On-Chain auf Cardano"],
+          zh: ["正在准备您的信用额度", "正在连接 Cardano", "正在加载优惠", "完成", "运行在 Cardano 链上"]
+        };
+        var lang = (new URLSearchParams(location.search).get("lang") || "").slice(0, 2).toLowerCase();
+        try { if (!T[lang]) lang = localStorage.getItem("fundora.lang") || ""; } catch (e) {}
+        if (!T[lang]) {
+          var langs = navigator.languages || [navigator.language];
+          for (var k = 0; k < langs.length && !T[lang]; k++) lang = String(langs[k]).slice(0, 2).toLowerCase();
+        }
+        if (!T[lang]) {
+          var zone = "";
+          try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+          lang = /^America\/(Sao_Paulo|Bahia|Belem|Fortaleza|Recife|Manaus)/.test(zone) ? "pt" : /^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Toronto|Vancouver)/.test(zone) ? "en" : /^(America\/|Europe\/Madrid)/.test(zone) ? "es" : "en";
+        }
+        var words = T[lang] || T.en;
+        root.lang = lang === "zh" ? "zh-Hans" : lang;
         var step = document.getElementById("sp-step");
-        var steps = ["Preparando tu línea de crédito", "Conectando con Cardano", "Cargando ofertas"];
+        var steps = words.slice(0, 3);
+        step.textContent = steps[0];
+        document.getElementById("sp-chain").textContent = words[4];
         var i = 0;
         var timer = setInterval(function () { if (i < steps.length - 1) step.textContent = steps[++i]; }, 650);
         var done = false;
@@ -153,7 +177,7 @@
           done = true;
           setTimeout(function () {
             clearInterval(timer);
-            step.textContent = "Listo";
+            step.textContent = words[3];
             el.classList.add("sp-ready");
             setTimeout(function () {
               el.classList.add("sp-out");

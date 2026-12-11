@@ -3,27 +3,17 @@ import { ExternalLink, FlaskConical, Loader2 } from "./icons";
 import { NETWORK } from "../lib/chain";
 import { useFundora } from "../lib/store";
 import { Modal } from "./ui";
+import { tt } from "../i18n";
 
 export function WalletModal({ onClose }: { onClose: () => void }) {
   const { wallets, connect, connecting, wallet, enterDemo, demo } = useFundora();
   return (
-    <Modal title="Conecta tu wallet" onClose={onClose}>
-      <p className="text-sm text-slate">
-        Fundora funciona con cualquier wallet Cardano compatible con CIP-30. Configúrala en la red <b>{NETWORK}</b>.
+    <Modal title={tt("Conecta tu wallet")} onClose={onClose}>
+      <p className="text-sm text-slate">{tt("Fundora funciona con cualquier wallet Cardano compatible con CIP-30. Configúrala en la red")}{" "}<b>{NETWORK}</b>.
       </p>
       <div className="mt-4 flex flex-col gap-2">
         {wallets.length === 0 && (
-          <div className="rounded-xl bg-paper p-4 text-sm">
-            No encontramos wallets instaladas. Instala{" "}
-            <a className="font-semibold text-moss underline" href="https://www.lace.io" target="_blank" rel="noreferrer">
-              Lace
-            </a>{" "}
-            o{" "}
-            <a className="font-semibold text-moss underline" href="https://eternl.io" target="_blank" rel="noreferrer">
-              Eternl
-            </a>{" "}
-            y recarga la página.
-          </div>
+          <div className="rounded-xl bg-paper p-4 text-sm">{tt("No encontramos wallets instaladas. Instala")}{" "}<a className="font-semibold text-moss underline" href="https://www.lace.io" target="_blank" rel="noreferrer">{tt("Lace")}</a>{" "}{tt("o")}{" "}<a className="font-semibold text-moss underline" href="https://eternl.io" target="_blank" rel="noreferrer">{tt("Eternl")}</a>{" "}{tt("y recarga la página.")}</div>
         )}
         {wallets.map((w) => (
           <button
@@ -37,7 +27,7 @@ export function WalletModal({ onClose }: { onClose: () => void }) {
           >
             <img src={w.icon} alt="" className="h-8 w-8 rounded-lg" />
             <span className="flex-1">{w.name}</span>
-            {wallet?.key === w.key && <span className="text-xs font-bold text-moss">Conectada</span>}
+            {wallet?.key === w.key && <span className="text-xs font-bold text-moss">{tt("Conectada")}</span>}
             {connecting && <Loader2 size={16} className="animate-spin text-slate" />}
           </button>
         ))}
@@ -47,8 +37,7 @@ export function WalletModal({ onClose }: { onClose: () => void }) {
         target="_blank"
         rel="noreferrer"
         className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-moss hover:underline"
-      >
-        ¿Sin tADA? Pide fondos de prueba en el faucet <ExternalLink size={13} />
+      >{tt("¿Sin tADA? Pide fondos de prueba en el faucet")}{" "}<ExternalLink size={13} />
       </a>
       {!demo && (
         <button
@@ -62,8 +51,8 @@ export function WalletModal({ onClose }: { onClose: () => void }) {
             <FlaskConical size={18} />
           </span>
           <span>
-            <span className="block text-sm font-bold">¿Sin wallet? Prueba el modo demo</span>
-            <span className="block text-xs text-slate">Recorre todo el flujo con datos de ejemplo simulados en tu navegador.</span>
+            <span className="block text-sm font-bold">{tt("¿Sin wallet? Prueba el modo demo")}</span>
+            <span className="block text-xs text-slate">{tt("Recorre todo el flujo con datos de ejemplo simulados en tu navegador.")}</span>
           </span>
         </button>
       )}

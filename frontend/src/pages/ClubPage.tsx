@@ -7,6 +7,7 @@ import { Avatar } from "../components/Avatar";
 import { ConnectPrompt, PageHeader, Panel, Progress } from "../components/ui";
 import { shortHash, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
+import { tt } from "../i18n";
 
 export function ClubPage({ nav }: { nav: Nav }) {
   const { wallet, profile, keyHash, address } = useFundora();
@@ -18,7 +19,7 @@ export function ClubPage({ nav }: { nav: Nav }) {
   const progress = next ? (points - current.threshold) / (next.threshold - current.threshold) : 1;
   return (
     <>
-      <PageHeader title="Fundora Club" subtitle="Seis niveles. Cada pago a tiempo te acerca al siguiente: más línea, menos inicial y más cuotas." />
+      <PageHeader title="Fundora Club" subtitle={tt("Seis niveles. Cada pago a tiempo te acerca al siguiente: más línea, menos inicial y más cuotas.")} />
       <Panel>
         {!wallet ? (
           <ConnectPrompt onConnect={nav.openWallet} />
@@ -31,21 +32,20 @@ export function ClubPage({ nav }: { nav: Nav }) {
             </div>
             <div className="min-w-[220px] flex-1">
               <p className="text-sm text-white/60">{address ? (address.startsWith("addr") ? shortHash(address, 14, 8) : address) : ""}</p>
-              <p className="font-display text-3xl font-bold">
-                Nivel {level} · <span className="text-gradient">{current.name}</span>
+              <p className="font-display text-3xl font-bold">{tt("Nivel {0} ·", level)}{" "}<span className="text-gradient">{current.name}</span>
               </p>
               <p className="mt-1 text-white/75">
-                {points} puntos {next ? `· te faltan ${next.threshold - points} para ${next.name}` : "· nivel máximo"}
+                {tt("{0} puntos", points)}{" "}{next ? tt("· te faltan {0} para {1}", next.threshold - points, next.name) : tt("· nivel máximo")}
               </p>
               <Progress value={progress} className="mt-3 max-w-md !bg-white/10" />
             </div>
             <div className="relative grid grid-cols-2 gap-3 text-sm xl:mr-56">
               <div className="rounded-xl bg-white/5 p-3">
-                <p className="text-white/60">Pagos tardíos</p>
+                <p className="text-white/60">{tt("Pagos tardíos")}</p>
                 <p className="font-display text-xl font-bold">{p ? String(p.latePayments) : "—"}</p>
               </div>
               <div className="rounded-xl bg-white/5 p-3">
-                <p className="text-white/60">Acuerdos activos</p>
+                <p className="text-white/60">{tt("Acuerdos activos")}</p>
                 <p className="font-display text-xl font-bold">{p ? String(p.activePlans) : "—"}</p>
               </div>
             </div>
@@ -68,7 +68,7 @@ export function ClubPage({ nav }: { nav: Nav }) {
                     <LevelBadge level={l.level} size={52} muted={!reached} />
                   </span>
                   <p className={`mt-2 text-[13.5px] font-bold ${reached ? "" : "text-slate"}`}>{l.name}</p>
-                  <p className="text-[11px] text-slate">{l.threshold} pts</p>
+                  <p className="text-[11px] text-slate">{tt("{0} pts", l.threshold)}</p>
                 </div>
               );
             })}
@@ -86,28 +86,26 @@ export function ClubPage({ nav }: { nav: Nav }) {
                     <LevelBadge level={l.level} size={52} muted={!reached} />
                     {!reached && <Lock size={18} className="absolute -bottom-0.5 -right-1 rounded-full bg-white p-0.5 text-slate" />}
                   </span>
-                  {isCurrent && <span className="rounded-full bg-neon px-3 py-1 text-xs font-bold text-ink">Tu nivel</span>}
+                  {isCurrent && <span className="rounded-full bg-neon px-3 py-1 text-xs font-bold text-ink">{tt("Tu nivel")}</span>}
                 </div>
-                <p className="mt-3 font-display text-lg font-bold">
-                  Nivel {l.level} · {l.name}
-                </p>
-                <p className="text-[12.5px] text-slate">Desde {l.threshold} puntos</p>
+                <p className="mt-3 font-display text-lg font-bold">{tt("Nivel {0} · {1}", l.level, l.name)}</p>
+                <p className="text-[12.5px] text-slate">{tt("Desde {0} puntos", l.threshold)}</p>
                 <ul className="mt-3 space-y-1.5 text-sm">
                   <li className="flex justify-between">
-                    <span className="text-slate">Línea principal</span>
+                    <span className="text-slate">{tt("Línea principal")}</span>
                     <b>{usd(l.mainLimit, 0)}</b>
                   </li>
                   <li className="flex justify-between">
-                    <span className="text-slate">Línea cotidiana</span>
+                    <span className="text-slate">{tt("Línea cotidiana")}</span>
                     <b>{usd((l.dailyLimit / UNIT) * UNIT, 0)}</b>
                   </li>
                   <li className="flex justify-between">
-                    <span className="text-slate">Inicial mínima</span>
+                    <span className="text-slate">{tt("Inicial mínima")}</span>
                     <b>{Number(l.downPaymentBps) / 100}%</b>
                   </li>
                   <li className="flex justify-between">
-                    <span className="text-slate">Cuotas</span>
-                    <b>{l.installments} cada 14 días</b>
+                    <span className="text-slate">{tt("Cuotas")}</span>
+                    <b>{tt("{0} cada 14 días", l.installments)}</b>
                   </li>
                 </ul>
               </div>
@@ -116,9 +114,9 @@ export function ClubPage({ nav }: { nav: Nav }) {
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-          <Rule icon={<TrendingUp size={22} />} title="Gana puntos" body="1 punto por cada $1 de inicial y 2 puntos por cada $1 de cuota pagada a tiempo. Los puntos te suben de nivel automáticamente, on-chain." />
-          <Rule icon={<TrendingDown size={22} />} title="Pagar tarde cuesta" body="Una cuota pagada después del vencimiento + gracia lleva un recargo del 5% y te baja un nivel." />
-          <Rule icon={<CheckCircle2 size={22} />} title="Todo verificable" body="Tu nivel y tus puntos viven en el datum de tu NFT de perfil. El contrato los calcula; nadie puede editarlos a mano." />
+          <Rule icon={<TrendingUp size={22} />} title={tt("Gana puntos")} body={tt("1 punto por cada $1 de inicial y 2 puntos por cada $1 de cuota pagada a tiempo. Los puntos te suben de nivel automáticamente, on-chain.")} />
+          <Rule icon={<TrendingDown size={22} />} title={tt("Pagar tarde cuesta")} body={tt("Una cuota pagada después del vencimiento + gracia lleva un recargo del 5% y te baja un nivel.")} />
+          <Rule icon={<CheckCircle2 size={22} />} title={tt("Todo verificable")} body={tt("Tu nivel y tus puntos viven en el datum de tu NFT de perfil. El contrato los calcula; nadie puede editarlos a mano.")} />
         </div>
       </Panel>
     </>

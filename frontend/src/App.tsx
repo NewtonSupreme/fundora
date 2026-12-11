@@ -21,10 +21,12 @@ import { MerchantsPage } from "./pages/MerchantsPage";
 import { ModalitiesPage } from "./pages/ModalitiesPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { RewardsPage } from "./pages/RewardsPage";
 import { InsurancePage } from "./pages/InsurancePage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SupportPage } from "./pages/SupportPage";
 import { WalletPage } from "./pages/WalletPage";
+import { tt } from "./i18n";
 
 export type Page =
   | "inicio"
@@ -42,6 +44,7 @@ export type Page =
   | "seguros"
   | "modalidades"
   | "pagos"
+  | "recompensas"
   | "pagar";
 
 export type Nav = {
@@ -111,14 +114,13 @@ export function App() {
     seguros: <InsurancePage nav={nav} />,
     modalidades: <ModalitiesPage nav={nav} />,
     pagos: <PaymentsPage nav={nav} />,
+    recompensas: <RewardsPage nav={nav} />,
     pagar: <HomePage nav={nav} />,
   };
 
   return (
     <div className="flex h-full bg-paper">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
-        Ir al contenido
-      </a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">{tt("Ir al contenido")}</a>
       <Sidebar page={route.page} nav={nav} />
       <div className="flex min-w-0 flex-1 flex-col">
         <main id="main" className="scroll-thin relative flex-1 overflow-y-auto overflow-x-hidden pb-[96px] lg:pb-0">

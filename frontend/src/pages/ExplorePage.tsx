@@ -9,6 +9,7 @@ import { PageHeader, Panel } from "../components/ui";
 import { CATEGORIES, type Category, MERCHANT_CATEGORY, MERCHANT_NAMES, PRODUCTS } from "../lib/catalog";
 import { usd } from "../lib/format";
 import { useFundora } from "../lib/store";
+import { tt } from "../i18n";
 
 /** The lowest level whose line can finance `price` at its minimum down payment. */
 function levelNeeded(price: bigint, line: "main" | "daily") {
@@ -34,17 +35,16 @@ export function ExplorePage({ nav, query }: { nav: Nav; query: string }) {
 
   return (
     <>
-      <PageHeader title="Explorar ofertas" subtitle="Elige lo que necesitas, paga una inicial y lleva el resto en cuotas cada 14 días, con 0% de interés.">
+      <PageHeader title={tt("Explorar ofertas")} subtitle={tt("Elige lo que necesitas, paga una inicial y lleva el resto en cuotas cada 14 días, con 0% de interés.")}>
         <div className="flex h-12 w-full items-center gap-2.5 rounded-full bg-white sm:max-w-xs px-4 ring-1 ring-mist focus-within:ring-2 focus-within:ring-ink">
           <Search size={20} className="text-ink/70" />
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Buscar en ofertas" aria-label="Buscar productos" className="w-full bg-transparent text-[15px] outline-none placeholder:text-ink/50" />
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder={tt("Buscar en ofertas")} aria-label={tt("Buscar productos")} className="w-full bg-transparent text-[15px] outline-none placeholder:text-ink/50" />
         </div>
       </PageHeader>
       <Panel>
         <div className="rail -mx-4 mb-5 !gap-2.5 scroll-px-4 px-4 md:mx-0 md:flex-wrap md:px-0">
           <button onClick={() => setCat(null)} aria-pressed={cat === null} className="chip h-12 px-5 text-[15px]">
-            <IconBag duo size={22} /> Todo
-          </button>
+            <IconBag duo size={22} />{" "}{tt("Todo")}</button>
           {CATEGORIES.map((c) => {
             const Icon = CATEGORY_ICON[c.id];
             return (
@@ -55,7 +55,7 @@ export function ExplorePage({ nav, query }: { nav: Nav; query: string }) {
           })}
         </div>
         <p className="mb-3 text-[14px] text-slate">
-          {items.length} {items.length === 1 ? "producto" : "productos"}
+          {items.length} {items.length === 1 ? tt("producto") : tt("productos")}
         </p>
         <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 2xl:grid-cols-4">
           {items.map((p) => {
@@ -70,11 +70,10 @@ export function ExplorePage({ nav, query }: { nav: Nav; query: string }) {
                 <div className="relative">
                   <ProductPhoto image={p.image} alt={p.name} className="aspect-square w-full sm:aspect-[4/3]" />
                   <span className="absolute left-2.5 top-2.5 rounded-full border border-lav-line bg-lav-soft px-2.5 py-0.5 text-[12px] font-semibold text-lav-ink">
-                    {count} cuotas
-                  </span>
+                    {tt("{0} cuotas", count)}</span>
                   {locked && (
                     <span className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-center gap-1 rounded-full bg-ink/85 px-2 py-1 text-[11.5px] font-bold text-white backdrop-blur">
-                      <Lock size={12} weight="bold" /> Nivel {need > 6 ? "6+" : need} · {levelInfo(Math.min(need, 6)).name}
+                      <Lock size={12} weight="bold" />{" "}{tt("Nivel")}{" "}{need > 6 ? "6+" : need} · {levelInfo(Math.min(need, 6)).name}
                     </span>
                   )}
                 </div>
@@ -88,9 +87,8 @@ export function ExplorePage({ nav, query }: { nav: Nav; query: string }) {
                       {p.was !== undefined && <span className="text-[14px] font-bold text-deal">-{Math.round(Number(((p.was - p.price) * 100n) / p.was))}%</span>}
                     </p>
                     <p className="text-[12.5px] leading-snug text-slate">
-                      {usd(down, 0)} hoy + {count}×{usd(((p.price - down) / BigInt(count) / UNIT) * UNIT, 0)}
-                    </p>
-                    <span className="mt-1.5 inline-block text-[12.5px] text-slate">{line === "daily" ? "Línea cotidiana" : "Línea principal"}</span>
+                      {tt("{0} hoy + {1}×{2}", usd(down, 0), count, usd(((p.price - down) / BigInt(count) / UNIT) * UNIT, 0))}</p>
+                    <span className="mt-1.5 inline-block text-[12.5px] text-slate">{line === "daily" ? tt("Línea cotidiana") : tt("Línea principal")}</span>
                   </div>
                 </div>
               </button>

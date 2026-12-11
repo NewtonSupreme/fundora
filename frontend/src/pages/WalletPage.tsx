@@ -6,13 +6,14 @@ import { ConnectPrompt, PageHeader, Panel, SectionTitle, TxButton } from "../com
 import { explorerAddress, FAUCET_URL } from "../lib/chain";
 import { ada, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
+import { tt } from "../i18n";
 
 export function WalletPage({ nav }: { nav: Nav }) {
   const { wallet, address, balance, stableUnit, lpUnit, run, disconnect, notify, demo } = useFundora();
   if (!wallet) {
     return (
       <>
-        <PageHeader title="Wallet" />
+        <PageHeader title={tt("Wallet")} />
         <Panel>
           <ConnectPrompt onConnect={nav.openWallet} />
         </Panel>
@@ -20,27 +21,26 @@ export function WalletPage({ nav }: { nav: Nav }) {
     );
   }
   const rows = [
-    { name: "ADA (tADA)", value: ada(balance.lovelace ?? 0n), note: "Paga las comisiones de red" },
-    { name: "fUSD", value: usd(balance[stableUnit] ?? 0n), note: "Stablecoin de prueba para comprar y pagar cuotas" },
-    { name: "fLP", value: formatUnits(balance[lpUnit] ?? 0n), note: "Participación en el pool de liquidez" },
+    { name: "ADA (tADA)", value: ada(balance.lovelace ?? 0n), note: tt("Paga las comisiones de red") },
+    { name: "fUSD", value: usd(balance[stableUnit] ?? 0n), note: tt("Stablecoin de prueba para comprar y pagar cuotas") },
+    { name: "fLP", value: formatUnits(balance[lpUnit] ?? 0n), note: tt("Participación en el pool de liquidez") },
   ];
   return (
     <>
-      <PageHeader title="Wallet" subtitle={`Conectada con ${wallet.name}.`}>
+      <PageHeader title={tt("Wallet")} subtitle={tt("Conectada con {0}.", wallet.name)}>
         <button onClick={disconnect} className="btn-ghost flex h-11 items-center gap-2 px-5 text-[14px]">
-          <LogOut size={16} /> Desconectar
-        </button>
+          <LogOut size={16} />{" "}{tt("Desconectar")}</button>
       </PageHeader>
       <Panel>
         <div className="card p-5">
-          <p className="text-sm text-slate">Dirección</p>
+          <p className="text-sm text-slate">{tt("Dirección")}</p>
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <code className="break-all text-sm font-semibold">{address}</code>
             <button
-              aria-label="Copiar dirección"
+              aria-label={tt("Copiar dirección")}
               onClick={() => {
                 void navigator.clipboard.writeText(address ?? "");
-                notify({ tone: "info", title: "Dirección copiada" });
+                notify({ tone: "info", title: tt("Dirección copiada") });
               }}
               className="text-moss"
             >
@@ -63,26 +63,24 @@ export function WalletPage({ nav }: { nav: Nav }) {
           ))}
         </div>
         <div className="card mt-5 p-6">
-          <SectionTitle title="Fondos de prueba" />
+          <SectionTitle title={tt("Fondos de prueba")} />
           <div className="flex flex-wrap gap-3">
             {["100", "1000", "10000"].map((n) => (
               <TxButton
                 key={n}
                 label={
                   <>
-                    <Droplets size={16} /> Recibir {Number(n).toLocaleString("en-US")} fUSD
-                  </>
+                    <Droplets size={16} />{" "}{tt("Recibir {0} fUSD", Number(n).toLocaleString("en-US"))}</>
                 }
                 busyKey={`faucet-${n}`}
                 className="btn-neon px-4 py-2.5 text-sm"
-                onClick={() => void run(`faucet-${n}`, (c) => c.faucet(parseUnits(n)), { kind: "faucet", title: "Recarga de fUSD de prueba", amount: usd(parseUnits(n)), success: "fUSD en camino" })}
+                onClick={() => void run(`faucet-${n}`, (c) => c.faucet(parseUnits(n)), { kind: "faucet", title: tt("Recarga de fUSD de prueba"), amount: usd(parseUnits(n)), success: tt("fUSD en camino") })}
               />
             ))}
-            <a href={FAUCET_URL} target="_blank" rel="noreferrer" className="btn-ghost inline-flex items-center gap-2 px-4 py-2.5 text-sm">
-              Pedir tADA (faucet oficial) <ExternalLink size={14} />
+            <a href={FAUCET_URL} target="_blank" rel="noreferrer" className="btn-ghost inline-flex items-center gap-2 px-4 py-2.5 text-sm">{tt("Pedir tADA (faucet oficial)")}{" "}<ExternalLink size={14} />
             </a>
           </div>
-          <p className="mt-3 text-xs text-slate">fUSD solo existe en redes de prueba: su política de acuñación permite a cualquiera acuñar hasta 10,000 por transacción.</p>
+          <p className="mt-3 text-xs text-slate">{tt("fUSD solo existe en redes de prueba: su política de acuñación permite a cualquiera acuñar hasta 10,000 por transacción.")}</p>
         </div>
       </Panel>
     </>

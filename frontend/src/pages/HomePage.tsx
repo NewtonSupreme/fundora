@@ -38,6 +38,8 @@ import type { Activity } from "../lib/activity";
 import { asset } from "../lib/catalog";
 import { ago, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
+import { tt } from "../i18n";
+import { RewardsStrip } from "../components/RewardsStrip";
 
 export function HomePage({ nav }: { nav: Nav }) {
   return (
@@ -51,10 +53,10 @@ export function HomePage({ nav }: { nav: Nav }) {
               node: (
                 <PromoCard
                   bg="#fde9e7"
-                  kicker="Solo esta semana"
-                  title="Hasta 6 cuotas y 50% de inicial en TechStore."
-                  body="Del 11 al 14 de diciembre."
-                  cta="Ver ofertas"
+                  kicker={tt("Solo esta semana")}
+                  title={tt("Hasta 6 cuotas y 50% de inicial en TechStore.")}
+                  body={tt("Del 11 al 14 de diciembre.")}
+                  cta={tt("Ver ofertas")}
                   doodle="dancing"
                   onClick={() => nav.go("explorar", "TechStore")}
                 />
@@ -65,10 +67,10 @@ export function HomePage({ nav }: { nav: Nav }) {
               node: (
                 <PromoCard
                   bg="#e6edff"
-                  kicker="Fundora Seguros"
-                  title="Tu póliza de carro, en cuotas sin intereses."
-                  body="RCV, pérdida total o cobertura amplia. También salud, vida y hogar."
-                  cta="Cotizar seguro"
+                  kicker={tt("Fundora Seguros")}
+                  title={tt("Tu póliza de carro, en cuotas sin intereses.")}
+                  body={tt("RCV, pérdida total o cobertura amplia. También salud, vida y hogar.")}
+                  cta={tt("Cotizar seguro")}
                   doodle="levitate"
                   onClick={() => nav.go("seguros")}
                 />
@@ -81,9 +83,9 @@ export function HomePage({ nav }: { nav: Nav }) {
                 <PromoCard
                   bg="#dcfbec"
                   kicker="Fundora Earn"
-                  title="Tu dinero financia compras reales."
-                  body="Deposita fUSD en el pool y gana con la comisión de cada comercio."
-                  cta="Invertir en el pool"
+                  title={tt("Tu dinero financia compras reales.")}
+                  body={tt("Deposita fUSD en el pool y gana con la comisión de cada comercio.")}
+                  cta={tt("Invertir en el pool")}
                   doodle="plant"
                   onClick={() => nav.go("invertir")}
                 />
@@ -94,10 +96,10 @@ export function HomePage({ nav }: { nav: Nav }) {
               node: (
                 <PromoCard
                   bg="#e3f1fd"
-                  kicker="Para comercios"
-                  title="Cobra hoy, nosotros cobramos las cuotas."
-                  body="Un QR o un enlace de cobro, sin riesgo de impago."
-                  cta="Crear un cobro"
+                  kicker={tt("Para comercios")}
+                  title={tt("Cobra hoy, nosotros cobramos las cuotas.")}
+                  body={tt("Un QR o un enlace de cobro, sin riesgo de impago.")}
+                  cta={tt("Crear un cobro")}
                   doodle="strolling"
                   onClick={() => nav.go("comercios")}
                 />
@@ -124,6 +126,7 @@ export function HomePage({ nav }: { nav: Nav }) {
         <ProductRail nav={nav} />
       </div>
 
+      <RewardsStrip nav={nav} />
       <InsuranceStrip nav={nav} />
       <PayMethodsStrip nav={nav} />
 
@@ -138,7 +141,7 @@ export function HomePage({ nav }: { nav: Nav }) {
       <StoresStrip nav={nav} />
 
       <section>
-        <SectionTitle title="Explora categorías" action="Ver todas" onAction={() => nav.go("explorar")} />
+        <SectionTitle title={tt("Explora categorías")} action={tt("Ver todas")} onAction={() => nav.go("explorar")} />
         <CategoryTiles nav={nav} />
       </section>
 
@@ -153,7 +156,7 @@ function Financings({ nav }: { nav: Nav }) {
   const { plans, profile, loading, wallet } = useFundora();
   return (
     <div className="card px-5 pb-2 pt-5">
-      <SectionTitle title="Mis financiaciones" action="Ver todas" onAction={() => nav.go("financiacion")} />
+      <SectionTitle title={tt("Mis financiaciones")} action={tt("Ver todas")} onAction={() => nav.go("financiacion")} />
       <div className="divide-y divide-mist">
         {loading && wallet ? (
           <div className="flex flex-col gap-3 py-4">
@@ -166,15 +169,15 @@ function Financings({ nav }: { nav: Nav }) {
           <Empty
             compact
             doodle="unboxing"
-            title={wallet ? "Aún no tienes financiaciones" : "Tus compras, en cuotas"}
+            title={wallet ? tt("Aún no tienes financiaciones") : tt("Tus compras, en cuotas")}
             body={
               wallet
                 ? profile
-                  ? "Elige un producto, paga la inicial y lleva el resto en cuotas sin intereses."
-                  : "Abre tu perfil Fundora gratis y empieza en el nivel Semilla."
-                : "Conecta tu wallet para ver tus financiaciones y su calendario."
+                  ? tt("Elige un producto, paga la inicial y lleva el resto en cuotas sin intereses.")
+                  : tt("Abre tu perfil Fundora gratis y empieza en el nivel Semilla.")
+                : tt("Conecta tu wallet para ver tus financiaciones y su calendario.")
             }
-            action={wallet ? "Explorar ofertas" : "Conectar wallet"}
+            action={wallet ? tt("Explorar ofertas") : tt("Conectar wallet")}
             onAction={() => (wallet ? nav.go("explorar") : nav.openWallet())}
           />
         )}
@@ -188,8 +191,8 @@ function DreamsCard({ nav }: { nav: Nav }) {
     <button onClick={() => nav.go("invertir")} className="on-dark group relative min-h-[200px] overflow-hidden rounded-[1.375rem] bg-ink p-6 text-left text-white">
       <img src={asset("img/coin.jpg")} alt="" className="absolute bottom-0 right-0 h-full w-[52%] object-cover transition duration-700 group-hover:scale-105 [mask-image:linear-gradient(90deg,transparent,black_35%)]" />
       <div className="relative max-w-[62%]">
-        <h3 className="font-display text-[21px] font-bold leading-tight">Financia tus sueños</h3>
-        <p className="mt-2 text-[14.5px] leading-snug text-white/80">Desde tecnología hasta proyectos, en la blockchain de Cardano.</p>
+        <h3 className="font-display text-[21px] font-bold leading-tight">{tt("Financia tus sueños")}</h3>
+        <p className="mt-2 text-[14.5px] leading-snug text-white/80">{tt("Desde tecnología hasta proyectos, en la blockchain de Cardano.")}</p>
         <span className="btn-neon mt-5 inline-flex h-10 items-center gap-2 px-5 text-[14px]">
           Fundora Earn <ArrowRight size={16} weight="bold" />
         </span>
@@ -205,9 +208,8 @@ function InviteCard({ nav }: { nav: Nav }) {
       className="on-dark group relative flex min-h-[132px] items-center overflow-hidden rounded-[1.375rem] bg-[radial-gradient(120%_160%_at_0%_100%,#173a2c_0%,#0e1311_55%)] px-6 py-5 text-left text-white md:px-8"
     >
       <div className="relative z-10 max-w-[64%]">
-        <p className="font-display text-[20px] font-bold leading-tight md:text-[24px]">Paga a tiempo y sube de nivel</p>
-        <p className="mt-1 inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-white/85">
-          Más línea, más cuotas y menos inicial <ArrowRight size={16} weight="bold" className="transition group-hover:translate-x-0.5" />
+        <p className="font-display text-[20px] font-bold leading-tight md:text-[24px]">{tt("Paga a tiempo y sube de nivel")}</p>
+        <p className="mt-1 inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-white/85">{tt("Más línea, más cuotas y menos inicial")}{" "}<ArrowRight size={16} weight="bold" className="transition group-hover:translate-x-0.5" />
         </p>
       </div>
       <IconGift duo size={64} className="absolute right-[24%] top-1/2 hidden -translate-y-1/2 rotate-[-10deg] text-white md:block" />
@@ -222,15 +224,15 @@ function Stats({ nav }: { nav: Nav }) {
   const pending = plans.reduce((n, { plan }) => n + plan.remaining, 0n);
   const available = p ? lineLimit("main", p.level) - p.usedMain : lineLimit("main", 1);
   const cards: { icon: AppIcon; tone: string; label: string; value: string; link: string; go: Parameters<Nav["go"]>[0] }[] = [
-    { icon: ShoppingBag, tone: "bg-mint", label: "Acuerdos activos", value: wallet ? String(p?.activePlans ?? 0n) : "—", link: "Ver detalles", go: "financiacion" },
-    { icon: IconCalendar, tone: "bg-sky-soft", label: "Cuotas pendientes", value: wallet ? usd(pending) : "—", link: "Ver calendario", go: "cuotas" },
-    { icon: IconChart, tone: "bg-lav-soft", label: "Límite disponible", value: usd(available, 0), link: "Solicitar más", go: "club" },
+    { icon: ShoppingBag, tone: "bg-mint", label: tt("Acuerdos activos"), value: wallet ? String(p?.activePlans ?? 0n) : "—", link: tt("Ver detalles"), go: "financiacion" },
+    { icon: IconCalendar, tone: "bg-sky-soft", label: tt("Cuotas pendientes"), value: wallet ? usd(pending) : "—", link: tt("Ver calendario"), go: "cuotas" },
+    { icon: IconChart, tone: "bg-lav-soft", label: tt("Límite disponible"), value: usd(available, 0), link: tt("Solicitar más"), go: "club" },
     {
       icon: ShieldCheck,
       tone: "bg-[#fff3d6]",
-      label: "Historial verificado",
+      label: tt("Historial verificado"),
       value: !p ? "—" : p.latePayments === 0n ? "100%" : `${p.latePayments} atraso${p.latePayments === 1n ? "" : "s"}`,
-      link: "Ver actividad",
+      link: tt("Ver actividad"),
       go: "actividad",
     },
   ];
@@ -284,12 +286,12 @@ function RecentActivity({ nav }: { nav: Nav }) {
   const { activity, wallet } = useFundora();
   return (
     <div className="card px-5 pb-3 pt-5">
-      <SectionTitle title="Actividad reciente" action="Ver todas" onAction={() => nav.go("actividad")} className="mb-1" />
+      <SectionTitle title={tt("Actividad reciente")} action={tt("Ver todas")} onAction={() => nav.go("actividad")} className="mb-1" />
       <div className="divide-y divide-mist">
         {activity.slice(0, 3).map((a) => (
           <ActivityItem key={a.txHash} a={a} />
         ))}
-        {activity.length === 0 && <p className="py-4 text-[14px] text-slate">{wallet ? "Tus transacciones aparecerán aquí." : "Conecta tu wallet para ver tu actividad."}</p>}
+        {activity.length === 0 && <p className="py-4 text-[14px] text-slate">{wallet ? tt("Tus transacciones aparecerán aquí.") : tt("Conecta tu wallet para ver tu actividad.")}</p>}
       </div>
     </div>
   );

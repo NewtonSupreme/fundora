@@ -21,6 +21,7 @@ import {
 
 import { type Activity, pushActivity, rememberPlanLabel, rememberPlanProduct } from "./activity";
 import { clearPolicies, INSURER_ID, issuePolicy, quoteVehicle, savePolicy } from "./insurance";
+import { tt } from "../i18n";
 
 // Demo mode: the whole protocol simulated in the browser, with no wallet and
 // no chain. Every rule comes from the same off-chain library the validators
@@ -56,6 +57,9 @@ const MERCHANTS: [string, string, Merchant["line"], number][] = [
   ["ceibaseguros", "Ceiba Seguros", "main", 450],
   ["brujulaseguros", "Brújula Seguros", "main", 550],
 ];
+
+/** Merchant fee (basis points) of each demo merchant, as `just deploy` registers them. */
+export const MERCHANT_FEES: Record<string, number> = Object.fromEntries(MERCHANTS.map(([id, , , fee]) => [id, fee]));
 
 type DemoPlan = Plan & { txHash: string };
 
@@ -123,7 +127,7 @@ function seed(): DemoState {
   const option = quoteVehicle(car).find((o) => o.tier === "perdida-total")!;
   const insured = `${car.brand} ${car.model} ${car.year}`;
   const cover = newPlan(INSURER_ID, 3, option.premium, now - 5 * DAY, 0);
-  const coverName = `Póliza ${option.name} · ${insured}`;
+  const coverName = tt("Póliza {0} · {1}", option.name, insured);
   rememberPlanProduct(cover.planId, `policy:auto:${option.tier}`);
   rememberPlanLabel(cover.planId, { name: coverName, image: "cars" });
   clearPolicies(DEMO_KEY);
@@ -141,14 +145,14 @@ function seed(): DemoState {
 
   localStorage.removeItem(`fundora.activity.${DEMO_KEY}`);
   const log: Omit<Activity, "txHash">[] = [
-    { kind: "profile", title: "Perfil Fundora abierto", detail: "Nivel 1 · Semilla", at: now - 40 * DAY },
-    { kind: "deposit", title: "Depósito en el pool", amount: "$500.00", at: now - 30 * DAY },
-    { kind: "purchase", title: "Nuevo acuerdo creado", detail: "Audífonos Premium", amount: "$200.00", at: now - 38 * DAY },
-    { kind: "payment", title: "Cuota pagada exitosamente", detail: "Audífonos Premium", amount: "$33.33", at: now - 10 * DAY },
-    { kind: "purchase", title: "Nuevo acuerdo creado", detail: "Laptop Pro 14\"", amount: "$700.00", at: now - 12 * DAY },
-    { kind: "payment", title: "Cuota pagada exitosamente", detail: "Laptop Pro 14\"", amount: "$116.66", at: now - 3 * 3_600_000 },
-    { kind: "purchase", title: "Póliza emitida", detail: coverName, amount: usdText(option.premium), at: now - 5 * DAY },
-    { kind: "purchase", title: "Nuevo acuerdo creado", detail: "Mercado del mes", amount: "$75.00", at: now - 1 * DAY },
+    { kind: "profile", title: tt("Perfil Fundora abierto"), detail: tt("Nivel 1 · Semilla"), at: now - 40 * DAY },
+    { kind: "deposit", title: tt("Depósito en el pool"), amount: "$500.00", at: now - 30 * DAY },
+    { kind: "purchase", title: tt("Nuevo acuerdo creado"), detail: tt("Audífonos Premium"), amount: "$200.00", at: now - 38 * DAY },
+    { kind: "payment", title: tt("Cuota pagada exitosamente"), detail: tt("Audífonos Premium"), amount: "$33.33", at: now - 10 * DAY },
+    { kind: "purchase", title: tt("Nuevo acuerdo creado"), detail: tt("Laptop Pro 14\""), amount: "$700.00", at: now - 12 * DAY },
+    { kind: "payment", title: tt("Cuota pagada exitosamente"), detail: tt("Laptop Pro 14\""), amount: "$116.66", at: now - 3 * 3_600_000 },
+    { kind: "purchase", title: tt("Póliza emitida"), detail: coverName, amount: usdText(option.premium), at: now - 5 * DAY },
+    { kind: "purchase", title: tt("Nuevo acuerdo creado"), detail: tt("Mercado del mes"), amount: "$75.00", at: now - 1 * DAY },
   ];
   for (const a of log) pushActivity(DEMO_KEY, { ...a, txHash: hex(32) });
 
@@ -227,7 +231,7 @@ export class DemoLedger {
       profile: s.profile ? { utxo: fakeUtxo("aa".repeat(32)), profile: { ...s.profile } } : null,
       plans: s.plans.map(({ txHash, ...plan }) => ({ utxo: fakeUtxo(txHash), plan })),
       balance: { lovelace: s.lovelace, [DEMO_STABLE]: s.fusd, [DEMO_LP]: s.lp } as Record<string, bigint>,
-      address: "Wallet demo · datos de ejemplo",
+      address: tt("Wallet demo · datos de ejemplo"),
       keyHash: DEMO_KEY,
     };
   }
@@ -235,7 +239,7 @@ export class DemoLedger {
   // ------------------------------------------------ Fundora-shaped methods
 
   async openProfile(): Promise<BuiltTx> {
-    if (this.s.profile) throw new Error("Ya tienes un perfil Fundora");
+    if (this.s.profile) throw new Error(tt("Ya tienes un perfil Fundora"));
     return fakeTx(() =>
       this.commit(() => {
         this.s.profile = {
@@ -254,19 +258,19 @@ export class DemoLedger {
 
   async purchase(args: { merchantId: string; price: bigint; downPayment?: bigint }): Promise<{ built: BuiltTx; plan: Plan }> {
     const profile = this.s.profile;
-    if (!profile) throw new Error("Abre tu perfil Fundora primero");
+    if (!profile) throw new Error(tt("Abre tu perfil Fundora primero"));
     const m = MERCHANTS.find(([id]) => id === args.merchantId);
-    if (!m) throw new Error("Comercio desconocido");
+    if (!m) throw new Error(tt("Comercio desconocido"));
     const [, , line, fee] = m;
     const level = profile.level;
     const down = args.downPayment ?? minDownPayment(level, args.price);
     const q = quote(level, args.price, fee, down);
     const used = line === "daily" ? profile.usedDaily : profile.usedMain;
-    if (down < minDownPayment(level, args.price)) throw new Error("La inicial es menor que el mínimo de tu nivel");
-    if (used + q.principal > lineLimit(line, level)) throw new Error("La compra supera tu línea disponible");
-    if (q.principal < BigInt(installments(level))) throw new Error("El monto financiado es muy pequeño");
-    if (q.poolPayout > this.s.pool.liquidity) throw new Error("El pool no tiene liquidez suficiente");
-    if (this.s.fusd < down) throw new Error("Saldo fUSD insuficiente para la inicial");
+    if (down < minDownPayment(level, args.price)) throw new Error(tt("La inicial es menor que el mínimo de tu nivel"));
+    if (used + q.principal > lineLimit(line, level)) throw new Error(tt("La compra supera tu línea disponible"));
+    if (q.principal < BigInt(installments(level))) throw new Error(tt("El monto financiado es muy pequeño"));
+    if (q.poolPayout > this.s.pool.liquidity) throw new Error(tt("El pool no tiene liquidez suficiente"));
+    if (this.s.fusd < down) throw new Error(tt("Saldo fUSD insuficiente para la inicial"));
 
     const plan = newPlan(args.merchantId, level, args.price, Date.now(), 0, down);
     const { txHash: _ignored, ...view } = plan;
@@ -295,11 +299,11 @@ export class DemoLedger {
 
   async pay(utxo: UTxO): Promise<{ built: BuiltTx; onTime: boolean; amount: bigint }> {
     const plan = this.s.plans.find((p) => p.txHash === utxo.input.txHash);
-    if (!plan || !this.s.profile) throw new Error("Plan no encontrado");
+    if (!plan || !this.s.profile) throw new Error(tt("Plan no encontrado"));
     const onTime = Date.now() <= Number(plan.nextDue + plan.graceMs);
     const due = nextDueAmount(plan);
     const fee = onTime ? 0n : (due * plan.lateFeeBps) / BPS;
-    if (this.s.fusd < due + fee) throw new Error("Saldo fUSD insuficiente: usa Recargar");
+    if (this.s.fusd < due + fee) throw new Error(tt("Saldo fUSD insuficiente: usa Recargar"));
     return {
       onTime,
       amount: due + fee,
@@ -323,8 +327,8 @@ export class DemoLedger {
 
   async deposit(amount: bigint): Promise<{ built: BuiltTx; shares: bigint }> {
     const shares = Fundora.sharesFor(this.poolView(), amount);
-    if (amount <= 0n || shares <= 0n) throw new Error("Depósito muy pequeño");
-    if (this.s.fusd < amount) throw new Error("Saldo fUSD insuficiente");
+    if (amount <= 0n || shares <= 0n) throw new Error(tt("Depósito muy pequeño"));
+    if (this.s.fusd < amount) throw new Error(tt("Saldo fUSD insuficiente"));
     return {
       shares,
       built: fakeTx(() =>
@@ -340,7 +344,7 @@ export class DemoLedger {
 
   async withdraw(shares: bigint): Promise<{ built: BuiltTx; amount: bigint }> {
     const amount = Fundora.redeemValue(this.poolView(), shares);
-    if (shares <= 0n || amount <= 0n || shares > this.s.lp) throw new Error("Nada que retirar");
+    if (shares <= 0n || amount <= 0n || shares > this.s.lp) throw new Error(tt("Nada que retirar"));
     return {
       amount,
       built: fakeTx(() =>

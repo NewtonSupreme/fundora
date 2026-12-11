@@ -7,6 +7,7 @@ import { Clock3, IconChart, IconCoins, IconBag, IconCalendar, Info, ShieldCheck,
 import { ConnectPrompt, Panel, Skeleton, TxButton } from "../components/ui";
 import { pct, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
+import { tt } from "../i18n";
 
 // Average plan: half the price financed, paid over 3 installments 14 days
 // apart, so a financed dollar is out for ~28 days on average. Loss rate as in
@@ -51,19 +52,19 @@ export function InvestPage({ nav }: { nav: Nav }) {
             </span>
             <div>
               <p className="text-[13px] font-bold uppercase tracking-wider text-neon">Fundora Earn</p>
-              <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight text-white md:text-[34px]">Pool de crédito fUSD</h1>
+              <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight text-white md:text-[34px]">{tt("Pool de crédito fUSD")}</h1>
             </div>
           </div>
           <div className="relative mt-6 flex flex-wrap gap-x-10 gap-y-4 text-white">
-            <Kpi label="APR estimado" value={pool ? pct(apr * 100) : null} accent hint="Modelo: utilización × comisión media del comercio sobre lo financiado × rotación anual, menos pérdidas esperadas. No es una garantía." />
-            <Kpi label="Valor total (NAV)" value={pool ? usd(pool.nav, 0) : null} />
-            <Kpi label="Valor por fLP" value={pool ? `$${sharePrice.toFixed(4)}` : null} />
-            <Kpi label="Utilización" value={pool ? pct(utilization * 100) : null} />
+            <Kpi label={tt("APR estimado")} value={pool ? pct(apr * 100) : null} accent hint={tt("Modelo: utilización × comisión media del comercio sobre lo financiado × rotación anual, menos pérdidas esperadas. No es una garantía.")} />
+            <Kpi label={tt("Valor total (NAV)")} value={pool ? usd(pool.nav, 0) : null} />
+            <Kpi label={tt("Valor por fLP")} value={pool ? `$${sharePrice.toFixed(4)}` : null} />
+            <Kpi label={tt("Utilización")} value={pool ? pct(utilization * 100) : null} />
           </div>
           <div className="relative mt-5 flex flex-wrap gap-2 text-[12.5px] font-semibold text-white/85">
-            <Tag icon={<Unlock size={13} />}>Sin bloqueo: retira cuando quieras</Tag>
-            <Tag icon={<Sparkles size={13} />}>Rendimiento de comercio real</Tag>
-            <Tag icon={<ShieldCheck size={13} />}>Reglas en un contrato Aiken</Tag>
+            <Tag icon={<Unlock size={13} />}>{tt("Sin bloqueo: retira cuando quieras")}</Tag>
+            <Tag icon={<Sparkles size={13} />}>{tt("Rendimiento de comercio real")}</Tag>
+            <Tag icon={<ShieldCheck size={13} />}>{tt("Reglas en un contrato Aiken")}</Tag>
           </div>
         </div>
       </div>
@@ -74,12 +75,12 @@ export function InvestPage({ nav }: { nav: Nav }) {
             <PoolComposition />
             <Simulator apr={apr} />
             <div className="card p-6">
-              <p className="font-display text-lg font-bold">De dónde sale el rendimiento</p>
+              <p className="font-display text-lg font-bold">{tt("De dónde sale el rendimiento")}</p>
               <ol className="mt-4 grid grid-cols-1 gap-3 text-[14px] leading-relaxed text-slate md:grid-cols-3">
                 {[
-                  [IconBag, "Una compra", "Un cliente compra $150 con 50% de inicial. El pool adelanta al comercio los $75 menos su comisión de 4%: $69."],
-                  [IconCalendar, "Las cuotas", "El cliente paga $75 en 3 cuotas. El pool recupera $75 en ~6 semanas: +$6 (8.7%) sobre lo adelantado."],
-                  [IconChart, "Tu fLP sube", "Cada venta y cada recargo por mora (5%) suben el valor del pool. Tu fLP vale una parte fija del pool."],
+                  [IconBag, tt("Una compra"), tt("Un cliente compra $150 con 50% de inicial. El pool adelanta al comercio los $75 menos su comisión de 4%: $69.")],
+                  [IconCalendar, tt("Las cuotas"), tt("El cliente paga $75 en 3 cuotas. El pool recupera $75 en ~6 semanas: +$6 (8.7%) sobre lo adelantado.")],
+                  [IconChart, tt("Tu fLP sube"), tt("Cada venta y cada recargo por mora (5%) suben el valor del pool. Tu fLP vale una parte fija del pool.")],
                 ].map(([Icon, t, b], k) => (
                   <li key={t as string} className="rounded-2xl bg-fog p-4">
                     <div className="flex items-center gap-2.5">
@@ -98,11 +99,11 @@ export function InvestPage({ nav }: { nav: Nav }) {
           <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-4 lg:self-start">
             <TradeCard nav={nav} />
             <div className="card p-5">
-              <p className="font-display text-[16px] font-bold">Tu posición</p>
+              <p className="font-display text-[16px] font-bold">{tt("Tu posición")}</p>
               <div className="mt-3 grid grid-cols-3 gap-3">
                 <Mini label="fLP" value={formatUnits(lp)} />
-                <Mini label="Valor" value={usd(position)} />
-                <Mini label="Del pool" value={pct(share * 100)} />
+                <Mini label={tt("Valor")} value={usd(position)} />
+                <Mini label={tt("Del pool")} value={pct(share * 100)} />
               </div>
             </div>
           </div>
@@ -174,24 +175,22 @@ function PoolComposition() {
           </defs>
         </svg>
         <div className="absolute inset-0 grid place-content-center text-center">
-          <p className="text-[11px] text-slate">Utilización</p>
+          <p className="text-[11px] text-slate">{tt("Utilización")}</p>
           <p className="font-display tabular text-xl font-bold">{pool ? pct((out / total) * 100) : "—"}</p>
         </div>
       </div>
       <div>
-        <p className="text-[17px] font-extrabold">Composición del pool</p>
-        <p className="mt-1 text-sm text-slate">Todo es visible on-chain: el UTxO del pool guarda la liquidez y su datum lleva el crédito pendiente.</p>
+        <p className="text-[17px] font-extrabold">{tt("Composición del pool")}</p>
+        <p className="mt-1 text-sm text-slate">{tt("Todo es visible on-chain: el UTxO del pool guarda la liquidez y su datum lleva el crédito pendiente.")}</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-mist p-3">
             <p className="flex items-center gap-2 text-[12.5px] text-slate">
-              <span className="h-2.5 w-2.5 rounded-full bg-neon" /> Liquidez lista
-            </p>
+              <span className="h-2.5 w-2.5 rounded-full bg-neon" />{" "}{tt("Liquidez lista")}</p>
             {pool ? <p className="font-display tabular text-lg font-bold">{usd(pool.liquidity, 0)}</p> : <Skeleton className="mt-1 h-6 w-24" />}
           </div>
           <div className="rounded-xl border border-mist p-3">
             <p className="flex items-center gap-2 text-[12.5px] text-slate">
-              <span className="h-2.5 w-2.5 rounded-full bg-ink" /> Crédito en la calle
-            </p>
+              <span className="h-2.5 w-2.5 rounded-full bg-ink" />{" "}{tt("Crédito en la calle")}</p>
             {pool ? <p className="font-display tabular text-lg font-bold">{usd(pool.state.outstanding, 0)}</p> : <Skeleton className="mt-1 h-6 w-24" />}
           </div>
         </div>
@@ -210,38 +209,34 @@ function Simulator({ apr }: { apr: number }) {
   return (
     <div className="card p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-[17px] font-extrabold">Simula tu rendimiento</p>
-        <p className="text-[12px] text-slate">APR {apr > 0 ? "estimado" : "de referencia"} {pct(rate * 100)}</p>
+        <p className="text-[17px] font-extrabold">{tt("Simula tu rendimiento")}</p>
+        <p className="text-[12px] text-slate">APR {apr > 0 ? tt("estimado") : tt("de referencia")} {pct(rate * 100)}</p>
       </div>
       <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_200px]">
         <div>
-          <p className="text-sm text-slate">Si depositas</p>
+          <p className="text-sm text-slate">{tt("Si depositas")}</p>
           <p className="tabular font-display text-[32px] font-bold">${amount.toLocaleString("en-US")}</p>
-          <input type="range" min={100} max={20000} step={100} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="range mt-2 w-full" style={{ "--fill": `${((amount - 100) / 19900) * 100}%` } as CSSProperties} aria-label="Monto a depositar" />
+          <input type="range" min={100} max={20000} step={100} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="range mt-2 w-full" style={{ "--fill": `${((amount - 100) / 19900) * 100}%` } as CSSProperties} aria-label={tt("Monto a depositar")} />
           <div className="mt-4 flex gap-2">
             {[3, 6, 12].map((m) => (
               <button key={m} onClick={() => setMonths(m)} aria-pressed={months === m} className="chip h-10 flex-1 justify-center text-[14px]">
-                {m} meses
-              </button>
+                {tt("{0} meses", m)}</button>
             ))}
           </div>
-          <p className="mt-4 text-sm text-slate">
-            Ganarías aprox. <b className="tabular font-display text-[20px] text-deal">+${earned.toFixed(2)}</b> en {months} meses
-          </p>
+          <p className="mt-4 text-sm text-slate">{tt("Ganarías aprox.")}{" "}<b className="tabular font-display text-[20px] text-deal">+${earned.toFixed(2)}</b>{" "}{tt("en {0} meses", months)}</p>
         </div>
         <div className="flex h-[150px] items-end gap-3">
           {bars.map((b) => (
             <div key={b.m} className="flex flex-1 flex-col items-center gap-1">
               <span className="tabular text-[11px] font-bold">+${b.v.toFixed(0)}</span>
               <div className={`w-full rounded-t-lg transition-all duration-500 ${b.m === months ? "bg-gradient-to-t from-neon-2 to-neon" : "bg-mist"}`} style={{ height: `${(b.v / max) * 110}px` }} />
-              <span className="text-[11px] text-slate">{b.m}m</span>
+              <span className="text-[11px] text-slate">{tt("{0}m", b.m)}</span>
             </div>
           ))}
         </div>
       </div>
       <p className="mt-3 flex items-start gap-1.5 text-[11.5px] text-slate">
-        <Clock3 size={13} className="mt-0.5 shrink-0" /> Estimación, no garantía: depende de cuánto se use el pool y de la mora real.
-      </p>
+        <Clock3 size={13} className="mt-0.5 shrink-0" />{" "}{tt("Estimación, no garantía: depende de cuánto se use el pool y de la mora real.")}</p>
     </div>
   );
 }
@@ -269,24 +264,24 @@ function TradeCard({ nav }: { nav: Nav }) {
       <div className="grid grid-cols-2 border-b border-mist text-[15px] font-bold">
         {(["dep", "wd"] as const).map((t) => (
           <button key={t} onClick={() => switchTo(t)} className={`relative py-3.5 transition ${tab === t ? "text-ink" : "text-slate hover:text-ink"}`}>
-            {t === "dep" ? "Depositar" : "Retirar"}
+            {t === "dep" ? tt("Depositar") : tt("Retirar")}
             {tab === t && <span className="absolute inset-x-6 bottom-0 h-[3px] rounded-full bg-neon" />}
           </button>
         ))}
       </div>
       <div className="p-5">
         {!wallet ? (
-          <ConnectPrompt onConnect={nav.openWallet} body="Conecta una wallet en preprod (o abre el modo demo) para depositar fUSD y recibir fLP." />
+          <ConnectPrompt onConnect={nav.openWallet} body={tt("Conecta una wallet en preprod (o abre el modo demo) para depositar fUSD y recibir fLP.")} />
         ) : (
           <>
             <div className="flex items-center justify-between text-[13px] text-slate">
-              <span>{tab === "dep" ? "Monto" : "fLP a quemar"}</span>
+              <span>{tab === "dep" ? tt("Monto") : tt("fLP a quemar")}</span>
               <span>
-                Disponible: <b className="tabular text-ink">{formatUnits(max)}</b> {tab === "dep" ? "fUSD" : "fLP"}
+                {tt("Disponible:")} <b className="tabular text-ink">{formatUnits(max)}</b> {tab === "dep" ? "fUSD" : "fLP"}
               </span>
             </div>
             <div className="mt-1.5 flex items-center gap-2 rounded-2xl border-2 border-mist px-4 py-3 focus-within:border-ink">
-              <input value={value} onChange={(e) => setValue(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0.00" aria-label="Monto" className="tabular min-w-0 flex-1 bg-transparent font-display text-[28px] font-bold outline-none" />
+              <input value={value} onChange={(e) => setValue(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0.00" aria-label={tt("Monto")} className="tabular min-w-0 flex-1 bg-transparent font-display text-[28px] font-bold outline-none" />
               <span className="flex items-center gap-1.5 rounded-full bg-fog px-3 py-1.5 text-sm font-bold">
                 {tab === "dep" ? <IconCoins duo size={20} /> : <IconChart duo size={20} />}
                 {tab === "dep" ? "fUSD" : "fLP"}
@@ -295,38 +290,38 @@ function TradeCard({ nav }: { nav: Nav }) {
             <div className="mt-3 grid grid-cols-4 gap-2">
               {[25, 50, 75, 100].map((p) => (
                 <button key={p} onClick={() => setPct(p)} className="h-9 rounded-full bg-fog text-[13px] font-bold text-slate transition hover:bg-mist hover:text-ink">
-                  {p === 100 ? "MÁX" : `${p}%`}
+                  {p === 100 ? tt("MÁX") : `${p}%`}
                 </button>
               ))}
             </div>
             <dl className="mt-4 space-y-2 rounded-xl bg-paper p-3.5 text-[13px]">
               <div className="flex justify-between">
-                <dt className="text-slate">Recibes</dt>
-                <dd className="tabular font-extrabold">{tab === "dep" ? `${formatUnits(shares)} fLP` : usd(out)}</dd>
+                <dt className="text-slate">{tt("Recibes")}</dt>
+                <dd className="tabular font-extrabold">{tab === "dep" ? tt("{0} fLP", formatUnits(shares)) : usd(out)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate">Precio del fLP</dt>
+                <dt className="text-slate">{tt("Precio del fLP")}</dt>
                 <dd className="tabular font-semibold">{pool && pool.state.totalShares > 0n ? `$${(Number(pool.nav) / Number(pool.state.totalShares)).toFixed(4)}` : "$1.0000"}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate">Comisión de Fundora</dt>
+                <dt className="text-slate">{tt("Comisión de Fundora")}</dt>
                 <dd className="font-semibold text-moss">$0.00</dd>
               </div>
             </dl>
             <TxButton
-              label={tab === "dep" ? "Depositar" : "Retirar"}
+              label={tab === "dep" ? tt("Depositar") : tt("Retirar")}
               busyKey={tab === "dep" ? "deposit" : "withdraw"}
               disabled={invalid}
               className="btn-neon mt-4 w-full py-3.5 text-[15.5px]"
               onClick={() =>
                 void (tab === "dep"
-                  ? run("deposit", async (c) => (await c.deposit(amount)).built, { kind: "deposit", title: "Depósito en el pool", amount: usd(amount), success: "Depósito enviado" })
-                  : run("withdraw", async (c) => (await c.withdraw(amount)).built, { kind: "withdraw", title: "Retiro del pool", amount: usd(out), success: "Retiro enviado" })
+                  ? run("deposit", async (c) => (await c.deposit(amount)).built, { kind: "deposit", title: tt("Depósito en el pool"), amount: usd(amount), success: tt("Depósito enviado") })
+                  : run("withdraw", async (c) => (await c.withdraw(amount)).built, { kind: "withdraw", title: tt("Retiro del pool"), amount: usd(out), success: tt("Retiro enviado") })
                 ).then((h) => h && setValue(""))
               }
             />
             <p className="mt-2.5 text-center text-[11.5px] text-slate">
-              {tab === "dep" ? (config?.paused ? "Los depósitos están en pausa." : "Recibes fLP al instante. Sin plazo mínimo.") : "Los retiros nunca se pausan; se pagan con la liquidez del pool."}
+              {tab === "dep" ? (config?.paused ? tt("Los depósitos están en pausa.") : tt("Recibes fLP al instante. Sin plazo mínimo.")) : tt("Los retiros nunca se pausan; se pagan con la liquidez del pool.")}
             </p>
           </>
         )}

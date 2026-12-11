@@ -1,4 +1,5 @@
 import { type Plan, planStatus, UNIT } from "fundora-off-chain";
+import { tt } from "../i18n";
 
 // Fundora Seguros: insurance policies whose annual premium is financed with a
 // regular Fundora plan. The insurer is an approved merchant (main line): at the
@@ -47,8 +48,8 @@ export const INSURERS: Insurer[] = [
     deductibleFactor: 1,
     claimDays: 7,
     rating: 4.6,
-    network: "180 talleres y 95 clínicas aliadas",
-    perks: ["Atención 24/7", "Red nacional de aliados"],
+    network: tt("180 talleres y 95 clínicas aliadas"),
+    perks: [tt("Atención 24/7"), tt("Red nacional de aliados")],
     feeBps: 500,
   },
   {
@@ -59,8 +60,8 @@ export const INSURERS: Insurer[] = [
     deductibleFactor: 1.3,
     claimDays: 12,
     rating: 4.3,
-    network: "120 talleres y 60 clínicas aliadas",
-    perks: ["Prima más baja", "Deducible más alto"],
+    network: tt("120 talleres y 60 clínicas aliadas"),
+    perks: [tt("Prima más baja"), tt("Deducible más alto")],
     feeBps: 450,
   },
   {
@@ -71,8 +72,8 @@ export const INSURERS: Insurer[] = [
     deductibleFactor: 0.7,
     claimDays: 3,
     rating: 4.8,
-    network: "260 talleres y 140 clínicas aliadas",
-    perks: ["Siniestros pagados en 72 h", "Deducible más bajo"],
+    network: tt("260 talleres y 140 clínicas aliadas"),
+    perks: [tt("Siniestros pagados en 72 h"), tt("Deducible más bajo")],
     feeBps: 550,
   },
 ];
@@ -132,13 +133,13 @@ export const INSURANCE_LINES: {
   /** Cheapest annual premium, for "desde". */
   from: number;
 }[] = [
-  { kind: "auto", group: "vehiculos", name: "Carros y camionetas", headline: "RCV, pérdida total o cobertura amplia", from: 48 },
-  { kind: "moto", group: "vehiculos", name: "Motos", headline: "RCV y pérdida total para tu moto", from: 28 },
-  { kind: "salud", group: "personas", name: "Salud", headline: "Emergencias, hospitalización y consultas", from: 108 },
-  { kind: "vida", group: "personas", name: "Vida", headline: "Protege a tu familia si faltas", from: 11 },
-  { kind: "accidentes", group: "personas", name: "Accidentes personales", headline: "Muerte, invalidez y gastos médicos por accidente", from: 30 },
-  { kind: "funerario", group: "personas", name: "Funerario", headline: "Servicio completo para todo tu grupo familiar", from: 42 },
-  { kind: "hogar", group: "hogar", name: "Hogar", headline: "Incendio, robo, agua y responsabilidad civil", from: 45 },
+  { kind: "auto", group: "vehiculos", name: tt("Carros y camionetas"), headline: tt("RCV, pérdida total o cobertura amplia"), from: 48 },
+  { kind: "moto", group: "vehiculos", name: tt("Motos"), headline: tt("RCV y pérdida total para tu moto"), from: 28 },
+  { kind: "salud", group: "personas", name: tt("Salud"), headline: tt("Emergencias, hospitalización y consultas"), from: 108 },
+  { kind: "vida", group: "personas", name: tt("Vida"), headline: tt("Protege a tu familia si faltas"), from: 11 },
+  { kind: "accidentes", group: "personas", name: tt("Accidentes personales"), headline: tt("Muerte, invalidez y gastos médicos por accidente"), from: 30 },
+  { kind: "funerario", group: "personas", name: tt("Funerario"), headline: tt("Servicio completo para todo tu grupo familiar"), from: 42 },
+  { kind: "hogar", group: "hogar", name: tt("Hogar"), headline: tt("Incendio, robo, agua y responsabilidad civil"), from: 45 },
 ];
 
 export const lineOf = (kind: InsuranceKind) => INSURANCE_LINES.find((l) => l.kind === kind)!;
@@ -182,7 +183,7 @@ export function quoteVehicle(v: VehicleInput, year = new Date().getFullYear()): 
   const rcv = RCV_BASE[v.type] * use;
   const things = moto ? 1_500 : 3_000;
   const people = moto ? 3_000 : 6_000;
-  const rcvCover = [`Daños a terceros (cosas) hasta $${things.toLocaleString("en-US")}`, `Daños a terceros (personas) hasta $${people.toLocaleString("en-US")}`, "Asistencia legal y defensa penal", "Grúa 24 h dentro de la ciudad"];
+  const rcvCover = [tt("Daños a terceros (cosas) hasta ${0}", things.toLocaleString("en-US")), tt("Daños a terceros (personas) hasta ${0}", people.toLocaleString("en-US")), tt("Asistencia legal y defensa penal"), tt("Grúa 24 h dentro de la ciudad")];
 
   const totalAvailable = age <= TOTAL_MAX_AGE;
   const ampliaAvailable = age <= AMPLIA_MAX_AGE[v.type];
@@ -201,24 +202,24 @@ export function quoteVehicle(v: VehicleInput, year = new Date().getFullYear()): 
     },
     {
       tier: "perdida-total",
-      name: "Pérdida total + RCV",
+      name: tt("Pérdida total + RCV"),
       premium: usdUnits(total),
       sumInsured: usdUnits(value),
       deductible: usdUnits(Math.max(moto ? 100 : 200, value * 0.1)),
-      coverages: ["Todo lo del RCV", "Robo o hurto total del vehículo", "Daños mayores al 75% de su valor", "Indemnización por el valor asegurado"],
+      coverages: [tt("Todo lo del RCV"), tt("Robo o hurto total del vehículo"), tt("Daños mayores al 75% de su valor"), tt("Indemnización por el valor asegurado")],
       available: totalAvailable,
-      reason: totalAvailable ? undefined : `Solo para vehículos de hasta ${TOTAL_MAX_AGE} años.`,
+      reason: totalAvailable ? undefined : tt("Solo para vehículos de hasta {0} años.", TOTAL_MAX_AGE),
       recommended: totalAvailable && !ampliaAvailable,
     },
     {
       tier: "amplia",
-      name: "Cobertura amplia",
+      name: tt("Cobertura amplia"),
       premium: usdUnits(amplia),
       sumInsured: usdUnits(value),
       deductible: usdUnits(Math.max(moto ? 100 : 150, value * 0.02)),
-      coverages: ["Todo lo de pérdida total", "Choques y daños parciales", "Robo de partes y accesorios", "Fenómenos naturales y motín", "Vehículo sustituto 7 días"],
+      coverages: [tt("Todo lo de pérdida total"), tt("Choques y daños parciales"), tt("Robo de partes y accesorios"), tt("Fenómenos naturales y motín"), tt("Vehículo sustituto 7 días")],
       available: ampliaAvailable,
-      reason: ampliaAvailable ? undefined : `Solo para vehículos de hasta ${AMPLIA_MAX_AGE[v.type]} años.`,
+      reason: ampliaAvailable ? undefined : tt("Solo para vehículos de hasta {0} años.", AMPLIA_MAX_AGE[v.type]),
       recommended: ampliaAvailable,
     },
   ];
@@ -239,9 +240,9 @@ export function healthMonthly(age: number): number {
 }
 
 const HEALTH_TIERS = [
-  { tier: "esencial", name: "Esencial", factor: 1, sum: 5_000, deductible: 100, coverages: ["Emergencias 24 h", "Hospitalización y cirugía", "Consultas con especialistas", "Laboratorio e imagenología básica"] },
-  { tier: "plus", name: "Plus", factor: 1.65, sum: 15_000, deductible: 50, coverages: ["Todo lo de Esencial", "Maternidad", "Odontología preventiva", "Telemedicina ilimitada"] },
-  { tier: "premium", name: "Premium", factor: 2.6, sum: 40_000, deductible: 0, coverages: ["Todo lo de Plus", "Enfermedades graves", "Medicamentos ambulatorios al 50%", "Emergencias en el exterior"] },
+  { tier: "esencial", name: tt("Esencial"), factor: 1, sum: 5_000, deductible: 100, coverages: [tt("Emergencias 24 h"), tt("Hospitalización y cirugía"), tt("Consultas con especialistas"), tt("Laboratorio e imagenología básica")] },
+  { tier: "plus", name: "Plus", factor: 1.65, sum: 15_000, deductible: 50, coverages: [tt("Todo lo de Esencial"), tt("Maternidad"), tt("Odontología preventiva"), tt("Telemedicina ilimitada")] },
+  { tier: "premium", name: "Premium", factor: 2.6, sum: 40_000, deductible: 0, coverages: [tt("Todo lo de Plus"), tt("Enfermedades graves"), tt("Medicamentos ambulatorios al 50%"), tt("Emergencias en el exterior")] },
 ];
 
 export function quoteHealth({ age, dependents }: HealthInput): PolicyOption[] {
@@ -257,7 +258,7 @@ export function quoteHealth({ age, dependents }: HealthInput): PolicyOption[] {
     deductible: usdUnits(t.deductible),
     coverages: t.coverages,
     available: ok,
-    reason: ok ? undefined : `El titular debe tener entre 18 y ${HEALTH_MAX_AGE} años.`,
+    reason: ok ? undefined : tt("El titular debe tener entre 18 y {0} años.", HEALTH_MAX_AGE),
     recommended: ok && i === 1,
   }));
 }
@@ -275,13 +276,13 @@ export function quoteLife(age: number): PolicyOption[] {
   const ok = age >= 18 && age <= LIFE_MAX_AGE;
   return [10_000, 25_000, 50_000].map((sum, i) => ({
     tier: `vida-${sum / 1000}k`,
-    name: `Vida $${(sum / 1000).toFixed(0)}k`,
+    name: tt("Vida ${0}k", (sum / 1000).toFixed(0)),
     premium: usdUnits((sum / 1000) * lifeRate(age)),
     sumInsured: usdUnits(sum),
     deductible: 0n,
-    coverages: ["Fallecimiento por cualquier causa", "Invalidez total y permanente", "Anticipo del 30% por enfermedad terminal", ...(sum >= 25_000 ? ["Doble indemnización por accidente"] : [])],
+    coverages: [tt("Fallecimiento por cualquier causa"), tt("Invalidez total y permanente"), tt("Anticipo del 30% por enfermedad terminal"), ...(sum >= 25_000 ? [tt("Doble indemnización por accidente")] : [])],
     available: ok,
-    reason: ok ? undefined : `El asegurado debe tener entre 18 y ${LIFE_MAX_AGE} años.`,
+    reason: ok ? undefined : tt("El asegurado debe tener entre 18 y {0} años.", LIFE_MAX_AGE),
     recommended: ok && i === 1,
   }));
 }
@@ -295,13 +296,13 @@ export function quoteAccidents(age: number, risk: "oficina" | "campo"): PolicyOp
     [20_000, 84],
   ].map(([sum, premium], i) => ({
     tier: `ap-${sum! / 1000}k`,
-    name: `Accidentes $${sum! / 1000}k`,
+    name: tt("Accidentes ${0}k", sum! / 1000),
     premium: usdUnits(premium! * k),
     sumInsured: usdUnits(sum!),
     deductible: 0n,
-    coverages: ["Muerte accidental", "Invalidez parcial o total por accidente", `Gastos médicos por accidente hasta $${((sum! * 0.2) / 1000).toFixed(0)}k`, "Cobertura 24 h, en el trabajo y fuera de él"],
+    coverages: [tt("Muerte accidental"), tt("Invalidez parcial o total por accidente"), tt("Gastos médicos por accidente hasta ${0}k", ((sum! * 0.2) / 1000).toFixed(0)), tt("Cobertura 24 h, en el trabajo y fuera de él")],
     available: ok,
-    reason: ok ? undefined : "El asegurado debe tener entre 18 y 70 años.",
+    reason: ok ? undefined : tt("El asegurado debe tener entre 18 y 70 años."),
     recommended: ok && i === 1,
   }));
 }
@@ -309,11 +310,11 @@ export function quoteAccidents(age: number, risk: "oficina" | "campo"): PolicyOp
 export function quoteFuneral(members: number): PolicyOption[] {
   const n = Math.max(1, Math.min(8, Math.floor(members)));
   return [
-    { tier: "funerario-basico", name: "Básico", monthly: 3.5, coverages: ["Servicio funerario completo", "Capilla velatoria 24 h", "Traslado dentro del estado"] },
-    { tier: "funerario-plus", name: "Plus", monthly: 5, coverages: ["Todo lo de Básico", "Traslado nacional", "Parcela o cremación", "Asistencia psicológica"] },
+    { tier: "funerario-basico", name: tt("Básico"), monthly: 3.5, coverages: [tt("Servicio funerario completo"), tt("Capilla velatoria 24 h"), tt("Traslado dentro del estado")] },
+    { tier: "funerario-plus", name: "Plus", monthly: 5, coverages: [tt("Todo lo de Básico"), tt("Traslado nacional"), tt("Parcela o cremación"), tt("Asistencia psicológica")] },
   ].map((t, i) => ({
     tier: t.tier,
-    name: `Funerario ${t.name}`,
+    name: tt("Funerario {0}", t.name),
     premium: usdUnits(t.monthly * n * 12),
     sumInsured: usdUnits(t.monthly === 5 ? 3_000 : 1_800),
     deductible: 0n,
@@ -332,8 +333,8 @@ export function quoteHome({ type, building, contents }: HomeInput): PolicyOption
   const ok = b + c >= 5_000 && b <= 500_000;
   const base = b * (type === "casa" ? 0.0022 : 0.0016);
   return [
-    { tier: "hogar-basico", name: "Hogar Básico", premium: Math.max(45, base + c * 0.0035), coverages: ["Incendio y explosión", "Daños por agua", "Responsabilidad civil familiar $5k"] },
-    { tier: "hogar-total", name: "Hogar Total", premium: Math.max(65, base * 1.35 + c * 0.0055), coverages: ["Todo lo de Básico", "Robo de contenidos", "Terremoto e inundación", "Cerrajería, plomería y electricidad 24 h"] },
+    { tier: "hogar-basico", name: tt("Hogar Básico"), premium: Math.max(45, base + c * 0.0035), coverages: [tt("Incendio y explosión"), tt("Daños por agua"), tt("Responsabilidad civil familiar $5k")] },
+    { tier: "hogar-total", name: tt("Hogar Total"), premium: Math.max(65, base * 1.35 + c * 0.0055), coverages: [tt("Todo lo de Básico"), tt("Robo de contenidos"), tt("Terremoto e inundación"), tt("Cerrajería, plomería y electricidad 24 h")] },
   ].map((t, i) => ({
     tier: t.tier,
     name: t.name,
@@ -342,7 +343,7 @@ export function quoteHome({ type, building, contents }: HomeInput): PolicyOption
     deductible: usdUnits(Math.max(100, b * 0.01)),
     coverages: t.coverages,
     available: ok,
-    reason: ok ? undefined : "La suma asegurada debe estar entre $5.000 y $500.000.",
+    reason: ok ? undefined : tt("La suma asegurada debe estar entre $5.000 y $500.000."),
     recommended: ok && i === 1,
   }));
 }
@@ -370,12 +371,12 @@ export function issuePolicy(draft: PolicyDraft, planId: string, at = Date.now())
 export type PolicyState = "vigente" | "pagada" | "gracia" | "suspendida" | "anulada" | "vencida";
 
 export const POLICY_STATE: Record<PolicyState, { label: string; tone: "ok" | "warn" | "bad" | "muted"; detail: string }> = {
-  vigente: { label: "Vigente", tone: "ok", detail: "Cuotas al día: estás protegido." },
-  pagada: { label: "Vigente · pagada", tone: "ok", detail: "Prima pagada por completo." },
-  gracia: { label: "Vigente · paga pronto", tone: "warn", detail: "Tu cuota venció: estás en los días de gracia." },
-  suspendida: { label: "Suspendida", tone: "bad", detail: "Cuota en mora: la cobertura se reactiva al pagarla." },
-  anulada: { label: "Anulada", tone: "bad", detail: "El plan pasó a pérdida por mora." },
-  vencida: { label: "Vencida", tone: "muted", detail: "Terminó su año de vigencia. Renuévala." },
+  vigente: { label: tt("Vigente"), tone: "ok", detail: tt("Cuotas al día: estás protegido.") },
+  pagada: { label: tt("Vigente · pagada"), tone: "ok", detail: tt("Prima pagada por completo.") },
+  gracia: { label: tt("Vigente · paga pronto"), tone: "warn", detail: tt("Tu cuota venció: estás en los días de gracia.") },
+  suspendida: { label: tt("Suspendida"), tone: "bad", detail: tt("Cuota en mora: la cobertura se reactiva al pagarla.") },
+  anulada: { label: tt("Anulada"), tone: "bad", detail: tt("El plan pasó a pérdida por mora.") },
+  vencida: { label: tt("Vencida"), tone: "muted", detail: tt("Terminó su año de vigencia. Renuévala.") },
 };
 
 /**

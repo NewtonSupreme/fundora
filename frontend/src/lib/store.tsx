@@ -14,6 +14,7 @@ import { type Activity, type ActivityKind, loadActivity, pushActivity } from "./
 import { asset } from "./catalog";
 import { createProvider, DEPLOYMENT, explorerTx, NETWORK } from "./chain";
 import { DEMO_KEY, DEMO_LP, DEMO_STABLE, DemoLedger } from "./demo";
+import { tt } from "../i18n";
 
 // App state: the protocol as the chain shows it, the connected CIP-30 wallet,
 // and `run`, which builds, signs (in the wallet) and submits a transaction,
@@ -87,7 +88,7 @@ export const useFundora = () => {
 
 const WALLET_KEY = "fundora.wallet";
 const DEMO_FLAG = "fundora.demo";
-const DEMO_WALLET: WalletInfo = { key: "demo", name: "Wallet demo", icon: asset("img/mark.png") };
+const DEMO_WALLET: WalletInfo = { key: "demo", name: tt("Wallet demo"), icon: asset("img/mark.png") };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function installedWallets(): WalletInfo[] {
@@ -100,7 +101,7 @@ function installedWallets(): WalletInfo[] {
 
 const errorText = (e: unknown) => {
   const raw = e instanceof Error ? e.message : typeof e === "object" && e && "info" in e ? String((e as { info: unknown }).info) : String(e);
-  if (/declined|refused|cancel|reject/i.test(raw)) return "Firma cancelada en la wallet.";
+  if (/declined|refused|cancel|reject/i.test(raw)) return tt("Firma cancelada en la wallet.");
   return raw.length > 280 ? `${raw.slice(0, 280)}…` : raw;
 };
 
@@ -187,14 +188,14 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
         const enabled = (await entry.enable()) as unknown as TxWallet & { getNetworkId: () => Promise<number> };
         const networkId = await enabled.getNetworkId();
         if (networkId !== (NETWORK === "mainnet" ? 1 : 0)) {
-          throw new Error(`Cambia tu wallet a la red ${NETWORK} y vuelve a conectar.`);
+          throw new Error(tt("Cambia tu wallet a la red {0} y vuelve a conectar.", NETWORK));
         }
         setApi(enabled);
         setWallet({ key, name: entry.name, icon: entry.icon });
         localStorage.setItem(WALLET_KEY, key);
-        notify({ tone: "success", title: `${entry.name} conectada`, body: `Red ${NETWORK}` });
+        notify({ tone: "success", title: tt("{0} conectada", entry.name), body: tt("Red {0}", NETWORK) });
       } catch (e) {
-        notify({ tone: "error", title: "No se pudo conectar la wallet", body: errorText(e) });
+        notify({ tone: "error", title: tt("No se pudo conectar la wallet"), body: errorText(e) });
       } finally {
         setConnecting(false);
       }
@@ -232,17 +233,17 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
           await built.submit();
           pushActivity(DEMO_KEY, { kind: opts.kind, title: opts.title, detail: opts.detail, amount: opts.amount, method: opts.method, txHash: built.txHash, at: Date.now() });
           setDemoTick((t) => t + 1);
-          notify({ tone: "success", title: opts.success, body: "Simulado en modo demo, sin blockchain." });
+          notify({ tone: "success", title: opts.success, body: tt("Simulado en modo demo, sin blockchain.") });
           return built.txHash;
         } catch (e) {
-          notify({ tone: "error", title: "No se pudo completar", body: errorText(e) });
+          notify({ tone: "error", title: tt("No se pudo completar"), body: errorText(e) });
           return null;
         } finally {
           setBusy(null);
         }
       }
       if (!client || !api) {
-        notify({ tone: "info", title: "Conecta tu wallet", body: "Necesitas una wallet CIP-30 en preprod." });
+        notify({ tone: "info", title: tt("Conecta tu wallet"), body: tt("Necesitas una wallet CIP-30 en preprod.") });
         return null;
       }
       setBusy(label);
@@ -254,7 +255,7 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
         if (snap.keyHash) {
           setActivity(pushActivity(snap.keyHash, { kind: opts.kind, title: opts.title, detail: opts.detail, amount: opts.amount, method: opts.method, txHash: hash, at: Date.now() }));
         }
-        notify({ tone: "success", title: opts.success, body: "Confirmando en la blockchain…", href: explorerTx(hash) });
+        notify({ tone: "success", title: opts.success, body: tt("Confirmando en la blockchain…"), href: explorerTx(hash) });
         // Refresh as soon as the transaction is on chain.
         void (async () => {
           for (let i = 0; i < 45; i++) {
@@ -266,7 +267,7 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
         })();
         return hash;
       } catch (e) {
-        notify({ tone: "error", title: "La transacción no se envió", body: errorText(e) });
+        notify({ tone: "error", title: tt("La transacción no se envió"), body: errorText(e) });
         return null;
       } finally {
         setBusy(null);
@@ -279,7 +280,7 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(DEMO_FLAG, "1");
     if (!ledger.current) ledger.current = new DemoLedger(() => setDemoTick((t) => t + 1));
     setDemo(true);
-    notify({ tone: "info", title: "Modo demo activado", body: "Datos de ejemplo simulados en tu navegador con las reglas del contrato." });
+    notify({ tone: "info", title: tt("Modo demo activado"), body: tt("Datos de ejemplo simulados en tu navegador con las reglas del contrato.") });
   }, [notify]);
 
   const exitDemo = useCallback(() => {
@@ -290,7 +291,7 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
   const demoAdvance = useCallback(
     (days: number) => {
       ledger.current?.advance(days);
-      notify({ tone: "info", title: `Avanzaste ${days} días`, body: "Las fechas de tus cuotas se acercaron. Paga tarde y verás el recargo." });
+      notify({ tone: "info", title: tt("Avanzaste {0} días", days), body: tt("Las fechas de tus cuotas se acercaron. Paga tarde y verás el recargo.") });
     },
     [notify],
   );
@@ -304,7 +305,7 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
     ...snap,
     ...(demoSnap ?? {}),
     deployed: demoSnap ? true : DEPLOYMENT !== null,
-    providerName: demoSnap ? "Simulador local" : providerName,
+    providerName: demoSnap ? tt("Simulador local") : providerName,
     loading: demoSnap ? false : loading,
     error: demoSnap ? null : error,
     client,

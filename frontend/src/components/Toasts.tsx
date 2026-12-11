@@ -1,6 +1,7 @@
 import { CheckCircle2, ExternalLink, Info, X, XCircle } from "./icons";
 
 import { useFundora } from "../lib/store";
+import { tt } from "../i18n";
 
 export function Toasts() {
   const { toasts, dismiss } = useFundora();
@@ -16,12 +17,11 @@ export function Toasts() {
               <p className="font-bold">{t.title}</p>
               {t.body && <p className="mt-0.5 break-words text-sm text-white/70">{t.body}</p>}
               {t.href && (
-                <a href={t.href} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-neon hover:underline">
-                  Ver en Cardanoscan <ExternalLink size={13} />
+                <a href={t.href} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-neon hover:underline">{tt("Ver en Cardanoscan")}{" "}<ExternalLink size={13} />
                 </a>
               )}
             </div>
-            <button aria-label="Cerrar" onClick={() => dismiss(t.id)} className="-mr-1 -mt-1 grid h-9 w-9 place-items-center self-start rounded-full text-white/60 hover:bg-white/10 hover:text-white">
+            <button aria-label={tt("Cerrar")} onClick={() => dismiss(t.id)} className="-mr-1 -mt-1 grid h-9 w-9 place-items-center self-start rounded-full text-white/60 hover:bg-white/10 hover:text-white">
               <X size={16} />
             </button>
           </div>

@@ -7,6 +7,7 @@ import { PageHeader, Panel, SectionTitle, Skeleton } from "../components/ui";
 import { CATEGORIES, MERCHANT_BRAND, MERCHANT_CATEGORY } from "../lib/catalog";
 import { shortHash } from "../lib/format";
 import { useFundora } from "../lib/store";
+import { tt } from "../i18n";
 
 const hexToText = (hex: string) => new TextDecoder().decode(new Uint8Array(hex.match(/../g)?.map((b) => parseInt(b, 16)) ?? []));
 
@@ -14,7 +15,7 @@ export function MerchantsPage({ nav }: { nav: Nav }) {
   const { merchants, loading, demo } = useFundora();
   return (
     <>
-      <PageHeader title="Comercios" subtitle="Comercios aprobados en el registro on-chain de Fundora. Reciben el precio completo al instante, menos su comisión, y Fundora asume el riesgo de cobro." />
+      <PageHeader title={tt("Comercios")} subtitle={tt("Comercios aprobados en el registro on-chain de Fundora. Reciben el precio completo al instante, menos su comisión, y Fundora asume el riesgo de cobro.")} />
       <Panel>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {loading && merchants.length === 0 && [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-48" />)}
@@ -32,14 +33,13 @@ export function MerchantsPage({ nav }: { nav: Nav }) {
                 <div className="p-4 pt-11">
                   <p className="font-display text-[17px] font-bold leading-tight">{merchant.name}</p>
                   {MERCHANT_BRAND[id]?.tagline && <p className="mt-0.5 text-[13px] text-slate">{MERCHANT_BRAND[id].tagline}</p>}
-                  <p className="mt-1 text-[12.5px] font-medium text-slate">{cat?.label ?? "Cotidiano"} · {merchant.line === "daily" ? "Línea cotidiana" : "Línea principal"}</p>
+                  <p className="mt-1 text-[12.5px] font-medium text-slate">{cat?.label ?? tt("Cotidiano")} · {merchant.line === "daily" ? tt("Línea cotidiana") : tt("Línea principal")}</p>
                   <div className="mt-3 flex items-center justify-between text-[13px]">
                     <span className="flex items-center gap-1 font-semibold text-deal">
-                      <CheckCircle2 size={16} weight="fill" /> Verificado
-                    </span>
-                    <span className="rounded-full bg-fog px-2.5 py-1 font-bold text-ink">Comisión {Number(merchant.feeBps) / 100}%</span>
+                      <CheckCircle2 size={16} weight="fill" />{" "}{tt("Verificado")}</span>
+                    <span className="rounded-full bg-fog px-2.5 py-1 font-bold text-ink">{tt("Comisión")}{" "}{Number(merchant.feeBps) / 100}%</span>
                   </div>
-                  {!demo && <p className="mt-2 font-mono text-[11px] text-slate">UTxO {shortHash(utxo.input.txHash)}#{utxo.input.outputIndex}</p>}
+                  {!demo && <p className="mt-2 font-mono text-[11px] text-slate">{tt("UTxO {0}#{1}", shortHash(utxo.input.txHash), utxo.input.outputIndex)}</p>}
                 </div>
               </button>
             );
@@ -52,12 +52,12 @@ export function MerchantsPage({ nav }: { nav: Nav }) {
 
         <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_1fr]">
           <div className="card p-6">
-            <SectionTitle title="¿Tienes un negocio? Vende más con Fundora" />
+            <SectionTitle title={tt("¿Tienes un negocio? Vende más con Fundora")} />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {[
-                [IconHandCoins, "Cobro inmediato", "El pool de liquidez te paga en la misma transacción en que el cliente compra."],
-                [IconPercent, "Comisión clara", "3% cotidiano (mercado, farmacia), 4% general, 5% restaurantes, 6% online."],
-                [IconStore, "Sin riesgo de cobro", "Las cuotas las cobra el contrato; la mora la absorbe el pool, no tu negocio."],
+                [IconHandCoins, tt("Cobro inmediato"), tt("El pool de liquidez te paga en la misma transacción en que el cliente compra.")],
+                [IconPercent, tt("Comisión clara"), tt("3% cotidiano (mercado, farmacia), 4% general, 5% restaurantes, 6% online.")],
+                [IconStore, tt("Sin riesgo de cobro"), tt("Las cuotas las cobra el contrato; la mora la absorbe el pool, no tu negocio.")],
               ].map(([Icon, t, b]) => {
                 const I = Icon as typeof IconStore;
                 return (
@@ -73,11 +73,11 @@ export function MerchantsPage({ nav }: { nav: Nav }) {
             </div>
           </div>
           <div className="card-dark p-6">
-            <p className="font-display text-lg font-bold">Cómo se aprueba un comercio</p>
+            <p className="font-display text-lg font-bold">{tt("Cómo se aprueba un comercio")}</p>
             <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-white/80">
-              <li>Verificación del negocio (KYB) fuera de la cadena.</li>
-              <li>El administrador del protocolo acuña su NFT de registro con su comisión, su línea y su dirección de cobro.</li>
-              <li>Desde ese momento puede vender a crédito: el contrato exige que cada venta le pague el precio menos su comisión.</li>
+              <li>{tt("Verificación del negocio (KYB) fuera de la cadena.")}</li>
+              <li>{tt("El administrador del protocolo acuña su NFT de registro con su comisión, su línea y su dirección de cobro.")}</li>
+              <li>{tt("Desde ese momento puede vender a crédito: el contrato exige que cada venta le pague el precio menos su comisión.")}</li>
             </ol>
           </div>
         </div>
