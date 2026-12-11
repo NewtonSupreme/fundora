@@ -4,7 +4,7 @@ _Última actualización: 11 de diciembre de 2026 · Versión 0.1 (prototipo en r
 
 Fundora presta dinero de un pool financiado por otras personas, así que debe saber quiénes son sus clientes, impedir que criminales lo usen y, aun así, proteger la privacidad de cada persona. Esta política describe el protocolo de registro, los niveles de verificación y los controles de prevención de legitimación de capitales y financiamiento del terrorismo (PLC/FT) diseñados para el lanzamiento, siguiendo el enfoque basado en riesgo de las Recomendaciones del GAFI. Se adaptará a las normas del regulador financiero y de la unidad de inteligencia financiera de cada país antes de que Fundora maneje dinero real.
 
-**En este prototipo la verificación se simula en el navegador y los contratos todavía no la verifican.** El diseño de abajo es cómo funcionará en el lanzamiento.
+**Proveedor: [Didit](https://didit.me).** Con las claves de Didit configuradas, el nivel 2 se hace con Didit: documento de identidad, prueba de vida pasiva, comparación facial y revisión de listas (AML), en la página de verificación de Didit integrada en la app (o en el teléfono con un código QR). Un pequeño servidor (`frontend/server/didit.ts`) guarda la clave de API, crea cada sesión ligada al key hash de la wallet, lee la decisión de Didit, comprueba que pertenece a esa wallet y deriva la atestación; los webhooks firmados de Didit se verifican (HMAC-SHA256, ventana de 5 minutos). Sin las claves, la verificación se simula en el navegador. En ambos casos los contratos todavía no comprueban la atestación: el diseño de abajo es cómo funcionará en el lanzamiento.
 
 ## 1. Niveles de verificación
 

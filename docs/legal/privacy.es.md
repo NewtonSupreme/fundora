@@ -29,7 +29,9 @@ En el lanzamiento, la verificación de identidad la hará un **proveedor KYC aut
 
 El proveedor conserva los registros de verificación durante el plazo que exige la ley de prevención de legitimación de capitales (normalmente 5 años después de terminada la relación) y luego los elimina.
 
-**En este prototipo la verificación es simulada.** Las imágenes que eliges se procesan solo en la memoria de tu navegador para mostrar una vista previa, nunca se suben y se descartan al salir de la pantalla.
+**Proveedor: Didit.** Cuando la app está configurada con Didit (didit.me), las fotos del documento, la selfie en video y la revisión de listas las captura y procesa Didit, en su propia página de verificación integrada en la app o abierta en tu teléfono. El servidor de Fundora solo le pide a Didit la decisión, comprueba que pertenece a tu wallet y entrega el nivel, las fechas, la atestación y un aprobado o no por cada revisión: ningún nombre, número de documento, fecha de nacimiento ni imagen llega a la app ni al almacenamiento de tu navegador. A los datos que procesa Didit se les aplica su propia política de privacidad.
+
+**Sin Didit configurado, la verificación es simulada.** En ese caso las imágenes que eliges se procesan solo en la memoria de tu navegador para mostrar una vista previa, nunca se suben y se descartan al salir de la pantalla.
 
 ## 5. Servicios de terceros que usa la app
 

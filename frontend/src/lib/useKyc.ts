@@ -28,11 +28,21 @@ export function useKyc() {
     [keyHash],
   );
 
+  /** Keeps a record the verification server returned (Didit). */
+  const adopt = useCallback(
+    (r: KycRecord) => {
+      if (!keyHash) return;
+      saveKyc(keyHash, r);
+      listeners.forEach((l) => l());
+    },
+    [keyHash],
+  );
+
   const reset = useCallback(() => {
     if (!keyHash) return;
     saveKyc(keyHash, null);
     listeners.forEach((l) => l());
   }, [keyHash]);
 
-  return { record, tier: tierOf(record), owner: keyHash, complete, reset };
+  return { record, tier: tierOf(record), owner: keyHash, complete, adopt, reset };
 }

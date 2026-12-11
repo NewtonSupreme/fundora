@@ -32,6 +32,7 @@ import {
   ShieldCheck,
   ShoppingBag,
 } from "../components/icons";
+import { FirstSteps } from "../components/Onboarding";
 import { PlanRow } from "../components/PlanRow";
 import { Empty, SectionTitle, Skeleton } from "../components/ui";
 import type { Activity } from "../lib/activity";
@@ -111,6 +112,8 @@ export function HomePage({ nav }: { nav: Nav }) {
           <ProfileCard nav={nav} />
         </div>
       </div>
+
+      <FirstSteps nav={nav} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-end">
         <Lines nav={nav} />

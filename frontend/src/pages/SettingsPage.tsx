@@ -5,6 +5,7 @@ import { DEPLOYMENT, explorerAddress, explorerPolicy, explorerTx, NETWORK } from
 import { useFundora } from "../lib/store";
 import { locale, LOCALES, setLocale, tt } from "../i18n";
 import { detectionNote } from "../components/LanguagePicker";
+import { openTour } from "../components/Onboarding";
 
 const DAY = 86_400_000;
 const span = (ms: number) => (ms >= DAY ? tt("{0} días", ms / DAY) : ms >= 3_600_000 ? tt("{0} h", ms / 3_600_000) : tt("{0} s", ms / 1000));
@@ -46,6 +47,13 @@ export function SettingsPage() {
           <p className="mt-2.5 text-xs text-slate">
             {detectionNote()} {tt("Puedes compartir un enlace en otro idioma con ?lang=en, ?lang=pt, ?lang=zh…")}
           </p>
+        </div>
+        <div className="card mt-5 flex flex-wrap items-center justify-between gap-3 p-5">
+          <div>
+            <p className="font-bold">{tt("Introducción a Fundora")}</p>
+            <p className="text-[13.5px] text-slate">{tt("Las cinco pantallas de bienvenida: cuotas, niveles, cashback y seguridad.")}</p>
+          </div>
+          <button onClick={() => (localStorage.removeItem("fundora.firststeps.hidden"), openTour())} className="btn-ghost px-5 py-2.5 text-sm">{tt("Ver la introducción")}</button>
         </div>
         {config && (
           <div className="card mt-5 p-5">

@@ -12,7 +12,7 @@
     "predev": "npm run blueprint",
     "dev": "vite",
     "prebuild": "npm run blueprint",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && vite build",
     "preview": "vite preview",
     "pretest": "npm run blueprint",
     "test": "vitest run --passWithNoTests"

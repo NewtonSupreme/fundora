@@ -4,7 +4,7 @@ _Last updated: December 11, 2026 · Version 0.1 (testnet prototype)_
 
 Fundora lends money from a pool funded by other people, so it must know who its customers are, stop criminals from using it, and still protect each person's privacy. This policy describes the registration protocol, the verification tiers and the anti-money-laundering (AML) controls designed for launch, following the risk-based approach of the FATF Recommendations. It will be adapted to the rules of each country's financial regulator and financial intelligence unit before Fundora handles real money.
 
-**In this prototype, verification is simulated in the browser and the contracts do not yet check it.** The design below is how it will work at launch.
+**Provider: [Didit](https://didit.me).** With the Didit keys configured, tier 2 runs through Didit: ID document, passive liveness, face match and AML screening, in Didit's verification page embedded in the app (or on the phone through a QR code). A small server (`frontend/server/didit.ts`) holds the API key, creates each session bound to the wallet's key hash, reads Didit's decision, checks that it belongs to that wallet and derives the attestation; signed Didit webhooks are verified (HMAC-SHA256, 5-minute window). Without the keys, the verification is simulated in the browser. In both cases the contracts do not check the attestation yet: the design below is how it will work at launch.
 
 ## 1. Verification tiers
 

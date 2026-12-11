@@ -1,10 +1,11 @@
 // Identity verification (KYC) tiers, as designed in docs/legal/kyc.*.md.
 //
-// At launch a licensed KYC provider runs the checks and signs an attestation;
-// only its hash reaches Fundora and, later, the profile-opening transaction.
-// In this prototype the provider is simulated in the browser: no document,
-// selfie or contact detail is stored or sent anywhere, only the tier, the
-// dates and the attestation hash, in this browser's local storage.
+// A KYC provider runs the checks and an attestation is derived from the
+// result; only its hash reaches Fundora and, later, the profile-opening
+// transaction. With Didit configured (frontend/server/didit.ts) the checks are
+// real and run on Didit's side; without it they are simulated in the browser.
+// Either way the app keeps only the tier, the dates and the attestation hash,
+// in this browser's local storage.
 
 export type KycTier = 0 | 1 | 2;
 
@@ -27,7 +28,7 @@ export type KycRecord = {
   expires: number;
   /** sha256 of the attestation preimage, hex. */
   attestation: string;
-  provider: "demo";
+  provider: "demo" | "didit";
 };
 
 export const tierOf = (r: KycRecord | null, now = Date.now()): KycTier => (r && r.expires > now ? r.tier : 0);

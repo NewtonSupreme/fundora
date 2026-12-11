@@ -151,6 +151,13 @@ Eternl…) on preprod with some test ADA from the
 [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet), then press
 **Recargar** to mint test fUSD, open your profile, and finance a purchase.
 
+**Real identity verification (optional).** Set `DIDIT_API_KEY` and
+`DIDIT_WORKFLOW_ID` (a Didit workflow with ID verification, liveness, face
+match and AML) in `frontend/.env.local`; the dev server then prints
+`KYC: Didit`. `DIDIT_WORKFLOW_ID_BASIC` adds a lighter tier-1 workflow and
+`DIDIT_WEBHOOK_SECRET` enables `POST /api/kyc/webhook`. These variables have
+no `VITE_` prefix, so they are never bundled into the browser code.
+
 **No wallet? Use demo mode.** Open `http://localhost:5173/?demo` (or press
 *Probar demo*). The whole protocol runs in the browser on sample data, with
 the same rules the validators enforce (they come from the same off-chain
@@ -217,14 +224,28 @@ What the app does:
   merchant-fee split), security and privacy, and the six languages. Scroll
   reveals, a highlighter headline and the Open Doodles mascots animate it;
   everything is still when the system asks for reduced motion.
-- **Identity verification** (*Verificación*): the KYC tiers of the
-  registration protocol. Tier 1 asks for name, date of birth (18+), email and
-  a phone confirmed with a one-time code, then screens sanctions and PEP
-  lists; tier 2 adds an identity document and a liveness selfie. The result
-  is an anonymous attestation, `sha256(version | wallet key hash | tier |
-  expiry | nonce)`, valid for 24 months. In this prototype the provider is
-  simulated: pictures stay in the browser's memory and only the tier, dates
-  and hash are kept, in local storage.
+- **Onboarding**: a five-screen welcome on the first visit (installments,
+  levels, cashback, security, then "how do you want to start": demo, wallet
+  or just browse), each with an animated scene and a mascot, swipeable, with
+  keyboard support and reduced motion respected. Then a **First steps**
+  checklist on the home page follows the person from connecting a wallet to
+  their first on-time installment, one next action at a time. *Settings*
+  replays the welcome.
+- **Identity verification** (*Verificación*), **with [Didit](https://didit.me)**:
+  the KYC tiers of the registration protocol. With Didit keys set, tier 2
+  runs Didit's hosted verification inside the app (ID document, passive
+  liveness, face match and AML screening), with a QR code to continue on the
+  phone; a review or a rejection is shown check by check, and a session in
+  manual review is picked up again on the next visit. The API key never
+  reaches the browser: a small server in the Vite dev and preview servers
+  ([`frontend/server/didit.ts`](frontend/server/didit.ts)) creates the
+  session bound to the wallet's key hash, releases the decision only to that
+  wallet and verifies Didit's signed webhooks. Without keys, the flow is
+  simulated in the browser (contact details, one-time code, screening,
+  document, selfie). Either way the result is an anonymous attestation,
+  `sha256(version | wallet key hash | tier | expiry | nonce)`, valid for 24
+  months or until the document expires, and only the tier, dates and hash
+  are kept.
 - **Trust center** (*Centro de confianza*): the Terms of Use, Privacy Policy,
   Security page and Registration, KYC and AML Policy, rendered from
   [`docs/legal`](docs/legal) in English and Spanish.
@@ -267,7 +288,9 @@ otherwise to `CARDANO_NETWORK` (preprod) through Blockfrost, Demeter or Koios.
   while paused, and more.
 - **Off-chain** (`vitest`): datum and redeemer codecs against the on-chain
   layout, level table, quotes, schedules, settings round-trips.
-- **Frontend** (`vitest`, 61 tests): KYC tiers, attestations and input checks, cashback rates, streaks and caps, the
+- **Frontend** (`vitest`, 72 tests): the Didit server (decision to tier and
+  attestation, wallet binding, document-expiry cap, webhook signatures, the
+  routes against a stand-in Didit API), KYC tiers, attestations and input checks, cashback rates, streaks and caps, the
   purchase projection and fee split, redemption rounding, payment-method
   quotes, insurance pricing, the demo engine, language detection, and a check
   that every text in the app has a translation, with the same placeholders,
@@ -276,7 +299,8 @@ otherwise to `CARDANO_NETWORK` (preprod) through Blockfrost, Demeter or Koios.
   devnet): deploy the protocol, open a profile, see the chain reject an
   under-sized down payment, buy, pay on time (level up), pay late (fee, level
   down), close the plan (NFT burned), check the LP's profit, pause (purchases
-  and deposits stop, withdrawals don't).
+  and deposits stop, withdrawals don't). Passes on Yaci DevKit 0.12 (Docker
+  distribution on Windows): the full cycle takes about 7 minutes.
 
 ## Repository layout
 

@@ -157,6 +157,14 @@ puerto Blockfrost de Demeter, `blockfrost1…`). Conecta cualquier wallet CIP-30
 [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet) y pulsa
 **Recargar** para acuñar fUSD de prueba, abrir tu perfil y financiar una compra.
 
+**Verificación de identidad real (opcional).** Pon `DIDIT_API_KEY` y
+`DIDIT_WORKFLOW_ID` (un workflow de Didit con verificación de documento,
+prueba de vida, comparación facial y AML) en `frontend/.env.local`; el
+servidor de desarrollo mostrará `KYC: Didit`. `DIDIT_WORKFLOW_ID_BASIC`
+agrega un workflow más ligero para el nivel 1 y `DIDIT_WEBHOOK_SECRET` activa
+`POST /api/kyc/webhook`. Estas variables no llevan el prefijo `VITE_`, así
+que nunca entran al código del navegador.
+
 **¿Sin wallet? Usa el modo demo.** Abre `http://localhost:5173/?demo` (o pulsa
 *Probar demo*). Todo el protocolo corre en el navegador con datos de ejemplo y
 con las mismas reglas que hacen cumplir los validadores (vienen de la misma
@@ -207,15 +215,29 @@ Qué hace la app:
   privacidad, y los seis idiomas. La animan revelados al hacer scroll, un
   titular resaltado y las mascotas de Open Doodles; todo queda quieto cuando
   el sistema pide reducir el movimiento.
-- **Verificación de identidad**: los niveles de KYC del protocolo de
-  registro. El nivel 1 pide nombre, fecha de nacimiento (18+), correo y un
-  teléfono confirmado con un código de un solo uso, y revisa listas de
-  sanciones y PEP; el nivel 2 agrega documento de identidad y una selfie con
-  prueba de vida. El resultado es una atestación anónima, `sha256(versión |
-  key hash de la wallet | nivel | vencimiento | nonce)`, válida por 24 meses.
-  En este prototipo el proveedor es simulado: las imágenes se quedan en la
-  memoria del navegador y solo se guardan el nivel, las fechas y el hash, en
-  el almacenamiento local.
+- **Onboarding**: una bienvenida de cinco pantallas en la primera visita
+  (cuotas, niveles, cashback, seguridad y luego "¿cómo quieres empezar?":
+  demo, wallet o solo mirar), cada una con una escena animada y una mascota,
+  con gesto de deslizar, teclado y movimiento reducido respetado. Después, la
+  lista **Primeros pasos** en Inicio acompaña a la persona desde conectar la
+  wallet hasta su primera cuota pagada a tiempo, con una sola acción
+  siguiente a la vez. *Configuración* vuelve a mostrar la bienvenida.
+- **Verificación de identidad**, **con [Didit](https://didit.me)**: los
+  niveles de KYC del protocolo de registro. Con las claves de Didit, el nivel
+  2 abre la verificación de Didit dentro de la app (documento, prueba de
+  vida pasiva, comparación facial y revisión de listas AML), con un código QR
+  para seguir en el teléfono; una revisión manual o un rechazo se muestran
+  revisión por revisión, y una sesión en revisión se retoma en la siguiente
+  visita. La clave de API nunca llega al navegador: un pequeño servidor
+  dentro de los servidores de desarrollo y vista previa de Vite
+  ([`frontend/server/didit.ts`](frontend/server/didit.ts)) crea la sesión
+  ligada al key hash de la wallet, entrega la decisión solo a esa wallet y
+  verifica los webhooks firmados de Didit. Sin claves, el flujo se simula en
+  el navegador (datos de contacto, código, listas, documento y selfie). En
+  ambos casos el resultado es una atestación anónima, `sha256(versión | key
+  hash de la wallet | nivel | vencimiento | nonce)`, válida por 24 meses o
+  hasta que venza el documento, y solo se guardan el nivel, las fechas y el
+  hash.
 - **Centro de confianza**: los Términos de uso, la Política de privacidad, la
   página de Seguridad y la Política de registro, KYC y prevención de
   legitimación de capitales, generados desde [`docs/legal`](docs/legal) en
@@ -282,7 +304,10 @@ Los comandos van a una devnet local cuando hay una activa (`INDEXER_URL` en
 - **Off-chain** (`vitest`): codificación de datums y redeemers contra el
   formato on-chain, tabla de niveles, cotizaciones, calendarios e ida y vuelta
   de Settings.
-- **Frontend** (`vitest`, 61 tests): niveles de KYC, atestaciones y validación de datos, tasas de cashback, rachas y topes, la
+- **Frontend** (`vitest`, 72 tests): el servidor de Didit (de la decisión
+  al nivel y la atestación, el vínculo con la wallet, el tope por vencimiento
+  del documento, las firmas de los webhooks y las rutas contra una API de
+  Didit simulada), niveles de KYC, atestaciones y validación de datos, tasas de cashback, rachas y topes, la
   proyección de una compra y el reparto de la comisión, el redondeo del canje,
   cotizaciones de métodos de pago, precios de seguros, el motor del modo demo,
   la detección de idioma y una verificación de que cada texto de la app tiene
@@ -292,7 +317,8 @@ Los comandos van a una devnet local cuando hay una activa (`INDEXER_URL` en
   rechaza una inicial insuficiente, comprar, pagar a tiempo (sube de nivel),
   pagar tarde (recargo, baja de nivel), cerrar el plan (se quema el NFT),
   verificar la ganancia del LP y pausar (se detienen compras y depósitos, los
-  retiros no).
+  retiros no). Pasa en Yaci DevKit 0.12 (distribución Docker en Windows): el
+  ciclo completo tarda unos 7 minutos.
 
 ## Estructura del repositorio
 

@@ -201,7 +201,7 @@ slides.push(`
     <img class="shot" src="../docs/app-kyc.jpg">
   </div>
   <div style="display:flex;gap:14px;margin-top:30px;flex-wrap:wrap">
-    ${[t("Checkout with live rates", "Checkout con tasas en vivo"), t("Rewards and cashback", "Recompensas y cashback"), t("Insurance in installments", "Seguros en cuotas"), t("Merchant QR and links", "QR y enlaces de cobro"), t("Liquidity pool", "Pool de liquidez"), t("Identity verification", "Verificación de identidad"), t("6 languages, auto-detected", "6 idiomas, detectados solos")].map((s) => `<span class="pill" style="font-size:19px;padding:9px 18px">${s}</span>`).join("")}
+    ${[t("Checkout with live rates", "Checkout con tasas en vivo"), t("Rewards and cashback", "Recompensas y cashback"), t("Insurance in installments", "Seguros en cuotas"), t("Merchant QR and links", "QR y enlaces de cobro"), t("Liquidity pool", "Pool de liquidez"), t("Identity verification with Didit", "Verificación de identidad con Didit"), t("6 languages, auto-detected", "6 idiomas, detectados solos")].map((s) => `<span class="pill" style="font-size:19px;padding:9px 18px">${s}</span>`).join("")}
   </div>
   ${foot(5, t("Product", "Producto"))}
 </section>`);
@@ -331,7 +331,7 @@ slides.push(`
     <div class="card">
       <h3>${t("KYC by tiers", "KYC por niveles")}</h3>
       <ul class="ticks" style="margin-top:22px;gap:14px">
-        ${[t("Tier 1: name, 18+, email, phone code, sanctions and PEP screening, up to $500", "Nivel 1: nombre, 18+, correo, código al teléfono, listas de sanciones y PEP, hasta $500"), t("Tier 2: ID document and liveness selfie, up to $5,000", "Nivel 2: documento y selfie con prueba de vida, hasta $5.000"), t("Only an anonymous attestation hash reaches Fundora", "A Fundora solo llega un hash de atestación anónimo"), t("One identity, one profile: the defense against sybil credit lines", "Una identidad, un perfil: la defensa contra líneas sybil")].map((s) => `<li style="font-size:22px">${s}</li>`).join("")}
+        ${[t("Tier 1: name, 18+, email, phone code, sanctions and PEP screening, up to $500", "Nivel 1: nombre, 18+, correo, código al teléfono, listas de sanciones y PEP, hasta $500"), t("Tier 2 with Didit: ID document, liveness, face match and AML, up to $5,000", "Nivel 2 con Didit: documento, prueba de vida, rostro y AML, hasta $5.000"), t("Only an anonymous attestation hash reaches Fundora", "A Fundora solo llega un hash de atestación anónimo"), t("One identity, one profile: the defense against sybil credit lines", "Una identidad, un perfil: la defensa contra líneas sybil")].map((s) => `<li style="font-size:22px">${s}</li>`).join("")}
       </ul>
     </div>
     <div>
@@ -345,7 +345,7 @@ slides.push(`
 // 11 · what's built
 const nums = [
   ["59", t("validator tests, each breaking one rule", "tests del validador, cada uno rompe una regla")],
-  ["61", t("frontend tests, incl. translation coverage", "tests del frontend, con cobertura de traducciones")],
+  ["72", t("frontend tests, incl. the Didit server and translations", "tests del frontend, con el servidor de Didit y las traducciones")],
   ["19", t("screens: app, Trust Center and marketing site", "pantallas: app, centro de confianza y sitio")],
   ["6", t("languages, detected on arrival", "idiomas, detectados al entrar")],
   ["1", t("Aiken script for the whole protocol", "script Aiken para todo el protocolo")],
@@ -365,8 +365,8 @@ slides.push(`
 
 // 12 · go-to-market and roadmap
 const phases = [
-  [t("Now", "Hoy"), t("Hackathon", "Hackathon"), [t("Protocol and app on preprod", "Protocolo y app en preprod"), t("Demo mode, 6 languages", "Modo demo, 6 idiomas"), t("KYC and legal design", "Diseño de KYC y legal")], true],
-  [t("Next", "Después"), t("Hardening", "Endurecimiento"), [t("Independent audit, bug bounty", "Auditoría independiente, bug bounty"), t("Multisig admin", "Administrador multifirma"), t("KYC provider + attestation in the validator", "Proveedor KYC + atestación en el validador")]],
+  [t("Now", "Hoy"), t("Hackathon", "Hackathon"), [t("Protocol and app on preprod", "Protocolo y app en preprod"), t("Demo mode, onboarding, 6 languages", "Modo demo, onboarding, 6 idiomas"), t("Didit KYC, legal policies", "KYC con Didit, políticas legales")], true],
+  [t("Next", "Después"), t("Hardening", "Endurecimiento"), [t("Independent audit, bug bounty", "Auditoría independiente, bug bounty"), t("Multisig admin", "Administrador multifirma"), t("Attestation checked in the validator", "Atestación verificada en el validador")]],
   [t("Pilot", "Piloto"), t("Venezuela", "Venezuela"), [t("Tech and grocery merchants in one city", "Comercios de tecnología y mercado en una ciudad"), t("Capped pool in USDM", "Pool con tope en USDM"), t("Pago móvil on-ramp partner", "Aliado on-ramp para Pago móvil")]],
   [t("Scale", "Escala"), t("Latin America", "Latinoamérica"), [t("Spanish and Portuguese markets", "Mercados en español y portugués"), t("Merchant SDK and point of sale", "SDK y punto de venta para comercios"), t("Identus credentials, DAO parameters", "Credenciales Identus, parámetros por DAO")]],
 ];

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { BuyModal } from "./components/BuyModal";
+import { useTour, WelcomeTour } from "./components/Onboarding";
 import { BottomNav, Sidebar } from "./components/Sidebar";
 import { SimulatorModal } from "./components/SimulatorModal";
 import { readPaymentLink, StoreModal } from "./components/StoreModal";
@@ -8,6 +9,7 @@ import { Toasts } from "./components/Toasts";
 import { Topbar } from "./components/Topbar";
 import { DemoBar, NotDeployed } from "./components/ui";
 import { WalletModal } from "./components/WalletModal";
+import { consumeDiditReturn } from "./lib/didit";
 import { useFundora } from "./lib/store";
 import type { Product } from "./lib/catalog";
 import { ActivityPage } from "./pages/ActivityPage";
@@ -63,6 +65,9 @@ export type Nav = {
   payInStore: () => void;
 };
 
+// Coming back from Didit (?verificationSessionId=…) lands on the verification page.
+consumeDiditReturn();
+
 const readHash = (): { page: Page; query: string } => {
   const [page, query = ""] = window.location.hash.replace(/^#\/?/, "").split("?");
   return { page: (page || "inicio") as Page, query: decodeURIComponent(query) };
@@ -75,6 +80,7 @@ export function App() {
   const [simulating, setSimulating] = useState(false);
   const [inStore, setInStore] = useState(false);
   const { deployed, demo } = useFundora();
+  const tour = useTour();
 
   useEffect(() => {
     const onHash = () => {
@@ -159,6 +165,7 @@ export function App() {
       {walletOpen && <WalletModal onClose={() => setWalletOpen(false)} />}
       {simulating && <SimulatorModal onClose={() => setSimulating(false)} nav={nav} />}
       {inStore && <StoreModal onClose={() => setInStore(false)} nav={nav} />}
+      {tour.open && route.page !== "legal" && route.page !== "verificacion" && <WelcomeTour nav={nav} onClose={tour.close} />}
       <Toasts />
     </div>
   );

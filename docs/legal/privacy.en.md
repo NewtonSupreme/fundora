@@ -29,7 +29,9 @@ At launch, identity verification will be performed by a **licensed KYC provider*
 
 The provider keeps verification records for the period that anti-money-laundering law requires (typically 5 years after the relationship ends) and deletes them afterwards.
 
-**In this prototype the verification is simulated.** Images you choose are processed only in your browser's memory to show a preview, are never uploaded and are discarded when you leave the screen.
+**Provider: Didit.** When the app is configured with Didit (didit.me), the document photos, the video selfie and the sanctions screening are captured and processed by Didit, in its own verification page embedded in the app or opened on your phone. The Fundora server only asks Didit for the decision, checks that it belongs to your wallet and passes on the tier, the dates, the attestation and a pass or fail per check: no name, document number, date of birth or image reaches the app or your browser storage. Didit's own privacy policy applies to the data it processes.
+
+**Without Didit configured, the verification is simulated.** Images you choose are then processed only in your browser's memory to show a preview, are never uploaded and are discarded when you leave the screen.
 
 ## 5. Third-party services the app calls
 

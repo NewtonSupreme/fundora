@@ -475,6 +475,23 @@ a,
   animation: scan 2.2s ease-in-out infinite;
 }
 
+/* Onboarding tour: screens slide in from the direction you move. */
+@keyframes tour-in-right {
+  from { opacity: 0; transform: translateX(36px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tour-in-left {
+  from { opacity: 0; transform: translateX(-36px); }
+  to { opacity: 1; transform: none; }
+}
+.tour-in-right { animation: tour-in-right 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.tour-in-left { animation: tour-in-left 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes tour-float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-8px) rotate(2deg); }
+}
+.tour-float { animation: tour-float 4.5s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .sheet,
@@ -489,7 +506,10 @@ a,
   .float,
   .scan-line,
   .reveal,
-  .grow-bar {
+  .grow-bar,
+  .tour-in-right,
+  .tour-in-left,
+  .tour-float {
     animation: none;
     transition: none;
   }

@@ -1,11 +1,12 @@
 import { LEVELS } from "fundora-off-chain";
+import QRCode from "qrcode";
 import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 import type { Nav } from "../App";
 import { Doodle } from "../components/Art";
-import { BadgeCheck, Check, CheckCircle2, IconPhone, IconScan, IconUser, Info, Loader2, Lock, ShieldCheck } from "../components/icons";
+import { AlertTriangle, BadgeCheck, Check, CheckCircle2, Clock3, ExternalLink, IconPhone, IconScan, IconUser, Info, Loader2, Lock, RotateCcw, ShieldCheck, XCircle } from "../components/icons";
 import { ConnectPrompt, PageHeader, Panel } from "../components/ui";
-import { tt } from "../i18n";
+import { locale, tt } from "../i18n";
 import { date, shortHash } from "../lib/format";
 import {
   type DocType,
@@ -21,10 +22,25 @@ import {
   validName,
   validPhone,
 } from "../lib/kyc";
+import {
+  type KycCheck,
+  type KycProvider,
+  type KycResult,
+  kycConfig,
+  loadPending,
+  type Pending,
+  readDiditMessage,
+  savePending,
+  sessionResult,
+  startSession,
+  takeReturnedSession,
+  waitForResult,
+} from "../lib/didit";
+import type { KycRecord } from "../lib/kyc";
 import { useFundora } from "../lib/store";
 import { useKyc } from "../lib/useKyc";
 
-type Step = "datos" | "codigo" | "listas" | "documento" | "selfie" | "listo";
+type Step = "datos" | "codigo" | "listas" | "documento" | "selfie" | "antes" | "didit" | "listo";
 
 const STEP_LABEL: Record<Step, string> = {
   datos: tt("Tus datos"),
@@ -32,6 +48,8 @@ const STEP_LABEL: Record<Step, string> = {
   listas: tt("Revisión"),
   documento: tt("Documento"),
   selfie: tt("Selfie"),
+  antes: tt("Antes de empezar"),
+  didit: tt("Verificación"),
   listo: tt("Listo"),
 };
 
@@ -49,6 +67,23 @@ export function KycPage({ nav }: { nav: Nav }) {
   const [target, setTarget] = useState<KycTier | null>(null);
   const level = profile?.profile.level ?? 1;
   const need = requiredTier(level);
+  const provider = useKycProvider();
+  const [pending, setPending] = useState<Pending | null>(() => loadPending(keyHash));
+
+  // A session finished in another tab or on a phone comes back as ?verificationSessionId=…
+  useEffect(() => {
+    if (!keyHash) return setPending(null);
+    const back = takeReturnedSession();
+    if (back) savePending(keyHash, { sessionId: back, tier: 2, startedAt: Date.now() });
+    setPending(loadPending(keyHash));
+  }, [keyHash]);
+
+  const verified = (r: KycRecord) => {
+    kyc.adopt(r);
+    if (keyHash) savePending(keyHash, null);
+    setPending(null);
+    notify({ tone: "success", title: tt("Identidad verificada"), body: tt("Nivel {0} · vigente hasta el {1}", r.tier, date(r.expires)) });
+  };
 
   return (
     <>
@@ -89,8 +124,21 @@ export function KycPage({ nav }: { nav: Nav }) {
                 </div>
               )}
 
+              {pending && target === null && provider === "didit" && (
+                <PendingCard
+                  pending={pending}
+                  owner={keyHash}
+                  onVerified={verified}
+                  onClear={() => (savePending(keyHash, null), setPending(null))}
+                />
+              )}
+
               {target !== null ? (
                 <Flow
+                  provider={provider === "didit" ? "didit" : "demo"}
+                  owner={keyHash}
+                  onVerified={verified}
+                  onPending={(p) => (savePending(keyHash, p), setPending(p))}
                   from={kyc.tier}
                   target={target}
                   onCancel={() => setTarget(null)}
@@ -132,10 +180,21 @@ export function KycPage({ nav }: { nav: Nav }) {
                 </p>
               </div>
               <div className="card p-5">
-                <p className="flex items-center gap-2 font-bold"><ShieldCheck size={18} />{" "}{tt("Prototipo")}</p>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate">
-                  {tt("Aquí la verificación es simulada: las imágenes que elijas se quedan en la memoria de tu navegador y se descartan al salir. En mainnet, abrir un perfil exigirá la atestación del proveedor.")}
-                </p>
+                {provider === "didit" ? (
+                  <>
+                    <p className="flex items-center gap-2 font-bold"><ShieldCheck size={18} />{" "}{tt("Verificación con Didit")}</p>
+                    <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate">
+                      {tt("Didit, nuestro proveedor de verificación, revisa tu documento, tu rostro y las listas de sanciones. Fundora recibe solo el resultado: aprobado o no, y la atestación.")}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="flex items-center gap-2 font-bold"><ShieldCheck size={18} />{" "}{tt("Prototipo")}</p>
+                    <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate">
+                      {tt("Aquí la verificación es simulada: las imágenes que elijas se quedan en la memoria de tu navegador y se descartan al salir. En mainnet, abrir un perfil exigirá la atestación del proveedor.")}
+                    </p>
+                  </>
+                )}
                 <button onClick={() => nav.go("legal", "kyc")} className="link mt-3 text-[14px] font-semibold">{tt("Leer la política de KYC")}</button>
               </div>
               <Doodle name="selfie" className="mx-auto hidden h-44 w-44 xl:block" />
@@ -147,9 +206,26 @@ export function KycPage({ nav }: { nav: Nav }) {
   );
 }
 
-function Flow({ from, target, onCancel, onDone, onFinish }: { from: KycTier; target: KycTier; onCancel: () => void; onDone: () => Promise<unknown>; onFinish: () => void }) {
+type FlowProps = {
+  provider: KycProvider;
+  owner: string;
+  from: KycTier;
+  target: KycTier;
+  onCancel: () => void;
+  onDone: () => Promise<unknown>;
+  onVerified: (r: KycRecord) => void;
+  onPending: (p: Pending | null) => void;
+  onFinish: () => void;
+};
+
+function Flow({ provider, owner, from, target, onCancel, onDone, onVerified, onPending, onFinish }: FlowProps) {
   // Fixed when the flow starts: finishing it raises the current tier, which must not change the steps.
-  const [steps] = useState<Step[]>(() => [...(from < 1 ? (["datos", "codigo", "listas"] as Step[]) : []), ...(target >= 2 ? (["documento", "selfie"] as Step[]) : []), "listo"]);
+  const [steps] = useState<Step[]>(() =>
+    provider === "didit"
+      ? ["antes", "didit", "listo"]
+      : [...(from < 1 ? (["datos", "codigo", "listas"] as Step[]) : []), ...(target >= 2 ? (["documento", "selfie"] as Step[]) : []), "listo"],
+  );
+  const [granted, setGranted] = useState<KycTier>(target);
   const [i, setI] = useState(0);
   const step = steps[i]!;
   const next = () => setI((n) => Math.min(n + 1, steps.length - 1));
@@ -185,7 +261,17 @@ function Flow({ from, target, onCancel, onDone, onFinish }: { from: KycTier; tar
         {step === "listas" && <ScreeningStep busy={saving} onNext={() => (isLastCheck("listas") ? void finishWith() : next())} />}
         {step === "documento" && <DocumentStep onCancel={from >= 1 ? onCancel : undefined} onNext={next} />}
         {step === "selfie" && <SelfieStep busy={saving} onNext={() => void finishWith()} />}
-        {step === "listo" && <DoneStep tier={target} onFinish={onFinish} />}
+        {step === "antes" && <BeforeStep onCancel={onCancel} onNext={next} />}
+        {step === "didit" && (
+          <DiditStep
+            owner={owner}
+            tier={target >= 2 ? 2 : 1}
+            onCancel={onCancel}
+            onPending={onPending}
+            onVerified={(r) => (onVerified(r), setGranted(r.tier), next())}
+          />
+        )}
+        {step === "listo" && <DoneStep tier={granted} onFinish={onFinish} />}
       </div>
     </div>
   );
@@ -463,6 +549,299 @@ function StepTitle({ icon, title, body }: { icon: ReactNode; title: string; body
       <div>
         <h2 className="font-display text-xl font-bold leading-tight">{title}</h2>
         <p className="mt-1 text-[14px] text-slate">{body}</p>
+      </div>
+    </div>
+  );
+}
+
+// ---- Didit ----
+
+function useKycProvider(): KycProvider | "loading" {
+  const [p, setP] = useState<KycProvider | "loading">("loading");
+  useEffect(() => {
+    let live = true;
+    void kycConfig().then((c) => live && setP(c.provider));
+    return () => void (live = false);
+  }, []);
+  return p;
+}
+
+const CHECK_LABEL: Record<KycCheck["name"], string> = {
+  document: tt("Documento de identidad"),
+  liveness: tt("Prueba de vida"),
+  face: tt("Rostro igual al del documento"),
+  aml: tt("Listas de sanciones y PEP"),
+  phone: tt("Teléfono"),
+  email: tt("Correo"),
+};
+
+function Checks({ checks }: { checks: KycCheck[] }) {
+  if (!checks.length) return null;
+  return (
+    <ul className="space-y-2">
+      {checks.map((c) => (
+        <li key={c.name} className="flex items-center justify-between gap-3 rounded-xl border border-mist px-4 py-3 text-[14px]">
+          <span className="font-semibold">{CHECK_LABEL[c.name]}</span>
+          {c.ok ? (
+            <span className="flex items-center gap-1.5 font-bold text-moss"><CheckCircle2 size={17} />{" "}{tt("Aprobado")}</span>
+          ) : (
+            <span className="flex items-center gap-1.5 font-bold text-red-700"><XCircle size={17} />{" "}{tt("No aprobado")}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function BeforeStep({ onNext, onCancel }: { onNext: () => void; onCancel: () => void }) {
+  const [consent, setConsent] = useState(false);
+  const items = [
+    { icon: <IconScan duo size={22} className="duo" />, title: tt("Tu documento"), body: tt("Cédula, pasaporte o licencia vigente. Foto del frente y, si aplica, del reverso.") },
+    { icon: <IconUser duo size={22} className="duo" />, title: tt("Una selfie en video"), body: tt("Unos segundos frente a la cámara para comprobar que eres tú.") },
+    { icon: <ShieldCheck size={22} />, title: tt("Revisión de listas"), body: tt("Didit coteja tu nombre con listas de sanciones y de personas expuestas políticamente.") },
+  ];
+  return (
+    <div className="space-y-5">
+      <StepTitle icon={<BadgeCheck size={26} className="text-moss" />} title={tt("Verifícate en unos 3 minutos")} body={tt("Lo hace Didit, nuestro proveedor de verificación, aquí mismo o en tu teléfono.")} />
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {items.map((it) => (
+          <li key={it.title} className="rounded-2xl border border-mist bg-white p-4">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-mint">{it.icon}</span>
+            <p className="mt-3 font-bold">{it.title}</p>
+            <p className="mt-1 text-[13.5px] leading-snug text-slate">{it.body}</p>
+          </li>
+        ))}
+      </ul>
+      <div className="flex items-start gap-3 rounded-2xl bg-sky-soft p-4 text-[13.5px] text-sky-ink">
+        <Info size={18} className="mt-0.5 shrink-0" />
+        <p>{tt("Busca un lugar con buena luz y ten el documento a mano. Tu navegador te pedirá permiso para usar la cámara.")}</p>
+      </div>
+      <label className="flex items-start gap-3 rounded-xl bg-fog p-3.5 text-[13.5px]">
+        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0e1311]" />
+        <span>
+          {tt("Acepto los")}{" "}
+          <a href="#/legal?terminos" className="link font-semibold">{tt("Términos de uso")}</a>{" "}
+          {tt("y la")}{" "}
+          <a href="#/legal?privacidad" className="link font-semibold">{tt("Política de privacidad")}</a>
+          {tt(", y que Didit procese mi documento y mi imagen para verificar mi identidad.")}
+        </span>
+      </label>
+      <div className="flex flex-wrap gap-3">
+        <button onClick={onNext} disabled={!consent} className="btn-neon px-6 py-3 text-sm disabled:opacity-45">
+          {tt("Empezar verificación")}
+        </button>
+        <button onClick={onCancel} className="btn-ghost px-5 py-3 text-sm">{tt("Cancelar")}</button>
+      </div>
+    </div>
+  );
+}
+
+type DiditPhase =
+  | { kind: "starting" }
+  | { kind: "open"; sessionId: string; url: string }
+  | { kind: "checking"; sessionId: string }
+  | { kind: "review"; sessionId: string }
+  | { kind: "declined"; result: KycResult }
+  | { kind: "unfinished"; sessionId: string; url?: string }
+  | { kind: "error"; message: string };
+
+function DiditStep({ owner, tier, onVerified, onPending, onCancel }: { owner: string; tier: 1 | 2; onVerified: (r: KycRecord) => void; onPending: (p: Pending | null) => void; onCancel: () => void }) {
+  const [phase, setPhase] = useState<DiditPhase>({ kind: "starting" });
+  const [attempt, setAttempt] = useState(0);
+  const [qr, setQr] = useState<string | null>(null);
+  const abort = useRef<AbortController | null>(null);
+
+  // A new session per attempt.
+  useEffect(() => {
+    let live = true;
+    setPhase({ kind: "starting" });
+    startSession(owner, tier, locale)
+      .then((s) => {
+        if (!live) return;
+        onPending({ sessionId: s.sessionId, tier, startedAt: Date.now() });
+        setPhase({ kind: "open", sessionId: s.sessionId, url: s.url });
+      })
+      .catch((e: Error) => live && setPhase({ kind: "error", message: e.message }));
+    return () => void (live = false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
+
+  useEffect(() => {
+    if (phase.kind !== "open") return setQr(null);
+    void QRCode.toDataURL(phase.url, { margin: 1, width: 260, color: { dark: "#0e1311", light: "#ffffff" } }).then(setQr);
+  }, [phase]);
+
+  const check = async (sessionId: string, quick = false) => {
+    abort.current?.abort();
+    abort.current = new AbortController();
+    setPhase({ kind: "checking", sessionId });
+    try {
+      const r = await waitForResult(sessionId, owner, { tries: quick ? 1 : 24, signal: abort.current.signal });
+      if (!r) return;
+      if (r.status === "approved" && r.record) return onVerified(r.record);
+      if (r.status === "review") return setPhase({ kind: "review", sessionId });
+      onPending(null);
+      if (r.status === "declined") return setPhase({ kind: "declined", result: r });
+      setPhase({ kind: "unfinished", sessionId });
+    } catch (e) {
+      setPhase({ kind: "error", message: (e as Error).message });
+    }
+  };
+  useEffect(() => () => abort.current?.abort(), []);
+
+  // Events from the Didit iframe.
+  useEffect(() => {
+    if (phase.kind !== "open") return;
+    const { sessionId, url } = phase;
+    const onMessage = (e: MessageEvent) => {
+      const m = readDiditMessage(e);
+      if (!m) return;
+      if (m.type === "didit:completed") void check(sessionId);
+      else if (m.type === "didit:cancelled" || m.type === "didit:close_request") setPhase({ kind: "unfinished", sessionId, url });
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  const retry = () => (onPending(null), setAttempt((n) => n + 1));
+
+  if (phase.kind === "starting")
+    return (
+      <p className="flex items-center gap-2 py-10 font-semibold text-slate" aria-live="polite">
+        <Loader2 size={18} className="animate-spin" />{" "}{tt("Preparando tu verificación…")}
+      </p>
+    );
+
+  if (phase.kind === "error")
+    return (
+      <div className="space-y-4" role="alert">
+        <StepTitle icon={<AlertTriangle size={26} className="text-red-700" />} title={tt("No pudimos conectar con Didit")} body={tt("Revisa tu conexión e inténtalo otra vez. Si sigue fallando, la configuración del servidor de verificación no es válida.")} />
+        <p className="rounded-xl bg-fog px-3.5 py-2.5 font-mono text-[12px] text-slate">{phase.message}</p>
+        <div className="flex flex-wrap gap-3">
+          <button onClick={retry} className="btn-neon inline-flex items-center gap-2 px-6 py-3 text-sm"><RotateCcw size={16} />{" "}{tt("Intentar de nuevo")}</button>
+          <button onClick={onCancel} className="btn-ghost px-5 py-3 text-sm">{tt("Cancelar")}</button>
+        </div>
+      </div>
+    );
+
+  if (phase.kind === "open")
+    return (
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_240px]">
+        <div className="overflow-hidden rounded-2xl border border-mist bg-fog">
+          <iframe
+            src={phase.url}
+            title={tt("Verificación de identidad con Didit")}
+            allow="camera; microphone; fullscreen; autoplay; encrypted-media; clipboard-write; geolocation"
+            className="block h-[640px] w-full border-0 bg-white"
+          />
+        </div>
+        <aside className="space-y-4">
+          <div className="rounded-2xl border border-mist bg-white p-4 text-center">
+            <p className="flex items-center justify-center gap-2 text-[14px] font-bold"><IconPhone duo size={18} className="duo" />{" "}{tt("Sigue en tu teléfono")}</p>
+            {qr ? <img src={qr} alt={tt("Código QR para continuar la verificación en el teléfono")} className="mx-auto mt-3 h-44 w-44 rounded-lg" /> : <div className="mx-auto mt-3 h-44 w-44 rounded-lg bg-fog" />}
+            <p className="mt-2 text-[12.5px] leading-snug text-slate">{tt("La cámara del teléfono suele leer mejor el documento.")}</p>
+          </div>
+          <a href={phase.url} target="_blank" rel="noopener noreferrer" className="btn-ghost inline-flex w-full items-center justify-center gap-2 px-4 py-2.5 text-sm">
+            <ExternalLink size={16} />{" "}{tt("Abrir en otra pestaña")}
+          </a>
+          <button onClick={() => void check(phase.sessionId)} className="btn-ink w-full px-4 py-2.5 text-sm">{tt("Ya terminé")}</button>
+          <button onClick={onCancel} className="w-full text-[14px] font-semibold text-slate">{tt("Cancelar")}</button>
+        </aside>
+      </div>
+    );
+
+  if (phase.kind === "checking")
+    return (
+      <div className="flex flex-col items-center gap-4 py-10 text-center" aria-live="polite">
+        <Loader2 size={34} className="animate-spin text-moss" />
+        <p className="font-display text-xl font-bold">{tt("Revisando tus resultados…")}</p>
+        <p className="max-w-[420px] text-[14px] text-slate">{tt("Didit está comparando tu documento con tu selfie. Suele tardar menos de un minuto.")}</p>
+      </div>
+    );
+
+  if (phase.kind === "review")
+    return (
+      <div className="space-y-4">
+        <StepTitle icon={<Clock3 size={26} className="text-moss" />} title={tt("Tu verificación está en revisión")} body={tt("Una persona de Didit revisa algunos casos a mano. Puedes cerrar esta página: el resultado queda guardado y lo verás aquí al volver.")} />
+        <div className="flex flex-wrap gap-3">
+          <button onClick={() => void check(phase.sessionId, true)} className="btn-neon px-6 py-3 text-sm">{tt("Consultar de nuevo")}</button>
+          <button onClick={onCancel} className="btn-ghost px-5 py-3 text-sm">{tt("Volver más tarde")}</button>
+        </div>
+      </div>
+    );
+
+  if (phase.kind === "declined")
+    return (
+      <div className="space-y-4" role="alert">
+        <StepTitle icon={<XCircle size={26} className="text-red-700" />} title={tt("No pudimos verificar tu identidad")} body={tt("Suele pasar por fotos borrosas, reflejos o un documento vencido. Puedes intentarlo otra vez.")} />
+        <Checks checks={phase.result.checks} />
+        <div className="flex flex-wrap gap-3">
+          <button onClick={retry} className="btn-neon inline-flex items-center gap-2 px-6 py-3 text-sm"><RotateCcw size={16} />{" "}{tt("Intentar de nuevo")}</button>
+          <a href="#/soporte" className="btn-ghost px-5 py-3 text-sm">{tt("Hablar con soporte")}</a>
+        </div>
+      </div>
+    );
+
+  // Unfinished: the person closed Didit, or it ended without a result.
+  return (
+    <div className="space-y-4">
+      <StepTitle icon={<Info size={26} />} title={tt("La verificación no terminó")} body={tt("Si ya la completaste en otra pestaña o en tu teléfono, consulta el resultado. Si no, empieza de nuevo.")} />
+      <div className="flex flex-wrap gap-3">
+        <button onClick={() => void check(phase.sessionId, true)} className="btn-neon px-6 py-3 text-sm">{tt("Consultar resultado")}</button>
+        <button onClick={retry} className="btn-ghost inline-flex items-center gap-2 px-5 py-3 text-sm"><RotateCcw size={16} />{" "}{tt("Empezar de nuevo")}</button>
+      </div>
+    </div>
+  );
+}
+
+/** A Didit session that has no final result yet (in review, or finished elsewhere). */
+function PendingCard({ pending, owner, onVerified, onClear }: { pending: Pending; owner: string; onVerified: (r: KycRecord) => void; onClear: () => void }) {
+  const [state, setState] = useState<"idle" | "busy" | "review" | "declined" | "error">("idle");
+  const [checks, setChecks] = useState<KycCheck[]>([]);
+  const ask = async () => {
+    setState("busy");
+    try {
+      const r = await sessionResult(pending.sessionId, owner);
+      if (r.status === "approved" && r.record) return onVerified(r.record);
+      if (r.status === "declined") return (setChecks(r.checks), setState("declined"));
+      if (r.status === "review" || r.status === "pending") return setState("review");
+      onClear();
+    } catch {
+      setState("error");
+    }
+  };
+  // Check once on arrival.
+  useEffect(() => {
+    void ask();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending.sessionId]);
+
+  return (
+    <div className="card space-y-4 p-6" aria-live="polite">
+      <div className="flex items-start gap-3.5">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-mint">
+          {state === "busy" ? <Loader2 size={24} className="animate-spin text-moss" /> : state === "declined" ? <XCircle size={24} className="text-red-700" /> : <Clock3 size={24} className="text-moss" />}
+        </span>
+        <div className="min-w-0">
+          <p className="font-display text-lg font-bold">
+            {state === "declined" ? tt("No pudimos verificar tu identidad") : state === "error" ? tt("No pudimos consultar tu verificación") : tt("Tienes una verificación en curso")}
+          </p>
+          <p className="text-[14px] text-slate">
+            {state === "declined"
+              ? tt("Revisa qué falló e inténtalo de nuevo.")
+              : state === "error"
+                ? tt("Inténtalo de nuevo en un momento.")
+                : tt("Iniciada el {0}. Si está en revisión manual, el resultado aparecerá aquí.", date(pending.startedAt))}
+          </p>
+        </div>
+      </div>
+      {state === "declined" && <Checks checks={checks} />}
+      <div className="flex flex-wrap gap-3">
+        {state !== "declined" && (
+          <button onClick={() => void ask()} disabled={state === "busy"} className="btn-neon px-5 py-2.5 text-sm disabled:opacity-45">{tt("Consultar estado")}</button>
+        )}
+        <button onClick={onClear} className="btn-ghost px-5 py-2.5 text-sm">{state === "declined" ? tt("Entendido") : tt("Descartar")}</button>
       </div>
     </div>
   );
