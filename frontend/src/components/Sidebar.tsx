@@ -10,6 +10,7 @@ import {
   HelpCircle,
   Home,
   IconCalendar,
+  IconExchange,
   IconScales,
   IconUser,
   PiggyBank,
@@ -31,6 +32,7 @@ const ITEMS: { id: Page; label: string; icon: AppIcon }[] = [
   { id: "seguros", label: "Seguros", icon: ShieldCheck },
   { id: "club", label: "Fundora Club", icon: Crown },
   { id: "invertir", label: "Invertir", icon: PiggyBank },
+  { id: "pagos", label: "Pagos y tasas", icon: IconExchange },
   { id: "modalidades", label: "Cómo funciona", icon: IconScales },
   { id: "actividad", label: "Actividad", icon: Activity },
   { id: "wallet", label: "Wallet", icon: Wallet },
@@ -101,7 +103,7 @@ const TABS: { id: Page; label: string; icon: AppIcon; also?: Page[] }[] = [
   { id: "inicio", label: "Inicio", icon: Home },
   { id: "explorar", label: "Comprar", icon: ShoppingBag, also: ["comercios", "seguros"] },
   { id: "cuotas", label: "Pagos", icon: IconCalendar, also: ["financiacion"] },
-  { id: "perfil", label: "Perfil", icon: IconUser, also: ["club", "wallet", "configuracion", "soporte", "actividad", "invertir", "modalidades"] },
+  { id: "perfil", label: "Perfil", icon: IconUser, also: ["club", "wallet", "configuracion", "soporte", "actividad", "invertir", "modalidades", "pagos"] },
 ];
 
 /** Mobile tab bar, as in a shopping app, with the in-store QR payment in the middle. */

@@ -17,3 +17,10 @@ createRoot(document.getElementById("root")!).render(
     </FundoraProvider>
   </StrictMode>,
 );
+
+// Tell the splash screen in index.html that the app has painted (after the fonts load).
+const ready = () => {
+  (window as unknown as { __fundoraReady?: boolean }).__fundoraReady = true;
+  window.dispatchEvent(new Event("fundora:ready"));
+};
+void document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(ready)));

@@ -7,6 +7,7 @@ import {
   Featured,
   HeroPromo,
   InsuranceStrip,
+  PayMethodsStrip,
   Lines,
   NextPayment,
   ProductRail,
@@ -124,6 +125,7 @@ export function HomePage({ nav }: { nav: Nav }) {
       </div>
 
       <InsuranceStrip nav={nav} />
+      <PayMethodsStrip nav={nav} />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <Financings nav={nav} />

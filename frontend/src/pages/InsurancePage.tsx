@@ -2,7 +2,7 @@ import { installments, levelInfo, lineLimit, nextDueAmount, quote, UNIT } from "
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import type { Nav } from "../App";
-import { Doodle } from "../components/Art";
+import { Doodle, MerchantLogo } from "../components/Art";
 import {
   type AppIcon,
   ArrowRight,
@@ -30,8 +30,9 @@ import {
   INSURANCE_LINES,
   type InsuranceGroup,
   type InsuranceKind,
-  INSURER_ID,
-  INSURER_NAME,
+  insurerById,
+  insurerOption,
+  INSURERS,
   lineOf,
   loadPolicies,
   type Policy,
@@ -192,7 +193,7 @@ export function InsurancePage({ nav }: { nav: Nav }) {
 
         <p className="mt-6 flex items-start gap-2 text-[12.5px] leading-relaxed text-slate">
           <Info size={16} className="mt-0.5" />
-          {INSURER_NAME} es una aseguradora de demostración registrada como comercio en Fundora (comisión 5%). Las tarifas son ilustrativas: en producción las primas, coberturas y condiciones las emite la aseguradora aliada.
+          Escudo, Ceiba y Brújula Seguros son aseguradoras ficticias de demostración, registradas como comercios en Fundora (comisión de 4.5% a 5.5%). Las tarifas son ilustrativas: en producción las primas, coberturas y condiciones las emite cada aseguradora aliada.
         </p>
       </Panel>
 
@@ -245,7 +246,9 @@ function MyPolicies({ policies, onQuote }: { policies: Policy[]; onQuote: () => 
                     <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-bold ${tone}`}>{s.label}</span>
                   </div>
                   <p className="mt-0.5 truncate text-[14px] text-slate">{p.insured}</p>
-                  <p className="tabular mt-1 text-[12.5px] font-semibold tracking-wide text-ink/70">N.º {p.number}</p>
+                  <p className="tabular mt-1 text-[12.5px] font-semibold tracking-wide text-ink/70">
+                    N.º {p.number} · {insurerById(p.insurerId).name}
+                  </p>
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-px border-y border-mist bg-mist text-center">
@@ -385,9 +388,16 @@ function QuoteModal({ kind, level, nav, onClose }: { kind: InsuranceKind; level:
     }
   }, [kind, vType, brand, model, vYear, value, use, year, age, deps, risk, members, homeType, building, contents]);
 
-  const firstPick = options.find((o) => o.available && o.recommended) ?? options.find((o) => o.available);
+  const [insurerId, setInsurerId] = useState(INSURERS[0]!.id);
+  const insurer = insurerById(insurerId);
+  const priced = useMemo(() => options.map((o) => insurerOption(o, insurer)), [options, insurer]);
+  const firstPick = priced.find((o) => o.available && o.recommended) ?? priced.find((o) => o.available);
   const [tier, setTier] = useState<string | undefined>(firstPick?.tier);
-  const chosen = options.find((o) => o.tier === tier && o.available) ?? firstPick;
+  const chosen = priced.find((o) => o.tier === tier && o.available) ?? firstPick;
+  const baseChosen = options.find((o) => o.tier === chosen?.tier);
+  const offers = baseChosen ? INSURERS.map((i) => ({ insurer: i, option: insurerOption(baseChosen, i) })) : [];
+  const cheapest = offers.reduce<bigint | null>((m, o) => (m === null || o.option.premium < m ? o.option.premium : m), null);
+  const fastest = Math.min(...INSURERS.map((i) => i.claimDays));
   const count = installments(level);
   const { profile } = useFundora();
   const used = profile?.profile.usedMain ?? 0n;
@@ -398,11 +408,11 @@ function QuoteModal({ kind, level, nav, onClose }: { kind: InsuranceKind; level:
     const product: Product = {
       id: `policy:${kind}:${chosen.tier}`,
       name: `Póliza ${chosen.name} · ${insured}`,
-      merchantId: INSURER_ID,
+      merchantId: insurer.id,
       price: chosen.premium,
       image: pictureFor(kind),
-      blurb: `${lineOf(kind).name}: ${chosen.coverages.slice(0, 2).join(", ")}. Vigencia de 12 meses.`,
-      policy: { kind, tier: chosen.tier, name: chosen.name, insured, premium: chosen.premium, sumInsured: chosen.sumInsured, deductible: chosen.deductible, coverages: chosen.coverages },
+      blurb: `${lineOf(kind).name} de ${insurer.name}: ${chosen.coverages.slice(0, 2).join(", ")}. Vigencia de 12 meses.`,
+      policy: { kind, tier: chosen.tier, name: chosen.name, insured, premium: chosen.premium, sumInsured: chosen.sumInsured, deductible: chosen.deductible, coverages: chosen.coverages, insurerId: insurer.id },
     };
     onClose();
     nav.buy(product);
@@ -490,10 +500,53 @@ function QuoteModal({ kind, level, nav, onClose }: { kind: InsuranceKind; level:
         </form>
 
         <div>
+          {offers.length > 0 && (
+            <div className="mb-5">
+              <p className="mb-2.5 text-[13.5px] font-semibold">Compara aseguradoras · {chosen?.name}</p>
+              <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="Aseguradora">
+                {offers.map(({ insurer: i, option }) => {
+                  const on = i.id === insurer.id;
+                  const badges = (
+                    <>
+                      {option.premium === cheapest && <span className="whitespace-nowrap rounded-full bg-mint px-2 py-0.5 text-[10.5px] font-bold text-deal">Mejor precio</span>}
+                      {i.claimDays === fastest && <span className="whitespace-nowrap rounded-full bg-lav-soft px-2 py-0.5 text-[10.5px] font-bold text-lav-ink">Más rápida</span>}
+                    </>
+                  );
+                  return (
+                    <button
+                      key={i.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setInsurerId(i.id)}
+                      className={`flex items-center gap-3 rounded-2xl border-[1.5px] p-3 text-left transition ${on ? "border-ink bg-white ring-1 ring-ink" : "border-mist bg-white hover:border-ink/40"}`}
+                    >
+                      <MerchantLogo id={i.id} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-center gap-1.5 text-[14px] font-bold leading-tight">
+                          {i.name} {badges}
+                        </p>
+                        <p className="mt-0.5 text-[12.5px] text-slate">
+                          ★ {i.rating.toFixed(1)} · siniestros en {i.claimDays} días
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="tabular font-display text-[17px] font-bold leading-none">{usd(option.premium)}</p>
+                        <p className="mt-0.5 text-[11.5px] text-slate">{option.deductible === 0n ? "sin deducible" : `deducible ${usd(option.deductible, 0)}`}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[12px] text-slate">
+                {insurer.network} · {insurer.perks.join(" · ")}
+              </p>
+            </div>
+          )}
           <p className="mb-2.5 text-[13.5px] font-semibold">Elige tu cobertura</p>
           <div className="space-y-3" role="radiogroup" aria-label="Coberturas">
-            {options.map((o) => {
-              const q = quote(level, o.premium, FEE_BPS);
+            {priced.map((o) => {
+              const q = quote(level, o.premium, insurer.feeBps);
               const selected = chosen?.tier === o.tier;
               return (
                 <button
@@ -564,7 +617,7 @@ function QuoteModal({ kind, level, nav, onClose }: { kind: InsuranceKind; level:
             )}
           </button>
           <p className="mt-2 flex items-center justify-center gap-1.5 text-[12.5px] text-slate">
-            <IconShield size={15} /> Emitida por {INSURER_NAME} · vigencia de 12 meses
+            <IconShield size={15} /> Emitida por {insurer.name} · vigencia de 12 meses
           </p>
         </div>
       </div>

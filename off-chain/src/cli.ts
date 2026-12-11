@@ -44,8 +44,10 @@ export const DEMO_MERCHANTS: { id: string; name: string; line: Line; feeBps: num
   { id: "farmaciasalud", name: "Farmacia Salud", line: "daily", feeBps: 300 },
   { id: "mercadocentral", name: "Mercado Central", line: "daily", feeBps: 300 },
   { id: "saborcriollo", name: "Sabor Criollo", line: "daily", feeBps: 500 },
-  // An insurer: annual premiums financed in installments (the insurer is paid up front).
+  // Insurers: annual premiums financed in installments (the insurer is paid up front).
   { id: "escudoseguros", name: "Escudo Seguros", line: "main", feeBps: 500 },
+  { id: "ceibaseguros", name: "Ceiba Seguros", line: "main", feeBps: 450 },
+  { id: "brujulaseguros", name: "Brújula Seguros", line: "main", feeBps: 550 },
 ];
 
 const SEED_LIQUIDITY = parseUnits("5000");

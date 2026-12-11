@@ -2,6 +2,9 @@ import { type Plan, UNIT } from "fundora-off-chain";
 import { describe, expect, it } from "vitest";
 
 import {
+  insurerById,
+  insurerOption,
+  INSURERS,
   issuePolicy,
   policyNumber,
   policyState,
@@ -112,5 +115,26 @@ describe("policies", () => {
 
   it("works in the stablecoin's base units", () => {
     expect(usdUnits(1.5)).toBe(UNIT + UNIT / 2n);
+  });
+});
+
+describe("insurers", () => {
+  const base = quoteVehicle({ type: "auto", brand: "Toyota", model: "Corolla", year: 2021, value: 14_000, use: "particular" }, 2026);
+  const amplia = base.find((o) => o.tier === "amplia")!;
+
+  it("prices the same cover differently per insurer", () => {
+    const [escudo, ceiba, brujula] = INSURERS.map((i) => insurerOption(amplia, i));
+    expect(escudo!.premium).toBe(amplia.premium);
+    expect(ceiba!.premium < escudo!.premium).toBe(true);
+    expect(brujula!.premium > escudo!.premium).toBe(true);
+    expect(ceiba!.deductible > escudo!.deductible).toBe(true);
+    expect(brujula!.deductible < escudo!.deductible).toBe(true);
+  });
+
+  it("numbers each policy with its insurer's code", () => {
+    const draft = { kind: "auto" as const, tier: "amplia", name: "Amplia", insured: "Corolla", premium: amplia.premium, sumInsured: amplia.sumInsured, deductible: amplia.deductible, coverages: [] };
+    expect(issuePolicy({ ...draft, insurerId: "brujulaseguros" }, "plan").number).toMatch(/^BRU-AUT-/);
+    expect(issuePolicy(draft, "plan").number).toMatch(/^ESC-AUT-/);
+    expect(insurerById("nope").id).toBe("escudoseguros");
   });
 });

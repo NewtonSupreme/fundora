@@ -6,10 +6,14 @@ import type { Nav } from "../App";
 import { rememberPlanLabel, rememberPlanProduct } from "../lib/activity";
 import { issuePolicy, type Policy, savePolicy } from "../lib/insurance";
 import { MERCHANT_NAMES, type Product, PRODUCTS } from "../lib/catalog";
-import { date, usd } from "../lib/format";
+import { explorerTx, NETWORK_LABEL } from "../lib/chain";
+import { date, shortHash, usd } from "../lib/format";
+import { type MethodId, methodById, money, NETWORK_FEE_ADA, payQuote } from "../lib/payments";
+import { useRates } from "../lib/rates";
 import { useFundora } from "../lib/store";
 import { Doodle, LevelBadge, ProductPhoto } from "./Art";
-import { AlertTriangle, ArrowRight, BadgeCheck, Check, ShieldCheck, Sparkles, Store } from "./icons";
+import { AlertTriangle, ArrowRight, BadgeCheck, Check, ExternalLink, ShieldCheck, Sparkles, Store } from "./icons";
+import { methodAvailable, PaymentPicker } from "./PaymentPicker";
 import { Modal, TxButton } from "./ui";
 
 const DAY = 86_400_000;
@@ -25,8 +29,14 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
   const minDown = minDownPayment(level, product.price);
   const maxDown = product.price - BigInt(installments(level)) * UNIT;
   const [down, setDown] = useState(minDown);
-  const [done, setDone] = useState<{ down: bigint; first: number; count: number; each: bigint } | null>(null);
+  const [done, setDone] = useState<{ down: bigint; first: number; count: number; each: bigint; hash: string; method: string } | null>(null);
   const [issued, setIssued] = useState<Policy | undefined>();
+  const inStore = product.id.startsWith("custom-");
+  const [method, setMethod] = useState<MethodId>(inStore && demo ? "cash" : "fusd");
+  const { rates } = useRates();
+  const payMethod = methodAvailable(method, demo, inStore) ? method : "fusd";
+  const pq = payQuote(payMethod, Number(down) / Number(UNIT), rates);
+  const methodLabel = `${methodById(payMethod).name} · ${money(pq.pay, pq.currency)}`;
 
   const q = useMemo(() => quote(level, product.price, Number(merchant?.feeBps ?? 0n), down), [level, product.price, merchant, down]);
   const interval = config?.intervalMs ?? 14 * DAY;
@@ -55,13 +65,15 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
     profile?.profile.frozen && "Tu perfil está congelado por una deuda en mora.",
     !fits && `Supera tu ${lineName.toLowerCase()} disponible (${usd(available)}). Sube la inicial o usa “Ajustar a mi línea”.`,
     pool && q.poolPayout > pool.liquidity && "El pool de liquidez no puede financiar este monto ahora.",
-    wallet && fusd < q.downPayment && `Necesitas ${usd(q.downPayment)} fUSD para la inicial (tienes ${usd(fusd)}). Usa “Recargar” en tu wallet.`,
+    wallet && payMethod === "fusd" && fusd < q.downPayment && `Necesitas ${usd(q.downPayment)} fUSD para la inicial (tienes ${usd(fusd)}). Usa “Recargar” en tu wallet.`,
   ].filter(Boolean) as string[];
 
   const buy = () =>
     run(
       "buy",
       async (c) => {
+        // Demo: the on-ramp or swap credits the down payment in fUSD first; the contract always collects fUSD.
+        if (demo && payMethod !== "fusd") await (await c.faucet(down)).submit();
         const { built, plan } = await c.purchase({ merchantId: product.merchantId, price: product.price, downPayment: down });
         rememberPlanProduct(plan.planId, product.id);
         if (!PRODUCTS.some((p) => p.id === product.id)) rememberPlanLabel(plan.planId, { name: product.name, image: product.image });
@@ -72,9 +84,9 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
         }
         return built;
       },
-      { kind: "purchase", title: "Nuevo acuerdo creado", detail: product.name, amount: usd(product.price), success: "¡Compra financiada!" },
+      { kind: "purchase", title: "Nuevo acuerdo creado", detail: product.name, amount: usd(product.price), method: methodLabel, success: "¡Compra financiada!" },
     ).then((hash) => {
-      if (hash) setDone({ down, first: schedule[0]!.at, count: q.installments, each: q.installment });
+      if (hash) setDone({ down, first: schedule[0]!.at, count: q.installments, each: q.installment, hash, method: methodLabel });
     });
 
   const openProfile = () =>
@@ -111,6 +123,25 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
               <p className="text-[12.5px] text-slate">Puntos ganados</p>
               <p className="tabular font-display text-lg font-bold text-moss">+{q.points.toString()} pts</p>
             </div>
+          </div>
+          <div className="mt-3 w-full rounded-2xl border border-mist p-3.5 text-left text-[13px]">
+            <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wider text-slate">Comprobante on-chain</p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+              <dt className="text-slate">Pagado con</dt>
+              <dd className="text-right font-semibold">{done.method}</dd>
+              <dt className="text-slate">Transacción</dt>
+              <dd className="text-right">
+                {demo ? (
+                  <span className="font-mono font-semibold">{shortHash(done.hash)}</span>
+                ) : (
+                  <a href={explorerTx(done.hash)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono font-semibold text-moss hover:underline">
+                    {shortHash(done.hash)} <ExternalLink size={12} />
+                  </a>
+                )}
+              </dd>
+              <dt className="text-slate">Red</dt>
+              <dd className="text-right font-semibold">Cardano {NETWORK_LABEL} · ₳ {NETWORK_FEE_ADA.toFixed(2)} de comisión</dd>
+            </dl>
           </div>
           <div className="mt-6 flex w-full flex-col gap-2 sm:flex-row">
             <button
@@ -233,6 +264,8 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
             </div>
           </div>
 
+          <PaymentPicker amountUsd={Number(down) / Number(UNIT)} method={payMethod} onChange={setMethod} demo={demo} inStore={inStore} />
+
           <div className="rounded-[1.25rem] border border-mist p-4 md:p-5">
             <p className="text-[15px] font-bold">
               Luego, {q.installments} cuotas de {usd(q.installment)}{" "}
@@ -281,7 +314,7 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
             <TxButton
               label={
                 <>
-                  <Check size={17} /> Pagar {usd(down)} hoy y financiar
+                  <Check size={17} /> Pagar {payMethod === "fusd" ? usd(down) : money(pq.pay, pq.currency)} hoy y financiar
                 </>
               }
               busyKey="buy"

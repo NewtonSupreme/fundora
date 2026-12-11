@@ -53,6 +53,8 @@ const MERCHANTS: [string, string, Merchant["line"], number][] = [
   ["mercadocentral", "Mercado Central", "daily", 300],
   ["saborcriollo", "Sabor Criollo", "daily", 500],
   ["escudoseguros", "Escudo Seguros", "main", 500],
+  ["ceibaseguros", "Ceiba Seguros", "main", 450],
+  ["brujulaseguros", "Brújula Seguros", "main", 550],
 ];
 
 type DemoPlan = Plan & { txHash: string };

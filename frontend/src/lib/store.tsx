@@ -47,7 +47,7 @@ const EMPTY: Snapshot = {
   keyHash: null,
 };
 
-type RunOptions = { kind: ActivityKind; title: string; detail?: string; amount?: string; success: string };
+type RunOptions = { kind: ActivityKind; title: string; detail?: string; amount?: string; method?: string; success: string };
 
 type Store = Snapshot & {
   deployed: boolean;
@@ -230,7 +230,7 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
           await built.sign();
           await sleep(350);
           await built.submit();
-          pushActivity(DEMO_KEY, { kind: opts.kind, title: opts.title, detail: opts.detail, amount: opts.amount, txHash: built.txHash, at: Date.now() });
+          pushActivity(DEMO_KEY, { kind: opts.kind, title: opts.title, detail: opts.detail, amount: opts.amount, method: opts.method, txHash: built.txHash, at: Date.now() });
           setDemoTick((t) => t + 1);
           notify({ tone: "success", title: opts.success, body: "Simulado en modo demo, sin blockchain." });
           return built.txHash;
@@ -252,7 +252,7 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
         await built.submit();
         const hash = built.txHash;
         if (snap.keyHash) {
-          setActivity(pushActivity(snap.keyHash, { kind: opts.kind, title: opts.title, detail: opts.detail, amount: opts.amount, txHash: hash, at: Date.now() }));
+          setActivity(pushActivity(snap.keyHash, { kind: opts.kind, title: opts.title, detail: opts.detail, amount: opts.amount, method: opts.method, txHash: hash, at: Date.now() }));
         }
         notify({ tone: "success", title: opts.success, body: "Confirmando en la blockchain…", href: explorerTx(hash) });
         // Refresh as soon as the transaction is on chain.

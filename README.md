@@ -137,13 +137,26 @@ What the app does:
   estimated APR from the current utilization, and a yield simulator.
 - **Fundora Club**: the level ladder, your points and what the next level unlocks.
 - **Seguros**: car, motorcycle, health, life, personal accident, funeral and
-  home policies from a demo insurer, *Escudo Seguros*, financed in
-  installments like any other purchase. The insurer is just a registered
-  merchant, so no contract change is needed. A quote engine prices each
+  home policies, financed in installments like any other purchase, with a
+  comparator of three fictional demo insurers (*Escudo*, *Ceiba* and
+  *Brújula Seguros*) that differ in price, deductible, claim speed and the
+  fee they pay. Each insurer is just a registered merchant, so no contract
+  change is needed. A quote engine prices each
   policy from its risk factors (vehicle value, age and use; insured age and
   dependents; sum insured), the checkout issues a 12-month policy number, and
   the policy's status follows its plan: *vigente*, *en gracia* when an
   installment is late, *suspendida* if the plan is written off.
+- **Payment methods**: the down payment can be paid in fUSD, ADA, USDM,
+  DJED, *Pago móvil* (bolívares), card or cash in store. The contract only
+  ever collects fUSD: a DEX swap or an on-ramp partner converts the buyer's
+  money first, so the validators are the same for every method. Checkout
+  quotes each method with live reference rates (the BCV official dollar from
+  ve.dolarapi.com and ADA/USD from CoinGecko, both keyless, with an offline
+  fallback): swap fee, slippage cap and batcher fee for crypto, processor fee
+  for card and on-ramp, and the Cardano network fee. On preprod only fUSD is
+  live; demo mode simulates the rest. **Pagos y tasas** has the rate board, a
+  USD / Bs / ADA converter, the cost of each method, the path a payment takes
+  to the contract, and the user's transactions with their hashes.
 - **Cómo funciona**: the financing modalities (installment purchase, daily
   line, pay in store, insurance, flexible down payment, early payment), the
   level table, an interactive "who pays what" split for any price and level,

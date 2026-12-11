@@ -33,6 +33,9 @@ import { INSURANCE_LINES, type InsuranceKind, usdUnits } from "../lib/insurance"
 import { planLabel, usePay } from "./PlanRow";
 import { useMerchantIds } from "./StoreModal";
 import { Sparkline, TxButton } from "./ui";
+import { PayMarkRow } from "./PayMarks";
+import { METHODS } from "../lib/payments";
+import { useRates } from "../lib/rates";
 
 const DAY = 86_400_000;
 
@@ -668,5 +671,33 @@ function RailTitle({ title, onMore }: { title: string; onMore: () => void }) {
         Explorar
       </button>
     </div>
+  );
+}
+
+/** Payment methods and today's rates, linking to "Pagos y tasas". */
+export function PayMethodsStrip({ nav }: { nav: Nav }) {
+  const { rates } = useRates();
+  const rate = (v: number, d = 2) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return (
+    <section className="card mt-7 flex flex-col gap-4 p-5 md:flex-row md:items-center md:gap-6 md:p-6">
+      <div className="min-w-0 flex-1">
+        <p className="text-[12.5px] font-bold uppercase tracking-wider text-moss">Paga como quieras</p>
+        <h2 className="mt-1 font-display text-[20px] font-bold leading-tight tracking-tight md:text-[22px]">Cripto, bolívares, tarjeta o efectivo</h2>
+        <PayMarkRow ids={METHODS.map((m) => m.id)} size={34} className="mt-3" />
+      </div>
+      <div className="grid grid-cols-2 gap-2 md:w-[360px]">
+        <div className="rounded-2xl bg-fog p-3.5">
+          <p className="text-[12px] font-semibold text-slate">Dólar BCV</p>
+          <p className="tabular font-display text-[19px] font-bold">Bs {rate(rates.vesPerUsd)}</p>
+        </div>
+        <div className="rounded-2xl bg-fog p-3.5">
+          <p className="text-[12px] font-semibold text-slate">ADA / USD</p>
+          <p className="tabular font-display text-[19px] font-bold">${rate(rates.usdPerAda, 4)}</p>
+        </div>
+      </div>
+      <button onClick={() => nav.go("pagos")} className="btn-ink inline-flex h-11 shrink-0 items-center justify-center gap-2 px-5 text-[14px]">
+        Ver tasas <ArrowRight size={16} />
+      </button>
+    </section>
   );
 }

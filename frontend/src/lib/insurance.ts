@@ -15,6 +15,77 @@ import { type Plan, planStatus, UNIT } from "fundora-off-chain";
 export const INSURER_ID = "escudoseguros";
 export const INSURER_NAME = "Escudo Seguros";
 
+/**
+ * The demo insurers, each a registered merchant. They are fictional: what
+ * differs between them (price, deductible, claim speed, network) is what a
+ * buyer compares between real insurers. Each quotes from the same tariff,
+ * scaled by its own factors.
+ */
+export type Insurer = {
+  id: string;
+  name: string;
+  /** Prefix of its policy numbers. */
+  code: string;
+  priceFactor: number;
+  deductibleFactor: number;
+  /** Days to pay an approved claim. */
+  claimDays: number;
+  /** Customer rating out of 5. */
+  rating: number;
+  network: string;
+  perks: string[];
+  /** Merchant discount rate it pays Fundora. */
+  feeBps: number;
+};
+
+export const INSURERS: Insurer[] = [
+  {
+    id: "escudoseguros",
+    name: "Escudo Seguros",
+    code: "ESC",
+    priceFactor: 1,
+    deductibleFactor: 1,
+    claimDays: 7,
+    rating: 4.6,
+    network: "180 talleres y 95 clínicas aliadas",
+    perks: ["Atención 24/7", "Red nacional de aliados"],
+    feeBps: 500,
+  },
+  {
+    id: "ceibaseguros",
+    name: "Ceiba Seguros",
+    code: "CEI",
+    priceFactor: 0.92,
+    deductibleFactor: 1.3,
+    claimDays: 12,
+    rating: 4.3,
+    network: "120 talleres y 60 clínicas aliadas",
+    perks: ["Prima más baja", "Deducible más alto"],
+    feeBps: 450,
+  },
+  {
+    id: "brujulaseguros",
+    name: "Brújula Seguros",
+    code: "BRU",
+    priceFactor: 1.09,
+    deductibleFactor: 0.7,
+    claimDays: 3,
+    rating: 4.8,
+    network: "260 talleres y 140 clínicas aliadas",
+    perks: ["Siniestros pagados en 72 h", "Deducible más bajo"],
+    feeBps: 550,
+  },
+];
+
+export const insurerById = (id: string | undefined): Insurer => INSURERS.find((i) => i.id === id) ?? INSURERS[0]!;
+
+/** An option as `insurer` prices it: premium to the cent, deductible to the dollar. */
+export function insurerOption(o: PolicyOption, insurer: Insurer): PolicyOption {
+  const premium = usdUnits(Math.round((Number(o.premium) / Number(UNIT)) * insurer.priceFactor * 100) / 100);
+  const deductible = usdUnits(Math.round((Number(o.deductible) / Number(UNIT)) * insurer.deductibleFactor));
+  return { ...o, premium, deductible };
+}
+
 export type InsuranceKind = "auto" | "moto" | "salud" | "vida" | "accidentes" | "funerario" | "hogar";
 export type InsuranceGroup = "vehiculos" | "personas" | "hogar";
 
@@ -47,6 +118,8 @@ export type PolicyDraft = {
   sumInsured: bigint;
   deductible: bigint;
   coverages: string[];
+  /** Issuing insurer (a merchant id); Escudo Seguros when absent. */
+  insurerId?: string;
 };
 
 export type Policy = PolicyDraft & { number: string; planId: string; issuedAt: number; endsAt: number };
@@ -277,10 +350,10 @@ export function quoteHome({ type, building, contents }: HomeInput): PolicyOption
 // ----------------------------------------------------------------- policies
 
 /** A policy number: insurer prefix, line, issue month and a serial. */
-export function policyNumber(kind: InsuranceKind, at: number, serial = Math.floor(Math.random() * 90_000) + 10_000): string {
+export function policyNumber(kind: InsuranceKind, at: number, serial = Math.floor(Math.random() * 90_000) + 10_000, code = "ESC"): string {
   const d = new Date(at);
   const ym = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}`;
-  return `ESC-${kind.slice(0, 3).toUpperCase()}-${ym}-${serial}`;
+  return `${code}-${kind.slice(0, 3).toUpperCase()}-${ym}-${serial}`;
 }
 
 export const POLICY_MONTHS = 12;
@@ -291,7 +364,7 @@ const addMonths = (at: number, months: number) => {
 };
 
 export function issuePolicy(draft: PolicyDraft, planId: string, at = Date.now()): Policy {
-  return { ...draft, number: policyNumber(draft.kind, at), planId, issuedAt: at, endsAt: addMonths(at, POLICY_MONTHS) };
+  return { ...draft, number: policyNumber(draft.kind, at, undefined, insurerById(draft.insurerId).code), planId, issuedAt: at, endsAt: addMonths(at, POLICY_MONTHS) };
 }
 
 export type PolicyState = "vigente" | "pagada" | "gracia" | "suspendida" | "anulada" | "vencida";

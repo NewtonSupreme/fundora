@@ -36,6 +36,8 @@ export const MERCHANT_CATEGORY: Record<string, Category> = {
   mercadocentral: "daily",
   saborcriollo: "daily",
   escudoseguros: "insurance",
+  ceibaseguros: "insurance",
+  brujulaseguros: "insurance",
 };
 
 /** Display names, matching the demo merchants `just deploy` registers. */
@@ -49,6 +51,8 @@ export const MERCHANT_NAMES: Record<string, string> = {
   mercadocentral: "Mercado Central",
   saborcriollo: "Sabor Criollo",
   escudoseguros: "Escudo Seguros",
+  ceibaseguros: "Ceiba Seguros",
+  brujulaseguros: "Brújula Seguros",
 };
 
 /**
@@ -65,6 +69,8 @@ export const MERCHANT_BRAND: Record<string, { bg: string; fg: string; logo: stri
   mercadocentral: { bg: "#fff0e2", fg: "#b8400b", logo: "mercado central", style: "font-serif font-bold tracking-tight", tagline: "Mercado y víveres", photo: "groceries" },
   saborcriollo: { bg: "#3a1407", fg: "#ffb26b", logo: "Sabor Criollo", style: "font-serif italic font-bold", tagline: "Comida criolla", photo: "dinner" },
   escudoseguros: { bg: "#0f2b5b", fg: "#ffffff", logo: "ESCUDO\nseguros", style: "font-display font-extrabold tracking-[0.06em]", tagline: "Pólizas de vehículos, personas y hogar", photo: "cars" },
+  ceibaseguros: { bg: "#0f5f4a", fg: "#d9f99d", logo: "ceiba\nseguros", style: "font-serif font-bold tracking-tight", tagline: "Seguros con la prima más baja", photo: "cars" },
+  brujulaseguros: { bg: "#5b1222", fg: "#ffcf8a", logo: "BRÚJULA\nseguros", style: "font-display font-extrabold tracking-[0.08em]", tagline: "Siniestros pagados en 72 horas", photo: "cars" },
 };
 
 export type Product = {

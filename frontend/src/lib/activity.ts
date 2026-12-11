@@ -8,6 +8,8 @@ export type Activity = {
   title: string;
   detail?: string;
   amount?: string;
+  /** How it was paid, e.g. "Pago móvil · Bs 107,554.20". */
+  method?: string;
   txHash: string;
   at: number;
 };
