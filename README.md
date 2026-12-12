@@ -176,13 +176,19 @@ What the app does:
   your available credit), see every installment date and the points and
   cashback you earn, then pick how to pay and confirm. A sticky footer always
   shows what you pay today.
-- **Mis envíos**: after checkout, an animated sequence packs the order into a
-  Fundora box, picks the vehicle for the size of the package (motorbike,
-  car or truck) and flies down onto a live 3D map of real streets. The map
+- **Mis envíos**: after checkout, a full-screen story in four screens walks
+  the buyer through the delivery: the payment is confirmed, the order is
+  packed into a Fundora box in a 3D studio scene (with the tracking label),
+  a showroom of the three vehicles at real scale picks the one the package
+  needs (motorbike, car or truck), and the camera flies down onto a live 3D
+  map of real streets with the courier. It advances on its own, can be
+  skipped, works with the keyboard and respects reduced motion. The map
   is OpenStreetMap data (vector tiles from OpenFreeMap, relief from Terrain
   Tiles) drawn with MapLibre GL, with extruded buildings, terrain and a
   tilted camera that follows the vehicle along a real route; the vehicles
-  are low-poly three.js models rendered into the same WebGL context. Each
+  are three.js models (extruded bodies, clearcoat paint, glass, lights,
+  Fundora livery and image-based reflections) rendered into the same WebGL
+  context. Each
   vehicle has its own hand-made map style: Caracas at night for the
   motorbike (Chacao to Altamira), a white architectural model by day for
   the car (Las Mercedes to Santa Eduvigis) and golden-hour relief for the

@@ -1,5 +1,5 @@
 import type { Nav } from "../App";
-import { SKIN, ShipmentTracker, VEHICLE_ICON, VehicleArt } from "../components/Delivery";
+import { SKIN, ShipmentTracker, VEHICLE_ICON, VehicleShot } from "../components/Delivery";
 import { ProductPhoto } from "../components/Art";
 import { ConnectPrompt, Empty, PageHeader, Panel, SectionTitle } from "../components/ui";
 import { tt } from "../i18n";
@@ -55,8 +55,8 @@ export function DeliveryPage({ nav, query }: { nav: Nav; query: string }) {
               const skin = SKIN[id];
               return (
                 <div key={id} className={`flex items-center gap-4 rounded-[1.6rem] p-4 ${skin.card}`}>
-                  <span className={`grid h-[76px] w-[110px] shrink-0 place-items-center rounded-2xl ${skin.tile}`}>
-                    <VehicleArt vehicle={id} className="h-[62px] w-[98px]" />
+                  <span className={`grid h-[84px] w-[124px] shrink-0 place-items-center overflow-hidden rounded-2xl ${skin.tile}`}>
+                    <VehicleShot vehicle={id} className="h-[80px] w-[120px]" />
                   </span>
                   <div className="min-w-0">
                     <p className="font-display text-[18px] font-bold tracking-tight">{v.name}</p>

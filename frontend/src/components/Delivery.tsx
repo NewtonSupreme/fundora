@@ -774,7 +774,7 @@ const Map3D = lazy(() => import("./map/Map3D"));
 export const preloadMap = () => void import("./map/Map3D");
 
 let webgl: boolean | null = null;
-function hasWebGL() {
+export function hasWebGL() {
   if (webgl === null) {
     try {
       const c = document.createElement("canvas");
@@ -784,6 +784,24 @@ function hasWebGL() {
     }
   }
   return webgl;
+}
+
+/** A studio render of the vehicle (three.js), with the drawn one as fallback. */
+export function VehicleShot({ vehicle, className = "" }: { vehicle: Vehicle; className?: string }) {
+  const [src, setSrc] = useState<string | null | false>(() => (hasWebGL() ? null : false));
+  useEffect(() => {
+    if (!hasWebGL()) return;
+    let live = true;
+    import("./map/studio")
+      .then((m) => m.vehicleShot(vehicle))
+      .then((url) => live && setSrc(url))
+      .catch(() => live && setSrc(false));
+    return () => {
+      live = false;
+    };
+  }, [vehicle]);
+  if (src === false) return <VehicleArt vehicle={vehicle} className={className} />;
+  return src ? <img src={src} alt="" draggable={false} className={`fade-slide object-contain ${className}`} /> : <span className={`block ${className}`} aria-hidden />;
 }
 
 class MapBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
@@ -897,8 +915,8 @@ export function ShipmentTracker({ s, owner, now }: { s: Shipment; owner: string;
     <section className={`overflow-hidden rounded-[2rem] ${skin.card}`} aria-label={tt("Seguimiento de {0}", s.name)}>
       <div className="px-4 pt-4 sm:px-6 sm:pt-6">
         <div className="flex items-center gap-3 sm:gap-4">
-          <div className={`grid h-14 w-[78px] shrink-0 place-items-center rounded-2xl sm:h-[68px] sm:w-[96px] ${skin.tile}`}>
-            <VehicleArt vehicle={s.vehicle} moving={moving} className="h-[44px] w-[70px] sm:h-[54px] sm:w-[86px]" />
+          <div className={`grid h-[60px] w-[88px] shrink-0 place-items-center overflow-hidden rounded-2xl sm:h-[76px] sm:w-[118px] ${skin.tile}`}>
+            <VehicleShot vehicle={s.vehicle} className="h-[56px] w-[86px] sm:h-[72px] sm:w-[114px]" />
           </div>
           <div className="min-w-0 flex-1">
             <Kicker className={skin.sub}>{tt("{0} · {1}", v.name, v.env)}</Kicker>
@@ -1090,153 +1108,6 @@ function Rating({ s, owner, courier, skin }: { s: Shipment; owner: string; couri
 }
 
 // ---------------------------------------------------------------------------
-// After checkout: a short animated sequence that packs the order, picks the
-// vehicle for its size and sends it on its way, ending on the live map.
-// ---------------------------------------------------------------------------
-
-const SCENE_BG: Record<Vehicle, string> = {
-  moto: "linear-gradient(180deg,#0b1411 0%,#13261d 100%)",
-  carro: "linear-gradient(180deg,#d6ebff 0%,#f3faff 100%)",
-  camion: "linear-gradient(180deg,#ffe6bf 0%,#fff6e6 100%)",
-};
-
-export function DeliveryLaunch({ s }: { s: Shipment }) {
-  const reduced = useReducedMotion();
-  const [phase, setPhase] = useState(reduced ? 3 : 0);
-  const [locked, setLocked] = useState(reduced);
-  const v = VEHICLES[s.vehicle];
-  const skin = SKIN[s.vehicle];
-  const pick = (["moto", "carro", "camion"] as Vehicle[]).indexOf(s.vehicle);
-  const merchant = routeOf(s).merchant;
-
-  useEffect(preloadMap, []);
-  useEffect(() => {
-    if (phase >= 3) return;
-    const t = window.setTimeout(() => setPhase((n) => n + 1), [2400, 2100, 4200][phase]);
-    return () => window.clearTimeout(t);
-  }, [phase]);
-  useEffect(() => {
-    if (phase !== 1) return;
-    const t = window.setTimeout(() => setLocked(true), 1150);
-    return () => window.clearTimeout(t);
-  }, [phase]);
-
-  const steps = [tt("Empacado"), tt("Vehículo"), tt("En marcha"), tt("En vivo")];
-  const light = phase >= 2 && !skin.dark;
-
-  return (
-    <div className={`relative h-[360px] overflow-hidden rounded-[1.75rem] sm:h-[400px] ${light ? "text-ink" : "text-white"}`} style={{ background: phase >= 2 ? SCENE_BG[s.vehicle] : "#0e1311" }}>
-      {/* Phase 0: the order goes into a Fundora box */}
-      {phase === 0 && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center pt-6">
-          <div className="relative h-[190px] w-[220px]">
-            <div className="drop-in absolute left-1/2 top-0 z-10 -ml-[56px] h-[112px] w-[112px]">
-              <div className="sink h-full w-full">
-                <ProductPhoto image={s.image} className="h-full w-full rounded-2xl" eager />
-              </div>
-            </div>
-            <svg viewBox="0 0 220 130" className="absolute bottom-0 z-20 h-[130px] w-[220px]" aria-hidden>
-              <path d="M30 44 H190 V120 Q190 126 184 126 H36 Q30 126 30 120 Z" fill="#d9a86c" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-              <path d="M30 44 H190 L182 58 H38 Z" fill="#c8935a" />
-              <rect className="flap-l" x="30" y="34" width="80" height="11" rx="2" fill="#e2b57c" stroke={INK} strokeWidth="2.5" />
-              <rect className="flap-r" x="110" y="34" width="80" height="11" rx="2" fill="#e2b57c" stroke={INK} strokeWidth="2.5" />
-              <rect className="tape" x="30" y="36.5" width="160" height="6" fill="#1ee38a" />
-              <g className="stamp" style={{ transformOrigin: "110px 88px" }}>
-                <rect x="62" y="66" width="96" height="42" rx="5" fill="#fff" stroke={INK} strokeWidth="2" />
-                <FMark x={70} y={73} s={0.9} />
-                <text x="84" y="83" fontSize="9" fontWeight="800" fill={INK} fontFamily="Poppins, sans-serif">
-                  FUNDORA
-                </text>
-                <text x="70" y="100" fontSize="9.5" fontWeight="700" fill={INK} fontFamily="ui-monospace, monospace">
-                  {s.id}
-                </text>
-              </g>
-            </svg>
-          </div>
-          <p className="mt-5 font-display text-[22px] font-bold tracking-tight">{tt("Empacando tu pedido")}</p>
-          <p className="mt-1 text-[14px] text-white/60">{tt("{0} lo prepara en una caja Fundora.", merchant)}</p>
-        </div>
-      )}
-
-      {/* Phase 1: the package size picks the vehicle */}
-      {phase === 1 && (
-        <div className="fade-slide absolute inset-0 flex flex-col items-center justify-center px-4 pt-6">
-          <p className="font-display text-[22px] font-bold tracking-tight">{locked ? tt("Va en {0}", v.name.toLowerCase()) : tt("Midiendo tu paquete…")}</p>
-          <p className="mt-1 text-[14px] text-white/60">{tt("{0} · {1} kg", v.size, kg(s.weightKg))}</p>
-          <div className="relative mt-6 grid w-full max-w-[540px] grid-cols-3 gap-3">
-            {(["moto", "carro", "camion"] as Vehicle[]).map((id, i) => {
-              const info = VEHICLES[id];
-              const chosen = i === pick;
-              return (
-                <div
-                  key={id}
-                  className={`flex flex-col items-center rounded-2xl px-2 pb-3 pt-4 transition duration-500 ${locked && chosen ? "chosen bg-white/[0.12]" : "bg-white/[0.05]"} ${locked && !chosen ? "opacity-30" : ""}`}
-                  style={locked && chosen ? { boxShadow: `0 0 0 2px ${info.accent}, 0 18px 40px -18px ${info.accent}` } : undefined}
-                >
-                  <VehicleArt vehicle={id} className="h-[56px] w-[90px] sm:h-[64px] sm:w-[104px]" moving={locked && chosen} />
-                  <p className="mt-2 text-[14px] font-bold">{info.name}</p>
-                  <p className="text-[11.5px] text-white/55">{info.capacity}</p>
-                </div>
-              );
-            })}
-            {!reduced && (
-              <span
-                className="scan-pick pointer-events-none absolute inset-y-0 rounded-2xl ring-2 ring-white/70"
-                style={{ width: "calc((100% - 24px) / 3)", ["--pick" as string]: `calc(${pick} * (100% + 12px) / 3)`, background: "linear-gradient(180deg, rgba(255,255,255,.10), transparent)" } as CSSProperties}
-                aria-hidden
-              />
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Phases 2–3: the real map opens from the chosen vehicle and flies down to it */}
-      {phase >= 2 && (
-        <div className="reveal-circle absolute inset-0" style={{ ["--cx" as string]: `${((pick * 2 + 1) / 6) * 100}%`, ["--cy" as string]: "58%" } as CSSProperties}>
-          <LiveMap s={s} mode="follow" intro="fly" compact interactive={false} />
-          <div className={`pointer-events-none absolute inset-x-0 top-0 h-24 ${skin.dark ? "bg-[linear-gradient(180deg,rgba(14,19,17,.9),transparent)]" : "bg-[linear-gradient(180deg,rgba(255,255,255,.88),transparent)]"}`} />
-          {phase === 2 && (
-            <div className="fade-slide pointer-events-none absolute inset-x-0 top-14 text-center">
-              <p className="font-display text-[26px] font-bold tracking-tight drop-shadow-sm">{tt("¡En marcha!")}</p>
-              <p className={`mt-1 text-[14px] font-semibold ${skin.dark ? "text-white/75" : "text-ink/65"}`}>{tt("Recorrido por {0}: {1}", v.env.toLowerCase(), routeOf(s).to)}</p>
-            </div>
-          )}
-          {phase === 3 && (
-            <div className={`fade-slide absolute bottom-4 right-4 rounded-2xl px-4 py-3 text-left shadow-xl backdrop-blur ${skin.glass}`}>
-              <p className="flex items-center gap-2 text-[12.5px] font-semibold opacity-75">
-                <VehicleArt vehicle={s.vehicle} className="h-5 w-8" /> {tt("{0} · llega en", v.name)}
-              </p>
-              <p className="tabular font-display text-[32px] font-bold leading-none tracking-tight" style={{ color: skin.dark ? v.accent : undefined }}>
-                {etaText(s)}
-              </p>
-              <p className="mt-1.5 font-mono text-[11.5px] font-bold opacity-70">{s.id}</p>
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="absolute inset-x-4 top-4 z-30 flex items-center gap-3">
-        <ol className="flex flex-1 gap-1.5" aria-label={tt("Progreso del envío")}>
-          {steps.map((label, i) => (
-            <li key={label} className="flex-1">
-              <span className={`block h-1 rounded-full ${light ? "bg-ink/10" : "bg-white/15"}`}>
-                <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: i <= phase ? "100%" : "0%", background: v.accent }} />
-              </span>
-              <span className={`mt-1 hidden text-[11px] font-semibold sm:block ${i === phase ? "" : "opacity-50"}`}>{label}</span>
-            </li>
-          ))}
-        </ol>
-        {phase < 3 && (
-          <button onClick={() => setPhase(3)} className={`h-8 shrink-0 rounded-full px-3 text-[12.5px] font-bold transition ${light ? "bg-ink/10 hover:bg-ink/15" : "bg-white/10 hover:bg-white/20"}`}>
-            {tt("Saltar")}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // The home page's live strip, while a package is on the road.
 // ---------------------------------------------------------------------------
 
@@ -1249,8 +1120,8 @@ export function LiveShipmentCard({ s, now, onOpen }: { s: Shipment; now: number;
   return (
     <button onClick={onOpen} className={`group flex w-full flex-col gap-3 rounded-[1.75rem] p-4 text-left transition hover:brightness-[1.03] sm:flex-row sm:items-center sm:gap-4 sm:p-5 ${skin.card}`}>
       <span className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-        <span className={`grid h-14 w-[80px] shrink-0 place-items-center rounded-2xl sm:h-[72px] sm:w-[104px] ${skin.tile}`}>
-          <VehicleArt vehicle={s.vehicle} moving={moving} className="h-[46px] w-[72px] sm:h-[58px] sm:w-[92px]" />
+        <span className={`grid h-[60px] w-[88px] shrink-0 place-items-center overflow-hidden rounded-2xl sm:h-[76px] sm:w-[112px] ${skin.tile}`}>
+          <VehicleShot vehicle={s.vehicle} className="h-[56px] w-[84px] sm:h-[72px] sm:w-[108px]" />
         </span>
         <span className="min-w-0 flex-1">
           <Kicker className={skin.sub}>{st.title}</Kicker>

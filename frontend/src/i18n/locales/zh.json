@@ -1502,5 +1502,17 @@
  "Entrega en": "送达地点",
  "Tu dirección": "你的地址",
  "{0}, Las Mercedes": "{0}，拉斯梅塞德斯",
- "Tu dirección, Santa Eduvigis": "你的地址，圣埃杜维希斯"
+ "Tu dirección, Santa Eduvigis": "你的地址，圣埃杜维希斯",
+ "Tu envío": "你的配送",
+ "Va en {0} · llega en {1}": "{0}配送 · {1}后送达",
+ "Ver la entrega": "查看配送",
+ "{0} viajes": "{0} 次配送",
+ "Pago confirmado": "付款已确认",
+ "Paso 1 · Preparación": "第 1 步 · 打包",
+ "Empacamos tu pedido": "正在打包你的订单",
+ "{0} sella la caja con tu código {1}. Peso: {2} kg.": "{0} 用你的单号 {1} 封箱。重量：{2} 公斤。",
+ "Paso 2 · Vehículo": "第 2 步 · 车辆",
+ "Paso 3 · En camino": "第 3 步 · 运送中",
+ "Llega en {0}": "{0}后送达",
+ "Código de entrega: {0}": "收货码：{0}"
 }

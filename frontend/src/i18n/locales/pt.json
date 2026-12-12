@@ -1502,5 +1502,17 @@
  "Entrega en": "Entrega em",
  "Tu dirección": "Seu endereço",
  "{0}, Las Mercedes": "{0}, Las Mercedes",
- "Tu dirección, Santa Eduvigis": "Seu endereço, Santa Eduvigis"
+ "Tu dirección, Santa Eduvigis": "Seu endereço, Santa Eduvigis",
+ "Tu envío": "Seu envio",
+ "Va en {0} · llega en {1}": "Vai de {0} · chega em {1}",
+ "Ver la entrega": "Ver a entrega",
+ "{0} viajes": "{0} viagens",
+ "Pago confirmado": "Pagamento confirmado",
+ "Paso 1 · Preparación": "Passo 1 · Preparação",
+ "Empacamos tu pedido": "Estamos embalando seu pedido",
+ "{0} sella la caja con tu código {1}. Peso: {2} kg.": "{0} lacra a caixa com seu código {1}. Peso: {2} kg.",
+ "Paso 2 · Vehículo": "Passo 2 · Veículo",
+ "Paso 3 · En camino": "Passo 3 · A caminho",
+ "Llega en {0}": "Chega em {0}",
+ "Código de entrega: {0}": "Código de entrega: {0}"
 }

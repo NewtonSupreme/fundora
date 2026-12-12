@@ -1502,5 +1502,17 @@
  "Entrega en": "Livraison à",
  "Tu dirección": "Votre adresse",
  "{0}, Las Mercedes": "{0}, Las Mercedes",
- "Tu dirección, Santa Eduvigis": "Votre adresse, Santa Eduvigis"
+ "Tu dirección, Santa Eduvigis": "Votre adresse, Santa Eduvigis",
+ "Tu envío": "Votre livraison",
+ "Va en {0} · llega en {1}": "Part en {0} · arrive dans {1}",
+ "Ver la entrega": "Voir la livraison",
+ "{0} viajes": "{0} trajets",
+ "Pago confirmado": "Paiement confirmé",
+ "Paso 1 · Preparación": "Étape 1 · Préparation",
+ "Empacamos tu pedido": "Nous emballons votre commande",
+ "{0} sella la caja con tu código {1}. Peso: {2} kg.": "{0} scelle le colis avec votre code {1}. Poids : {2} kg.",
+ "Paso 2 · Vehículo": "Étape 2 · Véhicule",
+ "Paso 3 · En camino": "Étape 3 · En route",
+ "Llega en {0}": "Arrive dans {0}",
+ "Código de entrega: {0}": "Code de livraison : {0}"
 }

@@ -5,6 +5,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 import { tt } from "../../i18n";
 import { progressOf, roadOf, routeOf, type Shipment, VEHICLES } from "../../lib/delivery";
@@ -61,6 +62,7 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
   const pad = useRef(padding);
   pad.current = padding;
   const [ready, setReady] = useState(false);
+  const [small, setSmall] = useState(false);
   const [pins] = useState(() => ({ from: document.createElement("div"), to: document.createElement("div") }));
 
   const theme = THEMES[s.vehicle];
@@ -105,7 +107,7 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
       return;
     }
     map.addControl(new AttributionControl({ compact: true }), "bottom-left");
-    if (interactive && !compact) map.addControl(new NavigationControl({ visualizePitch: true }), "bottom-right");
+    if (interactive && !compact && !coarse) map.addControl(new NavigationControl({ visualizePitch: true }), "bottom-right");
 
     const timeout = window.setTimeout(() => {
       if (!map.loaded()) fail.current?.();
@@ -115,6 +117,7 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
     // ---- the vehicle, a three.js model drawn into the map's own WebGL context ----
     const model = buildVehicle(s.vehicle, VEHICLES[s.vehicle].accent, t.night);
     const scene = new THREE.Scene();
+    scene.environmentIntensity = t.night ? 0.45 : 1;
     scene.add(model.group);
     scene.add(new THREE.HemisphereLight(t.night ? 0xbfeedd : 0xffffff, t.night ? 0x0b1311 : 0x9aa39f, t.night ? 1.5 : 1.7));
     const sun = new THREE.DirectionalLight(0xffffff, t.night ? 1.4 : 2.4);
@@ -132,18 +135,27 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
       onAdd(m, gl) {
         renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
         renderer.autoClear = false;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
       },
-      render(_gl, args) {
+      render(gl, args) {
         if (!renderer) return;
         const mc = MercatorCoordinate.fromLngLat(pose.at, pose.alt);
         const k = mc.meterInMercatorCoordinateUnits() * pose.k;
         const local = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z).scale(new THREE.Vector3(k, -k, k)).multiply(upright);
         camera.projectionMatrix = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix as unknown as number[]).multiply(local);
+        if (!scene.environment) {
+          // Reflections for the paint and glass; made here, where MapLibre resets its GL state after us.
+          const pm = new THREE.PMREMGenerator(renderer);
+          scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+          pm.dispose();
+        }
         renderer.resetState();
+        renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
         renderer.clearDepth();
         renderer.render(scene, camera);
       },
       onRemove() {
+        scene.environment?.dispose();
         model.dispose();
         renderer?.dispose();
       },
@@ -155,7 +167,8 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
     const measure = () => {
       const w = el.clientWidth || 800;
       const h = el.clientHeight || 450;
-      fr = { size: Math.min(1, Math.max(0.62, w / 760)), lead: Math.min(1, Math.max(0.4, w / h / 1.78)) };
+      fr = { size: Math.min(1, Math.max(0.8, w / 760)), lead: Math.min(1, Math.max(0.4, w / h / 1.78)) };
+      setSmall(w < 560);
     };
     measure();
     map.on("resize", measure);
@@ -318,8 +331,8 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
           <span className={`text-[12.5px] font-semibold ${theme.night ? "text-white/60" : "text-ink/55"}`}>{tt("Cargando mapa 3D…")}</span>
         </div>
       </div>
-      {createPortal(<Pin kind="from" title={tt("Recoge en")} label={route.merchant} night={theme.night} accent={v.accent} onAccent={v.onAccent} compact={compact} />, pins.from)}
-      {createPortal(<Pin kind="to" title={tt("Entrega en")} label={tt("Tu dirección")} night={theme.night} accent={v.accent} onAccent={v.onAccent} compact={compact} />, pins.to)}
+      {createPortal(<Pin kind="from" title={tt("Recoge en")} label={route.merchant} night={theme.night} accent={v.accent} onAccent={v.onAccent} compact={compact || small} />, pins.from)}
+      {createPortal(<Pin kind="to" title={tt("Entrega en")} label={tt("Tu dirección")} night={theme.night} accent={v.accent} onAccent={v.onAccent} compact={compact || small} />, pins.to)}
     </div>
   );
 }
@@ -340,8 +353,9 @@ function Pin({ kind, title, label, night, accent, onAccent, compact }: { kind: "
           <span className={`block whitespace-nowrap font-bold ${compact ? "text-[11.5px]" : "text-[12.5px]"}`}>{label}</span>
         </span>
       </div>
-      <span className={`w-[2px] ${compact ? "h-9" : "h-12"}`} style={{ background: `linear-gradient(${to ? accent : fg}, transparent)` }} />
-      <span className="-mt-1 h-2.5 w-2.5 rounded-full ring-4" style={{ background: to ? accent : fg, ["--tw-ring-color" as string]: `${to ? accent : "#0e1311"}33` }} />
+      {/* The pickup pin stands taller with no dot: the vehicle starts right under it. */}
+      <span className={`w-[2px] ${to ? (compact ? "h-9" : "h-12") : compact ? "h-16" : "h-20"}`} style={{ background: `linear-gradient(${to ? accent : fg}, transparent)` }} />
+      {to && <span className="-mt-1 h-2.5 w-2.5 rounded-full ring-4" style={{ background: accent, ["--tw-ring-color" as string]: `${accent}33` }} />}
     </div>
   );
 }

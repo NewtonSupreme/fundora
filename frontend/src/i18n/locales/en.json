@@ -1502,5 +1502,17 @@
  "Entrega en": "Delivery to",
  "Tu dirección": "Your address",
  "{0}, Las Mercedes": "{0}, Las Mercedes",
- "Tu dirección, Santa Eduvigis": "Your address, Santa Eduvigis"
+ "Tu dirección, Santa Eduvigis": "Your address, Santa Eduvigis",
+ "Tu envío": "Your delivery",
+ "Va en {0} · llega en {1}": "Going by {0} · arrives in {1}",
+ "Ver la entrega": "See the delivery",
+ "{0} viajes": "{0} trips",
+ "Pago confirmado": "Payment confirmed",
+ "Paso 1 · Preparación": "Step 1 · Packing",
+ "Empacamos tu pedido": "We're packing your order",
+ "{0} sella la caja con tu código {1}. Peso: {2} kg.": "{0} seals the box with your code {1}. Weight: {2} kg.",
+ "Paso 2 · Vehículo": "Step 2 · Vehicle",
+ "Paso 3 · En camino": "Step 3 · On the way",
+ "Llega en {0}": "Arrives in {0}",
+ "Código de entrega: {0}": "Delivery code: {0}"
 }
