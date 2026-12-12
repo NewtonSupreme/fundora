@@ -19,7 +19,7 @@ export function FinancingPage({ nav }: { nav: Nav }) {
   ];
   return (
     <>
-      <PageHeader title={tt("Mi financiación")} subtitle={tt("Tus líneas de crédito y los acuerdos que tienes activos. Sin intereses: solo pagas el precio del producto.")} />
+      <PageHeader doodle="levitate" title={tt("Mi financiación")} subtitle={tt("Tus líneas de crédito y los acuerdos que tienes activos. Sin intereses: solo pagas el precio del producto.")} />
       <Panel>
         {!wallet ? (
           <ConnectPrompt onConnect={nav.openWallet} />

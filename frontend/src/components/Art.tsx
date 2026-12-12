@@ -39,9 +39,11 @@ import {
  * electronics stores present devices.
  */
 export function ProductPhoto({ image, alt = "", className = "", eager = false }: { image: string; alt?: string; className?: string; eager?: boolean }) {
+  // The frame is the positioning context for the image, unless the caller already positions it.
+  const pos = /(^|\s)(absolute|fixed)(\s|$)/.test(className) ? "" : "relative ";
   if (isCutout(image)) {
     return (
-      <div className={`relative overflow-hidden bg-[radial-gradient(ellipse_at_50%_42%,#ffffff_0%,#f1f4f2_62%,#e7ece9_100%)] ${className}`}>
+      <div className={`${pos}overflow-hidden bg-[radial-gradient(ellipse_at_50%_42%,#ffffff_0%,#f1f4f2_62%,#e7ece9_100%)] ${className}`}>
         <img
           src={photo(image)}
           alt={alt}
@@ -55,7 +57,7 @@ export function ProductPhoto({ image, alt = "", className = "", eager = false }:
     );
   }
   return (
-    <div className={`relative overflow-hidden bg-fog ${className}`}>
+    <div className={`${pos}overflow-hidden bg-fog ${className}`}>
       <img
         src={photo(image)}
         alt={alt}

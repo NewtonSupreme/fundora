@@ -12,7 +12,7 @@ export function ActivityPage({ nav }: { nav: Nav }) {
   const { activity, wallet } = useFundora();
   return (
     <>
-      <PageHeader title={tt("Actividad")} subtitle={tt("Cada acción es una transacción en Cardano. Ábrela en el explorador para verificarla.")} />
+      <PageHeader doodle="coffee" title={tt("Actividad")} subtitle={tt("Cada acción es una transacción en Cardano. Ábrela en el explorador para verificarla.")} />
       <Panel>
         {!wallet ? (
           <ConnectPrompt onConnect={nav.openWallet} />

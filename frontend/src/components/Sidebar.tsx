@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { Nav, Page } from "../App";
 import { asset } from "../lib/catalog";
 import {
@@ -27,49 +28,91 @@ import {
 import { Logo } from "./Logo";
 import { tt } from "../i18n";
 
-const ITEMS: { id: Page; label: string; icon: AppIcon }[] = [
-  { id: "inicio", label: tt("Inicio"), icon: Home },
-  { id: "financiacion", label: tt("Mi financiación"), icon: FileText },
-  { id: "explorar", label: tt("Explorar"), icon: Compass },
-  { id: "cuotas", label: tt("Mis cuotas"), icon: CalendarClock },
-  { id: "comercios", label: tt("Comercios"), icon: Store },
-  { id: "seguros", label: tt("Seguros"), icon: ShieldCheck },
-  { id: "club", label: "Fundora Club", icon: Crown },
-  { id: "recompensas", label: tt("Recompensas"), icon: IconGift },
-  { id: "invertir", label: tt("Invertir"), icon: PiggyBank },
-  { id: "pagos", label: tt("Pagos y tasas"), icon: IconExchange },
-  { id: "modalidades", label: tt("Cómo funciona"), icon: IconScales },
-  { id: "actividad", label: tt("Actividad"), icon: Activity },
-  { id: "wallet", label: tt("Wallet"), icon: Wallet },
-  { id: "verificacion", label: tt("Verificación"), icon: BadgeCheck },
-  { id: "configuracion", label: tt("Configuración"), icon: Settings },
-  { id: "soporte", label: tt("Soporte"), icon: HelpCircle },
-  { id: "legal", label: tt("Centro de confianza"), icon: Lock },
+type Item = { id: Page; label: string; icon: AppIcon };
+const GROUPS: { title?: string; items: Item[]; small?: boolean }[] = [
+  {
+    items: [
+      { id: "inicio", label: tt("Inicio"), icon: Home },
+      { id: "explorar", label: tt("Explorar"), icon: Compass },
+      { id: "comercios", label: tt("Comercios"), icon: Store },
+      { id: "seguros", label: tt("Seguros"), icon: ShieldCheck },
+    ],
+  },
+  {
+    title: tt("Mis pagos"),
+    items: [
+      { id: "financiacion", label: tt("Mi financiación"), icon: FileText },
+      { id: "cuotas", label: tt("Mis cuotas"), icon: CalendarClock },
+      { id: "pagos", label: tt("Pagos y tasas"), icon: IconExchange },
+      { id: "actividad", label: tt("Actividad"), icon: Activity },
+    ],
+  },
+  {
+    title: tt("Beneficios"),
+    items: [
+      { id: "club", label: "Fundora Club", icon: Crown },
+      { id: "recompensas", label: tt("Recompensas"), icon: IconGift },
+      { id: "invertir", label: tt("Invertir"), icon: PiggyBank },
+    ],
+  },
+  {
+    title: tt("Cuenta"),
+    items: [
+      { id: "wallet", label: tt("Wallet"), icon: Wallet },
+      { id: "verificacion", label: tt("Verificación"), icon: BadgeCheck },
+      { id: "configuracion", label: tt("Configuración"), icon: Settings },
+    ],
+  },
+  {
+    title: tt("Ayuda"),
+    small: true,
+    items: [
+      { id: "modalidades", label: tt("Cómo funciona"), icon: IconScales },
+      { id: "soporte", label: tt("Soporte"), icon: HelpCircle },
+      { id: "legal", label: tt("Centro de confianza"), icon: Lock },
+    ],
+  },
 ];
 
 export function Sidebar({ page, nav }: { page: Page; nav: Nav }) {
+  const ref = useRef<HTMLElement>(null);
+  // Keep the current page's item in view when the sidebar is taller than the window.
+  useEffect(() => {
+    const aside = ref.current;
+    const item = aside?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!aside || !item) return;
+    const top = item.offsetTop - aside.offsetTop;
+    if (top < aside.scrollTop || top + item.offsetHeight > aside.scrollTop + aside.clientHeight) {
+      aside.scrollTo({ top: Math.max(0, top - aside.clientHeight / 2), behavior: "smooth" });
+    }
+  }, [page]);
   return (
-    <aside className="on-dark scroll-thin hidden w-[244px] shrink-0 flex-col overflow-y-auto bg-ink px-4 pb-5 pt-8 lg:flex">
+    <aside ref={ref} className="on-dark scroll-thin hidden w-[244px] shrink-0 flex-col overflow-y-auto bg-ink px-4 pb-5 pt-8 lg:flex">
       <button onClick={() => nav.go("inicio")} className="px-3 text-left" aria-label={tt("Fundora, inicio")}>
         <Logo />
       </button>
-      <nav className="mt-8 flex flex-col gap-1" aria-label={tt("Principal")}>
-        {ITEMS.map(({ id, label, icon: Icon }) => {
-          const active = page === id || (id === "club" && page === "perfil");
-          return (
-            <button
-              key={id}
-              onClick={() => nav.go(id)}
-              aria-current={active ? "page" : undefined}
-              className={`group flex h-11 items-center gap-3.5 rounded-full px-4 text-[15px] font-semibold transition ${
-                active ? "bg-neon text-ink" : "text-white/75 hover:bg-white/[0.06] hover:text-white"
-              }`}
-            >
-              <Icon size={21} weight={active ? "fill" : "regular"} className={active ? "" : "text-white/70 group-hover:text-neon"} />
-              {label}
-            </button>
-          );
-        })}
+      <nav className="mt-7 flex flex-col gap-4" aria-label={tt("Principal")}>
+        {GROUPS.map((g, n) => (
+          <div key={n} className="flex flex-col gap-0.5">
+            {g.title && <p className="mb-1 px-4 text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/40">{g.title}</p>}
+            {g.items.map(({ id, label, icon: Icon }) => {
+              const active = page === id || (id === "club" && page === "perfil");
+              return (
+                <button
+                  key={id}
+                  onClick={() => nav.go(id)}
+                  aria-current={active ? "page" : undefined}
+                  className={`group flex shrink-0 items-center gap-3.5 rounded-full px-4 text-left font-semibold transition ${g.small ? "h-9 text-[14px]" : "h-10 text-[15px]"} ${
+                    active ? "bg-neon text-ink" : "text-white/75 hover:bg-white/[0.06] hover:text-white"
+                  }`}
+                >
+                  <Icon size={g.small ? 19 : 21} weight={active ? "fill" : "regular"} className={`shrink-0 ${active ? "" : "text-white/70 group-hover:text-neon"}`} />
+                  <span className="truncate">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </nav>
       <div className="relative mt-8 overflow-hidden rounded-[1.375rem] border border-line bg-gradient-to-b from-ink-2 to-ink px-4 pb-32 pt-6 text-center">
         <CardanoDots />

@@ -108,7 +108,7 @@ export function ModalitiesPage({ nav }: { nav: Nav }) {
 
   return (
     <>
-      <PageHeader title={tt("Cómo funciona")} subtitle={tt("Modalidades de financiamiento y las reglas que las hacen cumplir. Todo vive en un contrato inteligente en Cardano: nadie puede cambiar tu acuerdo después de firmarlo.")} />
+      <PageHeader doodle="sitting" title={tt("Cómo funciona")} subtitle={tt("Modalidades de financiamiento y las reglas que las hacen cumplir. Todo vive en un contrato inteligente en Cardano: nadie puede cambiar tu acuerdo después de firmarlo.")} />
       <Panel>
         <SectionTitle title={tt("Modalidades")} />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

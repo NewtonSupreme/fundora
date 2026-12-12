@@ -15,7 +15,7 @@ export function MerchantsPage({ nav }: { nav: Nav }) {
   const { merchants, loading, demo } = useFundora();
   return (
     <>
-      <PageHeader title={tt("Comercios")} subtitle={tt("Comercios aprobados en el registro on-chain de Fundora. Reciben el precio completo al instante, menos su comisión, y Fundora asume el riesgo de cobro.")} />
+      <PageHeader doodle="groovy" title={tt("Comercios")} subtitle={tt("Comercios aprobados en el registro on-chain de Fundora. Reciben el precio completo al instante, menos su comisión, y Fundora asume el riesgo de cobro.")} />
       <Panel>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {loading && merchants.length === 0 && [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-48" />)}

@@ -28,7 +28,7 @@ export function SettingsPage() {
     : [];
   return (
     <>
-      <PageHeader title={tt("Configuración")} subtitle={tt("La red, el proveedor y los contratos que usa esta app. Todo es público y verificable.")} />
+      <PageHeader doodle="plant" title={tt("Configuración")} subtitle={tt("La red, el proveedor y los contratos que usa esta app. Todo es público y verificable.")} />
       <Panel>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <Info label={tt("Red")} value={NETWORK} />

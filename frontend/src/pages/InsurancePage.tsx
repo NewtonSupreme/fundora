@@ -23,7 +23,7 @@ import {
   ShieldCheck,
 } from "../components/icons";
 import { usePay } from "../components/PlanRow";
-import { Modal, PageHeader, Panel, Progress, SectionTitle, TxButton } from "../components/ui";
+import { FlowSteps, Modal, PageHeader, Panel, Progress, SectionTitle, StickyFooter, TxButton } from "../components/ui";
 import type { Product } from "../lib/catalog";
 import { date, usd } from "../lib/format";
 import {
@@ -300,12 +300,12 @@ function MyPolicies({ policies, onQuote }: { policies: Policy[]; onQuote: () => 
 const CAR_BRANDS = ["Toyota", "Chevrolet", "Ford", "Hyundai", "Kia", "Mitsubishi", "Renault", "Chery", tt("Otra")];
 const MOTO_BRANDS = ["Bera", "Empire Keeway", "Suzuki", "Yamaha", "Honda", tt("Otra")];
 
-function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+function Field({ label, children, hint, error }: { label: string; children: ReactNode; hint?: string; error?: string | null }) {
   return (
     <label className="block">
       <span className="mb-1.5 block text-[13.5px] font-semibold">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[12px] text-slate">{hint}</span>}
+      {error ? <span role="alert" className="mt-1 block text-[12.5px] font-semibold text-red-700">{error}</span> : hint && <span className="mt-1 block text-[12px] text-slate">{hint}</span>}
     </label>
   );
 }
@@ -340,9 +340,18 @@ function Stepper({ value, min, max, onChange, unit }: { value: number; min: numb
 
 const num = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
 
+type QStep = "datos" | "cobertura" | "aseguradora" | "resumen";
+const Q_STEPS: QStep[] = ["datos", "cobertura", "aseguradora", "resumen"];
+const Q_LABEL: Record<QStep, string> = { datos: tt("Tus datos"), cobertura: tt("Cobertura"), aseguradora: tt("Aseguradora"), resumen: tt("Resumen") };
+const DAY_MS = 86_400_000;
+
+/** The cheapest premium any insurer offers for a coverage. */
+const fromPremium = (o: PolicyOption) => INSURERS.map((i) => insurerOption(o, i).premium).reduce((m, p) => (p < m ? p : m));
+
 function QuoteModal({ kind, level, nav, onClose }: { kind: InsuranceKind; level: number; nav: Nav; onClose: () => void }) {
   const year = new Date().getFullYear();
   const moto = kind === "moto";
+  const vehicle = kind === "auto" || kind === "moto";
   const [vType, setVType] = useState<VehicleType>(moto ? "moto" : "auto");
   const [brand, setBrand] = useState(moto ? "Bera" : "Toyota");
   const [model, setModel] = useState(moto ? "SBR 150" : "Corolla");
@@ -356,6 +365,9 @@ function QuoteModal({ kind, level, nav, onClose }: { kind: InsuranceKind; level:
   const [homeType, setHomeType] = useState<"casa" | "apartamento">("apartamento");
   const [building, setBuilding] = useState(45_000);
   const [contents, setContents] = useState(8_000);
+  const [step, setStep] = useState(0);
+  const at = Q_STEPS[step]!;
+  const { profile, config } = useFundora();
 
   const { options, insured } = useMemo((): { options: PolicyOption[]; insured: string } => {
     switch (kind) {
@@ -375,20 +387,28 @@ function QuoteModal({ kind, level, nav, onClose }: { kind: InsuranceKind; level:
     }
   }, [kind, vType, brand, model, vYear, value, use, year, age, deps, risk, members, homeType, building, contents]);
 
-  const [insurerId, setInsurerId] = useState(INSURERS[0]!.id);
-  const insurer = insurerById(insurerId);
-  const priced = useMemo(() => options.map((o) => insurerOption(o, insurer)), [options, insurer]);
-  const firstPick = priced.find((o) => o.available && o.recommended) ?? priced.find((o) => o.available);
-  const [tier, setTier] = useState<string | undefined>(firstPick?.tier);
-  const chosen = priced.find((o) => o.tier === tier && o.available) ?? firstPick;
-  const baseChosen = options.find((o) => o.tier === chosen?.tier);
-  const offers = baseChosen ? INSURERS.map((i) => ({ insurer: i, option: insurerOption(baseChosen, i) })) : [];
-  const cheapest = offers.reduce<bigint | null>((m, o) => (m === null || o.option.premium < m ? o.option.premium : m), null);
+  // Coverage first, then the insurer: each step narrows the one before.
+  const open = options.filter((o) => o.available);
+  const [tier, setTier] = useState<string | undefined>();
+  const base = open.find((o) => o.tier === tier) ?? open.find((o) => o.recommended) ?? open[0];
+  const offers = base ? INSURERS.map((i) => ({ insurer: i, option: insurerOption(base, i) })) : [];
+  const cheapest = offers.length ? offers.reduce((m, o) => (o.option.premium < m.option.premium ? o : m)) : undefined;
   const fastest = Math.min(...INSURERS.map((i) => i.claimDays));
+  const [insurerId, setInsurerId] = useState<string | undefined>();
+  const offer = offers.find((o) => o.insurer.id === insurerId) ?? cheapest;
+  const chosen = offer?.option;
+  const insurer = offer?.insurer ?? INSURERS[0]!;
+  const q = chosen ? quote(level, chosen.premium, insurer.feeBps) : null;
   const count = installments(level);
-  const { profile } = useFundora();
   const used = profile?.profile.usedMain ?? 0n;
   const available = lineLimit("main", level) > used ? lineLimit("main", level) - used : 0n;
+  const interval = config?.intervalMs ?? 14 * DAY_MS;
+  const minFrom = open.length ? open.map(fromPremium).reduce((m, p) => (p < m ? p : m)) : null;
+
+  const limits = VEHICLE_LIMITS[vType];
+  const valueError = vehicle && (value < limits.min || value > limits.max) ? tt("Escribe un valor entre {0} y {1}.", usd(usdUnits(limits.min), 0), usd(usdUnits(limits.max), 0)) : null;
+  const modelError = vehicle && model.trim().length < 2 ? tt("Escribe el modelo del vehículo.") : null;
+  const canGo = at === "datos" ? !valueError && !modelError && open.length > 0 : Boolean(chosen);
 
   const finance = () => {
     if (!chosen) return;
@@ -404,204 +424,330 @@ function QuoteModal({ kind, level, nav, onClose }: { kind: InsuranceKind; level:
     onClose();
     nav.buy(product);
   };
+  const next = () => (at === "resumen" ? finance() : setStep((n) => n + 1));
+  const Icon = INSURANCE_ICON[kind];
 
-  const limits = VEHICLE_LIMITS[vType];
   return (
-    <Modal title={`Cotiza: ${lineOf(kind).name}`} onClose={onClose} wide>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[1fr_1.15fr]">
-        <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
-          {(kind === "auto" || kind === "moto") && (
-            <>
-              {!moto && (
-                <Field label={tt("Tipo de vehículo")}>
-                  <Chips value={vType} onChange={setVType} options={[["auto", tt("Carro")], ["pickup", tt("Camioneta")]]} />
-                </Field>
-              )}
-              <div className="grid grid-cols-2 gap-3">
-                <Field label={tt("Marca")}>
-                  <select value={brand} onChange={(e) => setBrand(e.target.value)} className="field h-12 w-full px-3.5 text-[15px]">
-                    {(moto ? MOTO_BRANDS : CAR_BRANDS).map((b) => (
-                      <option key={b}>{b}</option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label={tt("Modelo")}>
-                  <input value={model} onChange={(e) => setModel(e.target.value.slice(0, 24))} className="field h-12 w-full px-3.5 text-[15px]" />
-                </Field>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label={tt("Año")}>
-                  <select value={vYear} onChange={(e) => setVYear(Number(e.target.value))} className="field h-12 w-full px-3.5 text-[15px]">
-                    {Array.from({ length: 31 }, (_, i) => year + 1 - i).map((y) => (
-                      <option key={y}>{y}</option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label={tt("Valor de mercado (USD)")} hint={tt("Entre {0} y {1}", usd(usdUnits(limits.min), 0), usd(usdUnits(limits.max), 0))}>
-                  <input inputMode="numeric" value={value.toLocaleString("en-US")} onChange={(e) => setValue(num(e.target.value))} className="field tabular h-12 w-full px-3.5 text-[15px]" />
-                </Field>
-              </div>
-              <Field label={tt("Uso")}>
-                <Chips value={use} onChange={setUse} options={[["particular", tt("Particular")], ["trabajo", tt("Trabajo / taxi")]]} />
-              </Field>
-            </>
-          )}
-          {(kind === "salud" || kind === "vida" || kind === "accidentes") && (
-            <Field label={tt("Edad del titular")}>
-              <Stepper value={age} min={18} max={80} onChange={setAge} unit={tt("años")} />
-            </Field>
-          )}
-          {kind === "salud" && (
-            <Field label={tt("Familiares incluidos")} hint={tt("Cónyuge e hijos. Se cotizan con 15% de descuento familiar.")}>
-              <Stepper value={deps} min={0} max={6} onChange={setDeps} unit={deps === 1 ? tt("familiar") : tt("familiares")} />
-            </Field>
-          )}
-          {kind === "accidentes" && (
-            <Field label={tt("Tipo de trabajo")}>
-              <Chips value={risk} onChange={setRisk} options={[["oficina", tt("Oficina / comercio")], ["campo", tt("Campo / obra")]]} />
-            </Field>
-          )}
-          {kind === "funerario" && (
-            <Field label={tt("Personas del grupo familiar")}>
-              <Stepper value={members} min={1} max={8} onChange={setMembers} unit={members === 1 ? tt("persona") : tt("personas")} />
-            </Field>
-          )}
-          {kind === "hogar" && (
-            <>
-              <Field label={tt("Tipo de vivienda")}>
-                <Chips value={homeType} onChange={setHomeType} options={[["apartamento", tt("Apartamento")], ["casa", tt("Casa")]]} />
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label={tt("Valor del inmueble (USD)")}>
-                  <input inputMode="numeric" value={building.toLocaleString("en-US")} onChange={(e) => setBuilding(num(e.target.value))} className="field tabular h-12 w-full px-3.5 text-[15px]" />
-                </Field>
-                <Field label={tt("Contenidos (USD)")}>
-                  <input inputMode="numeric" value={contents.toLocaleString("en-US")} onChange={(e) => setContents(num(e.target.value))} className="field tabular h-12 w-full px-3.5 text-[15px]" />
-                </Field>
-              </div>
-            </>
-          )}
-          <div className="rounded-2xl bg-sky-soft p-4 text-[13.5px] leading-relaxed text-sky-ink">{tt("Con tu nivel {0} · {1} pagas", level, levelInfo(level).name)}{" "}<b>{Number(levelInfo(level).downPaymentBps) / 100}{tt("% de inicial y {0} cuotas", count)}</b>{" "}{tt("cada 14 días, sin intereses. Pagando a tiempo subes de nivel: menos inicial y más cuotas.")}</div>
-        </form>
-
-        <div>
-          {offers.length > 0 && (
-            <div className="mb-5">
-              <p className="mb-2.5 text-[13.5px] font-semibold">{tt("Compara aseguradoras ·")}{" "}{chosen?.name}</p>
-              <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label={tt("Aseguradora")}>
-                {offers.map(({ insurer: i, option }) => {
-                  const on = i.id === insurer.id;
-                  const badges = (
-                    <>
-                      {option.premium === cheapest && <span className="whitespace-nowrap rounded-full bg-mint px-2 py-0.5 text-[10.5px] font-bold text-deal">{tt("Mejor precio")}</span>}
-                      {i.claimDays === fastest && <span className="whitespace-nowrap rounded-full bg-lav-soft px-2 py-0.5 text-[10.5px] font-bold text-lav-ink">{tt("Más rápida")}</span>}
-                    </>
-                  );
-                  return (
-                    <button
-                      key={i.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      onClick={() => setInsurerId(i.id)}
-                      className={`flex items-center gap-3 rounded-2xl border-[1.5px] p-3 text-left transition ${on ? "border-ink bg-white ring-1 ring-ink" : "border-mist bg-white hover:border-ink/40"}`}
-                    >
-                      <MerchantLogo id={i.id} size="sm" />
-                      <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-center gap-1.5 text-[14px] font-bold leading-tight">
-                          {i.name} {badges}
-                        </p>
-                        <p className="mt-0.5 text-[12.5px] text-slate">{tt("★ {0} · siniestros en {1} días", i.rating.toFixed(1), i.claimDays)}</p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="tabular font-display text-[17px] font-bold leading-none">{usd(option.premium)}</p>
-                        <p className="mt-0.5 text-[11.5px] text-slate">{option.deductible === 0n ? tt("sin deducible") : tt("deducible {0}", usd(option.deductible, 0))}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="mt-2 text-[12px] text-slate">
-                {insurer.network} · {insurer.perks.join(" · ")}
-              </p>
-            </div>
-          )}
-          <p className="mb-2.5 text-[13.5px] font-semibold">{tt("Elige tu cobertura")}</p>
-          <div className="space-y-3" role="radiogroup" aria-label={tt("Coberturas")}>
-            {priced.map((o) => {
-              const q = quote(level, o.premium, insurer.feeBps);
-              const selected = chosen?.tier === o.tier;
-              return (
-                <button
-                  key={o.tier}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={!o.available}
-                  onClick={() => setTier(o.tier)}
-                  className={`w-full rounded-2xl border-[1.5px] p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-55 ${selected ? "border-ink bg-white ring-1 ring-ink" : "border-mist bg-white hover:border-ink/40"}`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-2.5">
-                      <span className={`mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${selected ? "border-ink bg-ink" : "border-mist"}`}>
-                        {selected && <span className="h-2 w-2 rounded-full bg-neon" />}
-                      </span>
-                      <div>
-                        <p className="flex flex-wrap items-center gap-2 font-display text-[16px] font-bold">
-                          {o.name}
-                          {o.recommended && o.available && <span className="rounded-full bg-lav-soft px-2 py-0.5 text-[11px] font-bold text-lav-ink">{tt("Recomendado")}</span>}
-                        </p>
-                        <p className="text-[12.5px] text-slate">{tt("Suma {0} ·", usd(o.sumInsured, 0))}{" "}{o.deductible === 0n ? tt("sin deducible") : tt("deducible {0}", usd(o.deductible, 0))}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="tabular font-display text-[18px] font-bold leading-none">{usd(o.premium)}</p>
-                      <p className="text-[11.5px] text-slate">{tt("al año")}</p>
-                    </div>
-                  </div>
-                  {o.available ? (
-                    <>
-                      <p className="tabular mt-2.5 rounded-xl bg-fog px-3 py-2 text-[13px]">
-                        <b>{usd(q.downPayment)}</b>{" "}{tt("hoy + {0} cuotas de", q.installments)}{" "}<b>{usd(q.installment)}</b>
-                      </p>
-                      {q.principal > available && (
-                        <p className="mt-1.5 text-[12.5px] font-semibold text-[#8a5a00]">
-                          {o.premium - available <= o.premium - BigInt(count) * UNIT
-                            ? tt("Para tu línea disponible ({0}) la inicial sería {1}.", usd(available, 0), usd(o.premium - available))
-                            : tt("Supera tu línea disponible: paga cuotas para liberarla o sube de nivel.")}
-                        </p>
-                      )}
-                      {selected && (
-                        <ul className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                          {o.coverages.map((c) => (
-                            <li key={c} className="flex items-start gap-1.5 text-[13px]">
-                              <Check size={14} weight="bold" className="mt-0.5 text-deal" /> {c}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </>
-                  ) : (
-                    <p className="mt-2 text-[13px] font-semibold text-[#a4300f]">{o.reason}</p>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <button disabled={!chosen} onClick={finance} className="btn-neon mt-4 flex h-[52px] w-full items-center justify-center gap-2 text-[15.5px] disabled:opacity-50">
-            {chosen ? (
-              <>{tt("Financiar {0} · {1}", chosen.name, usd(chosen.premium))}{" "}<ArrowRight size={18} weight="bold" />
-              </>
-            ) : (
-              tt("No hay coberturas disponibles")
-            )}
-          </button>
-          <p className="mt-2 flex items-center justify-center gap-1.5 text-[12.5px] text-slate">
-            <IconShield size={15} />{" "}{tt("Emitida por {0} · vigencia de 12 meses", insurer.name)}</p>
+    <Modal title={lineOf(kind).name} onClose={onClose} wide="xl">
+      <div className="flex items-center gap-3">
+        <span className="hidden h-11 w-11 shrink-0 place-items-center rounded-2xl bg-mint sm:grid">
+          <Icon duo size={26} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <FlowSteps steps={Q_STEPS.map((s) => Q_LABEL[s])} at={step} onJump={setStep} />
         </div>
       </div>
+
+      <div key={at} className="rise mt-6">
+        {at === "datos" && (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_300px]">
+            <form className="space-y-4" onSubmit={(e) => (e.preventDefault(), canGo && next())}>
+              <StepHead title={vehicle ? tt("Cuéntanos de tu vehículo") : kind === "hogar" ? tt("Cuéntanos de tu vivienda") : tt("Cuéntanos a quién proteges")} body={tt("Con estos datos calculamos tu precio al instante. No pedimos documentos para cotizar.")} />
+              {vehicle && (
+                <>
+                  {!moto && (
+                    <Field label={tt("Tipo de vehículo")}>
+                      <Chips value={vType} onChange={setVType} options={[["auto", tt("Carro")], ["pickup", tt("Camioneta")]]} />
+                    </Field>
+                  )}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <Field label={tt("Marca")}>
+                      <select value={brand} onChange={(e) => setBrand(e.target.value)} className="field h-12 w-full px-3.5 text-[15px]">
+                        {(moto ? MOTO_BRANDS : CAR_BRANDS).map((b) => (
+                          <option key={b}>{b}</option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label={tt("Modelo")} error={modelError}>
+                      <input value={model} onChange={(e) => setModel(e.target.value.slice(0, 24))} className="field h-12 w-full px-3.5 text-[15px]" />
+                    </Field>
+                    <Field label={tt("Año")}>
+                      <select value={vYear} onChange={(e) => setVYear(Number(e.target.value))} className="field h-12 w-full px-3.5 text-[15px]">
+                        {Array.from({ length: 31 }, (_, i) => year + 1 - i).map((y) => (
+                          <option key={y}>{y}</option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label={tt("Valor de mercado (USD)")} error={valueError} hint={tt("Entre {0} y {1}", usd(usdUnits(limits.min), 0), usd(usdUnits(limits.max), 0))}>
+                      <input inputMode="numeric" value={value.toLocaleString("en-US")} onChange={(e) => setValue(num(e.target.value))} className="field tabular h-12 w-full px-3.5 text-[15px]" />
+                    </Field>
+                  </div>
+                  <Field label={tt("Uso")}>
+                    <Chips value={use} onChange={setUse} options={[["particular", tt("Particular")], ["trabajo", tt("Trabajo / taxi")]]} />
+                  </Field>
+                </>
+              )}
+              {(kind === "salud" || kind === "vida" || kind === "accidentes") && (
+                <Field label={tt("Edad del titular")}>
+                  <Stepper value={age} min={18} max={80} onChange={setAge} unit={tt("años")} />
+                </Field>
+              )}
+              {kind === "salud" && (
+                <Field label={tt("Familiares incluidos")} hint={tt("Cónyuge e hijos. Se cotizan con 15% de descuento familiar.")}>
+                  <Stepper value={deps} min={0} max={6} onChange={setDeps} unit={deps === 1 ? tt("familiar") : tt("familiares")} />
+                </Field>
+              )}
+              {kind === "accidentes" && (
+                <Field label={tt("Tipo de trabajo")}>
+                  <Chips value={risk} onChange={setRisk} options={[["oficina", tt("Oficina / comercio")], ["campo", tt("Campo / obra")]]} />
+                </Field>
+              )}
+              {kind === "funerario" && (
+                <Field label={tt("Personas del grupo familiar")}>
+                  <Stepper value={members} min={1} max={8} onChange={setMembers} unit={members === 1 ? tt("persona") : tt("personas")} />
+                </Field>
+              )}
+              {kind === "hogar" && (
+                <>
+                  <Field label={tt("Tipo de vivienda")}>
+                    <Chips value={homeType} onChange={setHomeType} options={[["apartamento", tt("Apartamento")], ["casa", tt("Casa")]]} />
+                  </Field>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <Field label={tt("Valor del inmueble (USD)")}>
+                      <input inputMode="numeric" value={building.toLocaleString("en-US")} onChange={(e) => setBuilding(num(e.target.value))} className="field tabular h-12 w-full px-3.5 text-[15px]" />
+                    </Field>
+                    <Field label={tt("Contenidos (USD)")}>
+                      <input inputMode="numeric" value={contents.toLocaleString("en-US")} onChange={(e) => setContents(num(e.target.value))} className="field tabular h-12 w-full px-3.5 text-[15px]" />
+                    </Field>
+                  </div>
+                </>
+              )}
+              <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
+            </form>
+
+            {/* The live price, as the person types. */}
+            <aside className="card-dark on-dark relative overflow-hidden p-5" aria-live="polite">
+              <p className="text-[12px] font-bold uppercase tracking-wider text-neon">{tt("Tu cotización")}</p>
+              {minFrom !== null ? (
+                <>
+                  <p className="mt-2 text-[13px] text-white/70">{tt("Desde")}</p>
+                  <p className="tabular font-display text-[34px] font-bold leading-none">
+                    {usd(minFrom)}
+                    <span className="text-[14px] font-semibold text-white/60"> {tt("/año")}</span>
+                  </p>
+                  {(() => {
+                    const lq = quote(level, minFrom, FEE_BPS);
+                    return <p className="tabular mt-2 text-[13.5px] text-white/80">{tt("o {0} hoy + {1} cuotas de {2}", usd(lq.downPayment), lq.installments, usd(lq.installment))}</p>;
+                  })()}
+                </>
+              ) : (
+                <p className="mt-2 text-[14px] text-white/80">{tt("Con estos datos no hay coberturas disponibles. Revisa el año o el valor.")}</p>
+              )}
+              <ul className="relative z-10 mt-4 space-y-1.5 text-[13px] text-white/85">
+                {[tt("0% de interés"), tt("Vigente desde el día 1"), tt("{0} aseguradoras para comparar", INSURERS.length)].map((t) => (
+                  <li key={t} className="flex items-center gap-2"><Check size={14} weight="bold" className="text-neon" />{t}</li>
+                ))}
+              </ul>
+              <Doodle name="levitate" ink="#ffffff" className="pointer-events-none -mb-6 ml-auto mt-2 h-28 w-40 opacity-95" />
+            </aside>
+          </div>
+        )}
+
+        {at === "cobertura" && (
+          <div>
+            <StepHead title={tt("Elige cuánto proteger")} body={tt("Precios desde la aseguradora más económica. En el siguiente paso comparas las tres.")} />
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3" role="radiogroup" aria-label={tt("Coberturas")}>
+              {options.map((o) => {
+                const on = base?.tier === o.tier;
+                const from = fromPremium(o);
+                const fq = quote(level, from, FEE_BPS);
+                return (
+                  <button
+                    key={o.tier}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    disabled={!o.available}
+                    onClick={() => (setTier(o.tier), setInsurerId(undefined))}
+                    className={`relative flex flex-col rounded-[1.25rem] border-[1.5px] p-5 text-left transition disabled:cursor-not-allowed disabled:opacity-55 ${on ? "border-ink bg-white shadow-[0_14px_30px_-20px_rgba(14,19,17,0.5)] ring-1 ring-ink" : "border-mist bg-white hover:border-ink/40"}`}
+                  >
+                    {o.recommended && o.available && (
+                      <span className="absolute -top-3 left-5 rounded-full bg-ink px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-neon">{tt("Recomendado")}</span>
+                    )}
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-display text-[18px] font-bold leading-tight">{o.name}</p>
+                      <Radio on={on} />
+                    </div>
+                    <p className="mt-3 text-[12px] text-slate">{tt("Desde")}</p>
+                    <p className="tabular font-display text-[28px] font-bold leading-none">
+                      {usd(from)}
+                      <span className="text-[13px] font-semibold text-slate"> {tt("/año")}</span>
+                    </p>
+                    {o.available ? (
+                      <p className="tabular mt-2 rounded-xl bg-mint px-3 py-2 text-[13px] text-moss">
+                        <b>{usd(fq.downPayment)}</b> {tt("hoy + {0} cuotas de", fq.installments)} <b>{usd(fq.installment)}</b>
+                      </p>
+                    ) : (
+                      <p className="mt-2 text-[13px] font-semibold text-[#a4300f]">{o.reason}</p>
+                    )}
+                    <dl className="mt-3 grid grid-cols-2 gap-2 text-[12.5px]">
+                      <div className="rounded-xl bg-fog px-3 py-2">
+                        <dt className="text-slate">{tt("Suma asegurada")}</dt>
+                        <dd className="tabular font-bold">{usd(o.sumInsured, 0)}</dd>
+                      </div>
+                      <div className="rounded-xl bg-fog px-3 py-2">
+                        <dt className="text-slate">{tt("Deducible")}</dt>
+                        <dd className="tabular font-bold">{o.deductible === 0n ? tt("Sin deducible") : usd(o.deductible, 0)}</dd>
+                      </div>
+                    </dl>
+                    <ul className="mt-3 space-y-1.5 border-t border-mist pt-3">
+                      {o.coverages.map((c) => (
+                        <li key={c} className="flex items-start gap-2 text-[13px] leading-snug">
+                          <Check size={14} weight="bold" className="mt-0.5 shrink-0 text-deal" /> {c}
+                        </li>
+                      ))}
+                    </ul>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {at === "aseguradora" && base && (
+          <div>
+            <StepHead title={tt("Compara aseguradoras")} body={tt("Misma cobertura ({0}), distinto precio, deducible y rapidez para pagar siniestros.", base.name)} />
+            <div className="mt-4 space-y-3" role="radiogroup" aria-label={tt("Aseguradora")}>
+              {offers.map(({ insurer: i, option }) => {
+                const on = i.id === insurer.id;
+                const oq = quote(level, option.premium, i.feeBps);
+                return (
+                  <button
+                    key={i.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setInsurerId(i.id)}
+                    className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-[1.25rem] border-[1.5px] p-4 text-left transition sm:p-5 ${on ? "border-ink bg-white ring-1 ring-ink" : "border-mist bg-white hover:border-ink/40"}`}
+                  >
+                    <MerchantLogo id={i.id} size="md" />
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-1.5 text-[15.5px] font-bold leading-tight">
+                        {i.name}
+                        {cheapest?.insurer.id === i.id && <span className="whitespace-nowrap rounded-full bg-mint px-2 py-0.5 text-[11px] font-bold text-deal">{tt("Mejor precio")}</span>}
+                        {i.claimDays === fastest && <span className="whitespace-nowrap rounded-full bg-lav-soft px-2 py-0.5 text-[11px] font-bold text-lav-ink">{tt("Más rápida")}</span>}
+                      </p>
+                      <p className="mt-1 text-[13px] text-slate">{tt("★ {0} · siniestros en {1} días", i.rating.toFixed(1), i.claimDays)} · {option.deductible === 0n ? tt("sin deducible") : tt("deducible {0}", usd(option.deductible, 0))}</p>
+                      <p className="mt-0.5 hidden text-[12.5px] text-slate sm:block">{i.network}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="tabular font-display text-[20px] font-bold leading-none">{usd(option.premium)}</p>
+                      <p className="tabular mt-1 text-[12px] text-slate">{tt("{0} hoy", usd(oq.downPayment))}</p>
+                    </div>
+                    <div className="col-span-3 flex flex-wrap gap-1.5 sm:col-span-2 sm:col-start-2">
+                      {i.perks.map((p) => (
+                        <span key={p} className="rounded-full bg-fog px-2.5 py-1 text-[12px] font-semibold text-ink/80">{p}</span>
+                      ))}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {at === "resumen" && chosen && q && (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="rounded-[1.25rem] border border-mist">
+              <div className="flex items-center gap-4 border-b border-dashed border-mist p-5">
+                <MerchantLogo id={insurer.id} size="md" />
+                <div className="min-w-0">
+                  <p className="text-[12px] font-bold uppercase tracking-wider text-slate">{tt("Tu póliza")}</p>
+                  <p className="font-display text-[19px] font-bold leading-tight">{lineOf(kind).name} · {chosen.name}</p>
+                  <p className="truncate text-[14px] text-slate">{insured} · {insurer.name}</p>
+                </div>
+              </div>
+              <dl className="grid grid-cols-2 gap-px bg-mist sm:grid-cols-4">
+                {[
+                  [tt("Suma asegurada"), usd(chosen.sumInsured, 0)],
+                  [tt("Deducible"), chosen.deductible === 0n ? tt("Sin deducible") : usd(chosen.deductible, 0)],
+                  [tt("Prima anual"), usd(chosen.premium)],
+                  [tt("Vigencia"), tt("Hasta {0}", date(Date.now() + 365 * DAY_MS))],
+                ].map(([k, v]) => (
+                  <div key={k} className="bg-white px-4 py-3">
+                    <dt className="text-[12px] text-slate">{k}</dt>
+                    <dd className="tabular text-[14px] font-bold">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="p-5">
+                <p className="text-[13px] font-bold">{tt("Coberturas incluidas")}</p>
+                <ul className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  {chosen.coverages.map((c) => (
+                    <li key={c} className="flex items-start gap-2 text-[13.5px]">
+                      <Check size={15} weight="bold" className="mt-0.5 shrink-0 text-deal" /> {c}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="rounded-[1.25rem] bg-fog p-5">
+                <p className="text-[13px] font-bold">{tt("Cómo la pagas")}</p>
+                <p className="tabular mt-2 font-display text-[28px] font-bold leading-none">{usd(q.downPayment)} <span className="text-[14px] font-semibold text-slate">{tt("hoy")}</span></p>
+                <p className="tabular mt-1.5 text-[13.5px] text-slate">
+                  {tt("Luego {0} cuotas de {1} cada {2} días. La primera, el {3}.", q.installments, usd(q.installment), Math.round(interval / DAY_MS), date(Date.now() + interval))}
+                </p>
+                <p className="mt-3 flex items-center gap-1.5 text-[13px] font-bold text-deal"><Check size={15} weight="bold" />{" "}{tt("0% de interés · total {0}", usd(chosen.premium))}</p>
+              </div>
+              {q.principal > available && (
+                <p className="flex gap-2 rounded-2xl bg-[#fff3d6] p-3.5 text-[13px] font-semibold text-[#7a4a00]" role="alert">
+                  <Info size={16} className="mt-0.5 shrink-0" />
+                  {chosen.premium - available <= chosen.premium - BigInt(count) * UNIT
+                    ? tt("Para tu línea disponible ({0}) la inicial sería {1}.", usd(available, 0), usd(chosen.premium - available))
+                    : tt("Supera tu línea disponible: paga cuotas para liberarla o sube de nivel.")}
+                </p>
+              )}
+              <p className="flex gap-2 rounded-2xl bg-sky-soft p-3.5 text-[13px] leading-relaxed text-sky-ink">
+                <ShieldCheck size={16} className="mt-0.5 shrink-0" />
+                {tt("Quedas protegido en cuanto pagas la inicial. Si una cuota se atrasa más de 3 días, la póliza se suspende hasta que pagues.")}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <StickyFooter>
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+          <div className="min-w-0 flex-1">
+            {at === "datos" ? (
+              minFrom !== null && <p className="tabular truncate text-[14px]"><span className="text-slate">{tt("Desde")}</span> <b>{usd(minFrom)}</b> <span className="text-slate">{tt("/año")}</span></p>
+            ) : chosen && q ? (
+              <>
+                <p className="truncate text-[12.5px] text-slate">{chosen.name}{at !== "cobertura" ? ` · ${insurer.name}` : ""}</p>
+                <p className="tabular truncate text-[14.5px]"><b>{usd(q.downPayment)}</b> {tt("hoy + {0} cuotas de {1}", q.installments, usd(q.installment))}</p>
+              </>
+            ) : null}
+          </div>
+          <div className="flex gap-2 [&>*:last-child]:flex-1 sm:[&>*:last-child]:flex-none">
+          {step > 0 && (
+            <button type="button" onClick={() => setStep((n) => n - 1)} className="btn-ghost h-12 shrink-0 px-4 text-[14.5px] sm:px-5">{tt("Atrás")}</button>
+          )}
+          <button type="button" disabled={!canGo} onClick={next} className="btn-neon inline-flex h-12 shrink-0 items-center justify-center gap-2 px-5 text-[14.5px] disabled:opacity-45 sm:px-6">
+            {at === "resumen" ? tt("Continuar al pago") : at === "datos" ? tt("Ver coberturas") : at === "cobertura" ? tt("Comparar aseguradoras") : tt("Ver resumen")}
+            <ArrowRight size={17} weight="bold" />
+          </button>
+          </div>
+        </div>
+      </StickyFooter>
     </Modal>
   );
 }
 
+function StepHead({ title, body }: { title: string; body: string }) {
+  return (
+    <div>
+      <h3 className="font-display text-[21px] font-bold leading-tight tracking-tight">{title}</h3>
+      <p className="mt-1 text-[14px] text-slate">{body}</p>
+    </div>
+  );
+}
+
+function Radio({ on }: { on: boolean }) {
+  return (
+    <span aria-hidden className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${on ? "border-ink bg-ink" : "border-mist"}`}>
+      {on && <span className="h-2 w-2 rounded-full bg-neon" />}
+    </span>
+  );
+}

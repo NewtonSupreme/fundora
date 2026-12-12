@@ -35,7 +35,7 @@ export function ExplorePage({ nav, query }: { nav: Nav; query: string }) {
 
   return (
     <>
-      <PageHeader title={tt("Explorar ofertas")} subtitle={tt("Elige lo que necesitas, paga una inicial y lleva el resto en cuotas cada 14 días, con 0% de interés.")}>
+      <PageHeader doodle="strolling" title={tt("Explorar ofertas")} subtitle={tt("Elige lo que necesitas, paga una inicial y lleva el resto en cuotas cada 14 días, con 0% de interés.")}>
         <div className="flex h-12 w-full items-center gap-2.5 rounded-full bg-white sm:max-w-xs px-4 ring-1 ring-mist focus-within:ring-2 focus-within:ring-ink">
           <Search size={20} className="text-ink/70" />
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder={tt("Buscar en ofertas")} aria-label={tt("Buscar productos")} className="w-full bg-transparent text-[15px] outline-none placeholder:text-ink/50" />

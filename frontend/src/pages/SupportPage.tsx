@@ -23,7 +23,7 @@ const FAQ = [
 export function SupportPage({ nav }: { nav: Nav }) {
   return (
     <>
-      <PageHeader title={tt("Soporte")} subtitle={tt("Cómo funciona Fundora y respuestas a las preguntas frecuentes.")} />
+      <PageHeader doodle="loving" title={tt("Soporte")} subtitle={tt("Cómo funciona Fundora y respuestas a las preguntas frecuentes.")} />
       <Panel>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           {STEPS.map(([t, b], i) => (

@@ -171,10 +171,11 @@ late payment cost a level. Demo data is labelled as such on every page.
 
 What the app does:
 
-- **Checkout**: choose today's down payment (minimum for your level, quick
-  steps, or *Ajustar a mi línea* to fit your available credit), see every
-  installment date, what the merchant receives, and the points and cashback
-  you earn.
+- **Checkout** in two steps, *Tu plan* then *Pago*: choose today's down
+  payment (minimum for your level, quick steps, or *Ajustar a mi línea* to fit
+  your available credit), see every installment date and the points and
+  cashback you earn, then pick how to pay and confirm. A sticky footer always
+  shows what you pay today.
 - **Tus líneas** and **Simula tu compra**: available main and daily credit,
   and how a price splits at each of the six levels.
 - **Next installment** with a live countdown, and one-tap payment.
@@ -185,8 +186,9 @@ What the app does:
   estimated APR from the current utilization, and a yield simulator.
 - **Fundora Club**: the level ladder, your points and what the next level unlocks.
 - **Seguros**: car, motorcycle, health, life, personal accident, funeral and
-  home policies, financed in installments like any other purchase, with a
-  comparator of three fictional demo insurers (*Escudo*, *Ceiba* and
+  home policies, financed in installments like any other purchase. A guided
+  quote in four steps (your details, coverage, insurer, summary) with a live
+  price, and a comparator of three fictional demo insurers (*Escudo*, *Ceiba* and
   *Brújula Seguros*) that differ in price, deductible, claim speed and the
   fee they pay. Each insurer is just a registered merchant, so no contract
   change is needed. A quote engine prices each

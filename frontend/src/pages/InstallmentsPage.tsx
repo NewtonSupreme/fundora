@@ -20,6 +20,7 @@ export function InstallmentsPage({ nav }: { nav: Nav }) {
   return (
     <>
       <PageHeader
+        doodle="sprinting"
         title={tt("Mis cuotas")}
         subtitle={tt("Paga antes del vencimiento (más {0} días de gracia) para ganar 2 puntos por cada $1 y subir de nivel. Puedes adelantar cuotas cuando quieras.", grace)}
       />

@@ -46,7 +46,7 @@ export function RewardsPage({ nav }: { nav: Nav }) {
 
   return (
     <>
-      <PageHeader title={tt("Recompensas")} subtitle={tt("Cashback por pagar a tiempo, bonos por usar Cardano y beneficios por invitar. Lo financia la comisión del comercio, no tú.")} />
+      <PageHeader doodle="dancing" title={tt("Recompensas")} subtitle={tt("Cashback por pagar a tiempo, bonos por usar Cardano y beneficios por invitar. Lo financia la comisión del comercio, no tú.")} />
       <Panel>
         {/* balance */}
         <section className="card-dark on-dark relative overflow-hidden px-5 py-6 md:px-10 md:py-9">

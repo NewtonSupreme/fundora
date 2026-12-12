@@ -22,7 +22,7 @@ export function PaymentsPage({ nav }: { nav: Nav }) {
 
   return (
     <>
-      <PageHeader title={tt("Pagos y tasas")} subtitle={tt("Paga como prefieras: con cripto en Cardano, bolívares, tarjeta o efectivo. El contrato siempre cobra en fUSD, una stablecoin de 1 dólar.")} />
+      <PageHeader doodle="selfie" title={tt("Pagos y tasas")} subtitle={tt("Paga como prefieras: con cripto en Cardano, bolívares, tarjeta o efectivo. El contrato siempre cobra en fUSD, una stablecoin de 1 dólar.")} />
       <Panel>
         <section className="card-dark on-dark relative overflow-hidden px-5 py-6 md:px-10 md:py-9">
           <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-neon/20 blur-3xl" />

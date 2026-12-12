@@ -27,7 +27,7 @@ export function WalletPage({ nav }: { nav: Nav }) {
   ];
   return (
     <>
-      <PageHeader title={tt("Wallet")} subtitle={tt("Conectada con {0}.", wallet.name)}>
+      <PageHeader doodle="meditating" title={tt("Wallet")} subtitle={tt("Conectada con {0}.", wallet.name)}>
         <button onClick={disconnect} className="btn-ghost flex h-11 items-center gap-2 px-5 text-[14px]">
           <LogOut size={16} />{" "}{tt("Desconectar")}</button>
       </PageHeader>

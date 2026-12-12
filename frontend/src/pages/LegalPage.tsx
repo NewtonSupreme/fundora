@@ -34,7 +34,7 @@ export function LegalPage({ nav, query }: { nav: Nav; query: string }) {
 
   return (
     <>
-      <PageHeader title={tt("Centro de confianza")} subtitle={tt("Cómo protegemos tu dinero y tus datos: términos, privacidad, seguridad y verificación de identidad.")} />
+      <PageHeader doodle="reading" title={tt("Centro de confianza")} subtitle={tt("Cómo protegemos tu dinero y tus datos: términos, privacidad, seguridad y verificación de identidad.")} />
       <Panel>
         <nav aria-label={tt("Documentos")} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {LEGAL_DOCS.map((d) => {

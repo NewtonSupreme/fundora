@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 
 import { useFundora } from "../lib/store";
 import { Doodle, type DoodleName } from "./Art";
-import { FastForward, FlaskConical, Info, Loader2, LogOut, RotateCcw, X } from "./icons";
+import { Check, FastForward, FlaskConical, Info, Loader2, LogOut, RotateCcw, X } from "./icons";
 import { tt } from "../i18n";
 
 /** The body of a page, under its header. */
@@ -12,14 +12,21 @@ export function Panel({ children, className = "" }: { children: ReactNode; class
   return <section className={`px-4 pb-14 pt-1 md:px-7 ${className}`}>{children}</section>;
 }
 
-export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
+export function PageHeader({ title, subtitle, children, doodle }: { title: string; subtitle?: string; children?: ReactNode; doodle?: DoodleName }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 px-4 pb-6 pt-2 md:px-7">
-      <div className="min-w-0">
+    <div className="relative flex flex-wrap items-end justify-between gap-4 px-4 pb-6 pt-2 md:px-7">
+      <div className="min-w-0 flex-1">
         <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight text-ink md:text-[34px]">{title}</h1>
         {subtitle && <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-slate">{subtitle}</p>}
       </div>
       {children}
+      {doodle && (
+        // The page's mascot, standing on a mint mark: decoration, hidden from assistive tech.
+        <div className="pointer-events-none relative -mb-6 hidden h-[118px] w-[150px] shrink-0 md:block" aria-hidden>
+          <span className="absolute bottom-3 left-1/2 h-5 w-[78%] -translate-x-1/2 rounded-[50%] bg-neon/35 blur-[1px]" />
+          <Doodle name={doodle} className="float relative h-full w-full" />
+        </div>
+      )}
     </div>
   );
 }
@@ -124,7 +131,7 @@ export function ConnectPrompt({ onConnect, title = tt("Conecta tu wallet"), body
 }
 
 /** A dialog: a bottom sheet on phones, a centred card on larger screens. */
-export function Modal({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean | "xl" }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -137,7 +144,7 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`sheet scroll-thin max-h-[94dvh] w-full overflow-y-auto rounded-t-[1.75rem] bg-white shadow-2xl sm:rounded-[1.75rem] ${wide ? "sm:max-w-3xl" : "sm:max-w-md"}`}
+        className={`sheet scroll-thin max-h-[94dvh] w-full overflow-y-auto rounded-t-[1.75rem] bg-white shadow-2xl sm:rounded-[1.75rem] ${wide === "xl" ? "sm:max-w-5xl" : wide ? "sm:max-w-3xl" : "sm:max-w-md"}`}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 bg-white/95 px-5 pb-3 pt-2.5 backdrop-blur sm:px-6 sm:pt-4">
@@ -250,6 +257,42 @@ export function DemoBar() {
             <LogOut size={15} weight="bold" />{" "}{tt("Salir")}</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The steps of a guided flow, as a segmented progress bar. Earlier steps can be revisited. */
+export function FlowSteps({ steps, at, onJump }: { steps: string[]; at: number; onJump?: (i: number) => void }) {
+  return (
+    <ol className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label={tt("Pasos")}>
+      {steps.map((label, i) => (
+        <li key={label} className="min-w-0">
+          <button
+            type="button"
+            disabled={!onJump || i >= at}
+            onClick={() => onJump?.(i)}
+            aria-current={i === at ? "step" : undefined}
+            className="group block w-full text-left disabled:cursor-default"
+          >
+            <span className="block h-1.5 overflow-hidden rounded-full bg-mist">
+              <span className={`block h-full rounded-full transition-all duration-500 ${i < at ? "w-full bg-ink" : i === at ? "w-full bg-neon" : "w-0"}`} />
+            </span>
+            <span className={`mt-1.5 flex items-center gap-1 text-[12px] font-bold ${i === at ? "text-ink" : i < at ? "text-moss group-hover:underline" : "text-slate/80"}`}>
+              {i < at ? <Check size={12} weight="bold" className="shrink-0" /> : <span className="tabular-nums">{i + 1}</span>}
+              <span className="truncate">{label}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** A footer that stays at the bottom of a modal while its content scrolls. */
+export function StickyFooter({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-10 -mx-5 mt-6 border-t border-mist bg-white/95 px-5 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+      {children}
     </div>
   );
 }
