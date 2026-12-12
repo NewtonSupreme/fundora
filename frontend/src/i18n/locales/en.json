@@ -1514,5 +1514,9 @@
  "Paso 2 · Vehículo": "Step 2 · Vehicle",
  "Paso 3 · En camino": "Step 3 · On the way",
  "Llega en {0}": "Arrives in {0}",
- "Código de entrega: {0}": "Delivery code: {0}"
+ "Código de entrega: {0}": "Delivery code: {0}",
+ "¡Tuyo!": "Yours!",
+ "Peso": "Weight",
+ "La primera cuota es el {0}.": "Your first installment is on {0}.",
+ "Cargando mapa…": "Loading map…"
 }

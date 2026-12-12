@@ -10,18 +10,19 @@ import {
   quote,
   UNIT,
 } from "fundora-off-chain";
-import { type CSSProperties, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
 import type { Nav } from "../App";
 import { rememberPlanLabel, rememberPlanProduct } from "../lib/activity";
 import { issuePolicy, type Policy, savePolicy } from "../lib/insurance";
 import {
   createShipment,
+  packageFor,
   etaText,
   type Shipment,
   VEHICLES,
 } from "../lib/delivery";
-import { VehicleShot } from "./Delivery";
+import { hasWebGL, preloadMap, VehicleShot } from "./Delivery";
 import { DeliveryOnboarding } from "./DeliveryOnboarding";
 import { IconTruck } from "./icons";
 import { MERCHANT_NAMES, type Product, PRODUCTS } from "../lib/catalog";
@@ -102,6 +103,16 @@ export function BuyModal({
   const [issued, setIssued] = useState<Policy | undefined>();
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [story, setStory] = useState(false);
+  // Warm up what the delivery story needs while the buyer is still choosing: the map's code and the vehicle's render.
+  useEffect(() => {
+    const pkg = packageFor(product);
+    if (!pkg) return;
+    const t = window.setTimeout(() => {
+      preloadMap();
+      if (hasWebGL()) void import("./map/studio").then((m) => m.vehicleShot(pkg.vehicle)).catch(() => undefined);
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [product]);
   const inStore = product.id.startsWith("custom-");
   const [method, setMethod] = useState<MethodId>(
     inStore && demo ? "cash" : "fusd",

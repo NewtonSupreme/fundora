@@ -1514,5 +1514,9 @@
  "Paso 2 · Vehículo": "第 2 步 · 车辆",
  "Paso 3 · En camino": "第 3 步 · 运送中",
  "Llega en {0}": "{0}后送达",
- "Código de entrega: {0}": "收货码：{0}"
+ "Código de entrega: {0}": "收货码：{0}",
+ "¡Tuyo!": "归你了！",
+ "Peso": "重量",
+ "La primera cuota es el {0}.": "第一期还款日为 {0}。",
+ "Cargando mapa…": "正在加载地图…"
 }

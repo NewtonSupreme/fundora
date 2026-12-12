@@ -178,21 +178,19 @@ What the app does:
   shows what you pay today.
 - **Mis envíos**: after checkout, a full-screen story in four screens walks
   the buyer through the delivery: the payment is confirmed, the order is
-  packed into a Fundora box in a 3D studio scene (with the tracking label),
-  a showroom of the three vehicles at real scale picks the one the package
-  needs (motorbike, car or truck), and the camera flies down onto a live 3D
-  map of real streets with the courier. It advances on its own, can be
-  skipped, works with the keyboard and respects reduced motion. The map
-  is OpenStreetMap data (vector tiles from OpenFreeMap, relief from Terrain
-  Tiles) drawn with MapLibre GL, with extruded buildings, terrain and a
-  tilted camera that follows the vehicle along a real route; the vehicles
-  are three.js models (extruded bodies, clearcoat paint, glass, lights,
-  Fundora livery and image-based reflections) rendered into the same WebGL
-  context. Each
-  vehicle has its own hand-made map style: Caracas at night for the
-  motorbike (Chacao to Altamira), a white architectural model by day for
-  the car (Las Mercedes to Santa Eduvigis) and golden-hour relief for the
-  truck (Valencia to Caracas, 173 km). The routes were computed once with
+  sealed in a Fundora box with its tracking label, the vehicle the package
+  needs (motorbike, car or truck) drives in, and the live map opens with
+  the courier. The box and the vehicles are three.js models (clearcoat
+  paint, glass, lights, Fundora livery) rendered once to images in the
+  background, so the story itself only moves pictures and stays smooth on a
+  phone. It advances on its own, can be skipped, works with the keyboard
+  and respects reduced motion. The map is OpenStreetMap data (vector tiles
+  from OpenFreeMap) drawn with MapLibre GL and seen from straight above,
+  with the 3D vehicle drawn into the same WebGL context and following a
+  real route. Each vehicle has its own map style: Caracas at night for the
+  motorbike (Chacao to Altamira), a clean daylight plan for the car (Las
+  Mercedes to Santa Eduvigis) and a warm road atlas for the truck
+  (Valencia to Caracas, 173 km). The routes were computed once with
   OSRM and ship with the app, so tracking needs no routing service. The
   tracker shows the stages, the courier, the delivery code and a rating
   once it arrives. Delivery is simulated in the browser and runs in
@@ -417,5 +415,4 @@ Apache-2.0
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
 contributors (ODbL), tiles by [OpenFreeMap](https://openfreemap.org) and
-[OpenMapTiles](https://openmaptiles.org); elevation from
-[Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+[OpenMapTiles](https://openmaptiles.org).

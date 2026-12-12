@@ -94,8 +94,8 @@ export function vehicleShot(kind: Vehicle): Promise<string> {
     p = (async () => {
       await document.fonts?.load("800 64px Poppins").catch(() => undefined);
       const canvas = document.createElement("canvas");
-      const W = 720;
-      const H = 440;
+      const W = 1040;
+      const H = 640;
       canvas.width = W;
       canvas.height = H;
       const r = renderer(canvas, { preserve: true });
@@ -143,15 +143,41 @@ function frame(cam: THREE.PerspectiveCamera, model: VehicleModel, dir: THREE.Vec
 // fold, the tape runs and the shipping label is stuck on.
 // ---------------------------------------------------------------------------
 
-export function mountPack(canvas: HTMLCanvasElement, opts: { image: string; code: string; reduced: boolean }) {
-  const r = renderer(canvas);
-  const st = stage(r, { size: 3, shadow: 0.42 });
+/** The packed, sealed box as an image (no plinth), for the delivery story. */
+const packs = new Map<string, Promise<string>>();
+export function packShot(code: string): Promise<string> {
+  let p = packs.get(code);
+  if (!p) {
+    p = (async () => {
+      await document.fonts?.load("800 64px Poppins").catch(() => undefined);
+      const canvas = document.createElement("canvas");
+      canvas.style.cssText = "position:fixed;left:-10000px;top:0;width:560px;height:560px;pointer-events:none";
+      document.body.appendChild(canvas);
+      const stop = mountPack(canvas, { image: "", code, reduced: true, still: true });
+      await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+      const url = canvas.toDataURL("image/png");
+      stop();
+      canvas.remove();
+      return url;
+    })();
+    packs.set(code, p);
+    p.catch(() => packs.delete(code));
+  }
+  return p;
+}
+
+function mountPack(canvas: HTMLCanvasElement, opts: { image: string; code: string; reduced: boolean; still?: boolean }) {
+  const r = renderer(canvas, { preserve: opts.still });
+  // The still is laid on the page, which draws its own soft contact shadow.
+  if (opts.still) r.shadowMap.enabled = false;
+  const st = stage(r, { size: 3, shadow: opts.still ? 0.16 : 0.42 });
   const { scene } = st;
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   function place() {
     const portrait = cam.aspect < 1;
-    cam.position.set(portrait ? 3.1 : 2.5, portrait ? 3.2 : 2.1, portrait ? 6.0 : 3.4);
-    cam.lookAt(0, portrait ? 0.5 : 0.45, 0);
+    if (opts.still) cam.position.set(2.05, 1.7, 2.75);
+    else cam.position.set(portrait ? 3.1 : 2.5, portrait ? 3.2 : 2.1, portrait ? 6.0 : 3.4);
+    cam.lookAt(0, portrait ? 0.5 : 0.42, 0);
   }
   const stop = fit(canvas, r, cam, place);
   place();
@@ -163,12 +189,12 @@ export function mountPack(canvas: HTMLCanvasElement, opts: { image: string; code
   const plinth = new THREE.Mesh(keep(new THREE.CylinderGeometry(1.25, 1.32, 0.12, 64)), plinthMat);
   plinth.position.y = 0.06;
   plinth.receiveShadow = true;
-  scene.add(plinth);
+  if (!opts.still) scene.add(plinth);
   const rimMat = keep(new THREE.MeshBasicMaterial({ color: NEON }));
   const rim = new THREE.Mesh(keep(new THREE.TorusGeometry(1.29, 0.012, 8, 96)), rimMat);
   rim.rotation.x = Math.PI / 2;
   rim.position.y = 0.11;
-  scene.add(rim);
+  if (!opts.still) scene.add(rim);
 
   const W = 1.2;
   const D = 0.86;
@@ -291,7 +317,7 @@ export function mountPack(canvas: HTMLCanvasElement, opts: { image: string; code
   const productMat = keep(new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.04, side: THREE.DoubleSide, depthWrite: true }));
   const product = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), productMat);
   root.add(product);
-  new THREE.TextureLoader().load(opts.image, (tex) => {
+  if (opts.image) new THREE.TextureLoader().load(opts.image, (tex) => {
     tex.colorSpace = THREE.SRGBColorSpace;
     disposers.push(() => tex.dispose());
     productMat.map = tex;
@@ -339,111 +365,3 @@ export function mountPack(canvas: HTMLCanvasElement, opts: { image: string; code
     r.forceContextLoss();
   };
 }
-
-// ---------------------------------------------------------------------------
-// The showroom: the three vehicles at their real sizes; the camera moves in
-// on the one the package needs while the others fade.
-// ---------------------------------------------------------------------------
-
-export function mountShowroom(canvas: HTMLCanvasElement, opts: { chosen: Vehicle; labels: (HTMLElement | null)[]; reduced: boolean }) {
-  const r = renderer(canvas);
-  const st = stage(r, { size: 9, shadow: 0.38 });
-  const { scene } = st;
-  const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 400);
-  const stop = fit(canvas, r, cam);
-  const disposers: (() => void)[] = [];
-  const kinds: Vehicle[] = ["moto", "carro", "camion"];
-  const xs = [-4.6, -1.2, 4.2];
-  const models = kinds.map((k, i) => {
-    const m = buildVehicle(k, VEHICLES[k].accent, false);
-    m.pulse.visible = false;
-    m.group.position.x = xs[i]!;
-    m.group.rotation.y = -0.62;
-    scene.add(m.group);
-    disposers.push(m.dispose);
-    return m;
-  });
-  const pick = kinds.indexOf(opts.chosen);
-  const chosen = models[pick]!;
-
-  // Floor discs: a lit one under the chosen vehicle.
-  const discs = models.map((m, i) => {
-    const rad = Math.max(m.length, m.width) * 0.66;
-    const mat = new THREE.MeshPhysicalMaterial({ color: "#18221d", roughness: 0.32, metalness: 0.25, clearcoat: 0.8, transparent: true });
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.03, 0.06, 64), mat);
-    disc.position.set(xs[i]!, 0.03, 0);
-    disc.receiveShadow = true;
-    scene.add(disc);
-    disposers.push(() => (disc.geometry.dispose(), mat.dispose()));
-    return { disc, rad, mat };
-  });
-  const ringMat = new THREE.MeshBasicMaterial({ color: VEHICLES[opts.chosen].accent, transparent: true });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(discs[pick]!.rad * 1.02, 0.03, 8, 128), ringMat);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.set(xs[pick]!, 0.07, 0);
-  scene.add(ring);
-  disposers.push(() => (ring.geometry.dispose(), ringMat.dispose()));
-  for (const m of models) m.group.position.y = 0.06;
-
-  // Fading needs transparent materials on the others.
-  models.forEach((m, i) => {
-    if (i === pick) return;
-    for (const mat of m.materials) mat.transparent = true;
-  });
-
-  const wide = { target: new THREE.Vector3(0, 1.1, 0), dist: 0 };
-  const close = { target: new THREE.Vector3(xs[pick]!, chosen.height * 0.42, 0), dist: 0 };
-  const dir = new THREE.Vector3(0.18, 0.36, -1).normalize();
-  const measure = () => {
-    const fov = (cam.fov * Math.PI) / 180;
-    const fovX = 2 * Math.atan(Math.tan(fov / 2) * cam.aspect);
-    const f = Math.min(fov, fovX);
-    wide.dist = 7.8 / Math.tan(f / 2);
-    close.dist = (Math.max(chosen.length, chosen.height * 1.6) * 0.92) / Math.tan(f / 2) + chosen.length * 0.2;
-  };
-  const tmp = new THREE.Vector3();
-  const t0 = performance.now();
-  let raf = 0;
-  const tick = (now: number) => {
-    raf = requestAnimationFrame(tick);
-    measure();
-    const s = opts.reduced ? 10 : (now - t0) / 1000;
-    const k = ease(span(s, 0.9, 2.4));
-    const target = tmp.lerpVectors(wide.target, close.target, k);
-    const dist = wide.dist + (close.dist - wide.dist) * k;
-    const orbit = s > 2.4 && !opts.reduced ? Math.sin((s - 2.4) * 0.45) * 0.22 : 0;
-    const d = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), orbit);
-    cam.position.copy(target).addScaledVector(d, dist);
-    cam.lookAt(target);
-    const fade = 1 - 0.85 * ease(span(s, 0.9, 1.8));
-    models.forEach((m, i) => {
-      if (i !== pick) for (const mat of m.materials) mat.opacity = fade;
-    });
-    discs.forEach((d2, i) => {
-      if (i !== pick) d2.mat.opacity = fade;
-    });
-    ringMat.opacity = ease(span(s, 0.9, 1.6)) * (0.75 + Math.sin(s * 3) * 0.25);
-    chosen.group.rotation.y = -0.62 + (s > 2.4 && !opts.reduced ? (s - 2.4) * 0.35 : 0);
-    // Labels follow their vehicles on screen.
-    models.forEach((m, i) => {
-      const el = opts.labels[i];
-      if (!el) return;
-      const p = new THREE.Vector3(xs[i]!, m.height + 0.45, 0).project(cam);
-      const x = (p.x * 0.5 + 0.5) * canvas.clientWidth;
-      const y = (-p.y * 0.5 + 0.5) * canvas.clientHeight;
-      el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-      el.style.opacity = String(i === pick ? 1 : Math.max(0, fade * 1.6 - 0.6));
-    });
-    r.render(scene, cam);
-  };
-  raf = requestAnimationFrame(tick);
-  return () => {
-    cancelAnimationFrame(raf);
-    stop();
-    disposers.forEach((d) => d());
-    st.dispose();
-    r.dispose();
-    r.forceContextLoss();
-  };
-}
-

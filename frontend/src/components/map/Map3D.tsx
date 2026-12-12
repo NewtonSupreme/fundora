@@ -90,7 +90,11 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
         pitch: 0,
         interactive,
         attributionControl: false,
-        maxPitch: 78,
+        // Seen from straight above, north up: no tilting or turning the map.
+        maxPitch: 0,
+        pitchWithRotate: false,
+        dragRotate: false,
+        touchPitch: false,
         fadeDuration: 180,
         scrollZoom: false,
         dragPan: !coarse,
@@ -107,7 +111,8 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
       return;
     }
     map.addControl(new AttributionControl({ compact: true }), "bottom-left");
-    if (interactive && !compact && !coarse) map.addControl(new NavigationControl({ visualizePitch: true }), "bottom-right");
+    map.touchZoomRotate.disableRotation();
+    if (interactive && !compact && !coarse) map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
 
     const timeout = window.setTimeout(() => {
       if (!map.loaded()) fail.current?.();
@@ -120,8 +125,9 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
     scene.environmentIntensity = t.night ? 0.45 : 1;
     scene.add(model.group);
     scene.add(new THREE.HemisphereLight(t.night ? 0xbfeedd : 0xffffff, t.night ? 0x0b1311 : 0x9aa39f, t.night ? 1.5 : 1.7));
+    // Light from high above and a little to the side: the roof reads first.
     const sun = new THREE.DirectionalLight(0xffffff, t.night ? 1.4 : 2.4);
-    sun.position.set(-40, 80, -30);
+    sun.position.set(-20, 100, -12);
     scene.add(sun);
     const camera = new THREE.Camera();
     const upright = new THREE.Matrix4().makeRotationX(Math.PI / 2);
@@ -162,28 +168,26 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
     };
 
     // ---- camera ----
-    // Small or portrait maps: a smaller model, and the camera aims closer to it.
-    let fr = { size: 1, lead: 1 };
+    // Small maps: a slightly smaller model.
+    let fr = { size: 1 };
     const measure = () => {
       const w = el.clientWidth || 800;
-      const h = el.clientHeight || 450;
-      fr = { size: Math.min(1, Math.max(0.8, w / 760)), lead: Math.min(1, Math.max(0.4, w / h / 1.78)) };
+      fr = { size: Math.min(1, Math.max(0.85, w / 760)) };
       setSmall(w < 560);
     };
     measure();
     map.on("resize", measure);
-    const followCam = (d: number, bearing: number): Cam => ({
-      center: pointAt(tr, Math.min(tr.length, d + t.follow.lead * fr.lead)),
-      zoom: t.follow.zoom - (compact ? 0.35 : 0),
-      pitch: t.follow.pitch,
-      bearing,
+    const followCam = (d: number): Cam => ({
+      center: pointAt(tr, d),
+      zoom: t.follow.zoom - (compact ? 0.3 : 0),
+      pitch: 0,
+      bearing: 0,
     });
     const routeCam = (): Cam => {
       const p = pad.current ?? { top: 90, bottom: 40, left: 40, right: 40 };
-      // Fitted flat, then tilted: a pitched fit is far too cautious about the horizon.
-      const c = map.cameraForBounds(bounds(path), { padding: p, absolutePadding: true, bearing: t.overview.bearing, pitch: 0 });
+      const c = map.cameraForBounds(bounds(path), { padding: p, absolutePadding: true, bearing: 0, pitch: 0 });
       const center = c?.center ? (Array.isArray(c.center) ? (c.center as LngLat) : ([(c.center as { lng: number }).lng, (c.center as { lat: number }).lat] as LngLat)) : path[0]!;
-      return { center, zoom: (c?.zoom ?? t.follow.zoom - 4) - 0.2, pitch: t.overview.pitch, bearing: t.overview.bearing };
+      return { center, zoom: c?.zoom ?? t.follow.zoom - 4, pitch: 0, bearing: 0 };
     };
     const current = (): Cam => {
       const c = map.getCenter();
@@ -222,8 +226,7 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
     let lastD = -1;
     let lastF = -1;
     let lastGrad = 0;
-    let headB = headingAt(tr, 0, t.follow.ahead / 5);
-    let camB = headingAt(tr, 0, t.follow.ahead);
+    let headB = headingAt(tr, 0, t.follow.ahead);
     const delivered = () => progressOf(sRef.current) >= 1;
 
     const tick = (now: number) => {
@@ -237,15 +240,12 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
 
       // Pose and heading, smoothed so corners turn instead of snapping.
       pose.at = pointAt(tr, d);
-      const wantHead = headingAt(tr, d, Math.max(6, t.follow.ahead / 5));
+      const wantHead = headingAt(tr, d, t.follow.ahead);
       headB = (headB + turn(headB, wantHead) * (1 - Math.exp(-dt * 9)) + 360) % 360;
-      const wantCam = headingAt(tr, d, t.follow.ahead);
-      camB = (camB + turn(camB, wantCam) * (1 - Math.exp(-dt * 2.2)) + 360) % 360;
       model.group.rotation.y = (-headB * Math.PI) / 180;
       const zoom = map.getZoom();
       const mpp = (40_075_016.686 * Math.cos((pose.at[1] * Math.PI) / 180)) / (512 * 2 ** zoom);
       pose.k = Math.max(1, (t.follow.px * scale * fr.size * mpp) / model.length);
-      pose.alt = map.queryTerrainElevation(pose.at) ?? 0;
       const spin = Math.min(0.7, moved / (model.wheelRadius * pose.k));
       for (const w of model.wheels) w.rotation.x -= spin;
       const live = r > 0 && r < 1;
@@ -264,7 +264,7 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
       }
 
       if (mode !== "free" && !userBusy) {
-        const target = mode === "follow" && !delivered() ? followCam(d, camB) : (routeTarget ??= routeCam());
+        const target = mode === "follow" && !delivered() ? followCam(d) : (routeTarget ??= routeCam());
         let cam: Cam | null = mode === "follow" ? target : null;
         if (trans) {
           const e = ease(clamp01(trans.dur ? (now - trans.t0) / trans.dur : 1));
@@ -282,17 +282,16 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
       map.addLayer(layer);
       // Attribution starts folded behind its (i) button.
       el.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
-      new Marker({ element: pins.from, anchor: "bottom" }).setLngLat(path[0]!).addTo(map);
-      new Marker({ element: pins.to, anchor: "bottom" }).setLngLat(path[path.length - 1]!).addTo(map);
+      new Marker({ element: pins.from, anchor: "center" }).setLngLat(path[0]!).addTo(map);
+      new Marker({ element: pins.to, anchor: "center" }).setLngLat(path[path.length - 1]!).addTo(map);
       // Opening shot.
       const r = roadOf(progressOf(sRef.current));
       const d = r * tr.length;
-      camB = headingAt(tr, d, t.follow.ahead);
-      headB = headingAt(tr, d, Math.max(6, t.follow.ahead / 5));
+      headB = headingAt(tr, d, t.follow.ahead);
       const wide = routeCam();
       if (intro === "fly") {
         const mid = pointAt(tr, tr.length / 2);
-        map.jumpTo({ center: mid, zoom: Math.max(5, wide.zoom - 3.5), pitch: 0, bearing: 0 });
+        map.jumpTo({ center: mid, zoom: Math.max(5, wide.zoom - 2.5), pitch: 0, bearing: 0 });
       } else {
         map.jumpTo(wide);
       }
@@ -301,7 +300,7 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
       mode = start === "follow" ? "route" : start;
       routeTarget = wide;
       setMode(start);
-      if (trans && !reduced) trans.dur = intro === "fly" ? 4200 : 2200;
+      if (trans && !reduced) trans.dur = intro === "fly" ? 2600 : 1800;
       raf = requestAnimationFrame(tick);
       setReady(true);
     });
@@ -328,7 +327,7 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
       <div className={`pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-700 ${ready ? "opacity-0" : "opacity-100"}`} style={{ background: theme.bg }} aria-hidden={ready}>
         <div className="flex flex-col items-center gap-3">
           <span className="map-loader" style={{ ["--c" as string]: v.accent }} />
-          <span className={`text-[12.5px] font-semibold ${theme.night ? "text-white/60" : "text-ink/55"}`}>{tt("Cargando mapa 3D…")}</span>
+          <span className={`text-[12.5px] font-semibold ${theme.night ? "text-white/60" : "text-ink/55"}`}>{tt("Cargando mapa…")}</span>
         </div>
       </div>
       {createPortal(<Pin kind="from" title={tt("Recoge en")} label={route.merchant} night={theme.night} accent={v.accent} onAccent={v.onAccent} compact={compact || small} />, pins.from)}
@@ -340,22 +339,29 @@ export default function Map3D({ s, mode, onModeChange, intro = "swoop", compact 
 function Pin({ kind, title, label, night, accent, onAccent, compact }: { kind: "from" | "to"; title: string; label: string; night: boolean; accent: string; onAccent: string; compact: boolean }) {
   const Icon = kind === "from" ? IconStore : IconHouse;
   const to = kind === "to";
-  const bg = to ? accent : night ? "#0e1311" : "#ffffff";
-  const fg = to ? onAccent : night ? "#ffffff" : "#0e1311";
+  // The marker's anchor is its dot; the label floats above it.
   return (
-    <div className="pointer-events-none flex flex-col items-center" aria-hidden>
-      <div className={`flex items-center gap-2 rounded-2xl shadow-[0_14px_30px_-10px_rgba(0,0,0,.55)] ring-1 ring-black/5 ${compact ? "px-2 py-1.5" : "px-2.5 py-2"}`} style={{ background: bg, color: fg }}>
-        <span className={`grid shrink-0 place-items-center rounded-xl ${compact ? "h-6 w-6" : "h-7 w-7"}`} style={{ background: to ? "rgba(255,255,255,.22)" : accent, color: to ? fg : onAccent }}>
-          <Icon size={compact ? 14 : 16} weight="fill" />
+    <div className="pointer-events-none relative grid place-items-center" aria-hidden>
+      <div
+        className={`absolute bottom-full mb-2 flex items-center gap-1.5 whitespace-nowrap rounded-full shadow-[0_10px_24px_-10px_rgba(0,0,0,.5)] ring-1 ring-black/5 ${compact ? "py-1 pl-1 pr-2.5" : "py-1.5 pl-1.5 pr-3"}`}
+        style={{ background: night ? "#0e1311" : "#ffffff", color: night ? "#ffffff" : "#0e1311" }}
+      >
+        <span className={`grid shrink-0 place-items-center rounded-full ${compact ? "h-6 w-6" : "h-7 w-7"}`} style={to ? { background: accent, color: onAccent } : { background: night ? "#ffffff" : "#0e1311", color: night ? "#0e1311" : "#ffffff" }}>
+          <Icon size={compact ? 13 : 15} weight="fill" />
         </span>
-        <span className="pr-1 leading-tight">
-          <span className="block text-[9.5px] font-extrabold uppercase tracking-[0.14em] opacity-70">{title}</span>
-          <span className={`block whitespace-nowrap font-bold ${compact ? "text-[11.5px]" : "text-[12.5px]"}`}>{label}</span>
+        <span className="leading-tight">
+          {!compact && <span className="block text-[9px] font-extrabold uppercase tracking-[0.14em] opacity-60">{title}</span>}
+          <span className={`block font-bold ${compact ? "text-[11.5px]" : "text-[12.5px]"}`}>{label}</span>
         </span>
       </div>
-      {/* The pickup pin stands taller with no dot: the vehicle starts right under it. */}
-      <span className={`w-[2px] ${to ? (compact ? "h-9" : "h-12") : compact ? "h-16" : "h-20"}`} style={{ background: `linear-gradient(${to ? accent : fg}, transparent)` }} />
-      {to && <span className="-mt-1 h-2.5 w-2.5 rounded-full ring-4" style={{ background: accent, ["--tw-ring-color" as string]: `${accent}33` }} />}
+      {to ? (
+        <span className="grid h-5 w-5 place-items-center rounded-full shadow-[0_4px_12px_rgba(0,0,0,.35)]" style={{ background: accent }}>
+          <span className="h-2 w-2 rounded-full" style={{ background: onAccent }} />
+        </span>
+      ) : (
+        // No dot for the pickup: the vehicle starts right there and would be covered.
+        <span className="h-3 w-3" />
+      )}
     </div>
   );
 }

@@ -1514,5 +1514,9 @@
  "Paso 2 · Vehículo": "Schritt 2 · Fahrzeug",
  "Paso 3 · En camino": "Schritt 3 · Unterwegs",
  "Llega en {0}": "Ankunft in {0}",
- "Código de entrega: {0}": "Liefercode: {0}"
+ "Código de entrega: {0}": "Liefercode: {0}",
+ "¡Tuyo!": "Deins!",
+ "Peso": "Gewicht",
+ "La primera cuota es el {0}.": "Die erste Rate ist am {0} fällig.",
+ "Cargando mapa…": "Karte wird geladen …"
 }
