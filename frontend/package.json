@@ -21,6 +21,7 @@
     "@contracts-library/meshjs": "0.2.0",
     "@fontsource-variable/plus-jakarta-sans": "^5.1.0",
     "@fontsource/poppins": "^5.3.1",
+    "@mediapipe/tasks-vision": "^0.10.21",
     "@meshsdk/core": "2.0.1",
     "@phosphor-icons/react": "^2.1.10",
     "@zkpassport/sdk": "^0.22.1",

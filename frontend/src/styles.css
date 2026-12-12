@@ -632,3 +632,27 @@ a,
 .ob-ring { animation: ob-ring linear both; }
 .ob-reduced :is(.ob-in, .ob-word, .ob-draw, .ob-chip, .ob-chip-static, .ob-hero, .ob-orbit, .ob-float, .ob-stamp, .ob-drop, .ob-drive, .ob-speed, .ob-text) { animation: none; }
 .ob-reduced .ob-speed { display: none; }
+
+/* ---- Native identity check (KYC) ---- */
+.kyc-sheet { animation: kyc-up 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes kyc-up { from { opacity: 0; transform: translateY(28px); } }
+.kyc-step { animation: kyc-step 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes kyc-step { from { opacity: 0; transform: translateX(18px); } }
+.kyc-scan { animation: kyc-scan 2.2s ease-in-out infinite; }
+@keyframes kyc-scan { 0%, 100% { top: 6%; opacity: 0.2; } 50% { top: 92%; opacity: 1; } }
+.kyc-flash { animation: kyc-flash 0.45s ease-out forwards; }
+@keyframes kyc-flash { from { opacity: 0.9; } to { opacity: 0; } }
+.kyc-pop { animation: kyc-pop 0.36s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes kyc-pop { from { opacity: 0; transform: scale(0.4); } }
+.kyc-text { animation: kyc-text 0.3s ease-out both; }
+@keyframes kyc-text { from { opacity: 0; transform: translateY(6px); } }
+.kyc-card { animation: kyc-card 4.8s ease-in-out infinite; }
+@keyframes kyc-card { 0%, 100% { transform: rotate(-7deg) translateY(0); } 50% { transform: rotate(-5deg) translateY(-6px); } }
+.kyc-face { animation: kyc-face 4.8s ease-in-out -2.4s infinite; }
+@keyframes kyc-face { 0%, 100% { transform: rotate(5deg) translateY(0); } 50% { transform: rotate(3deg) translateY(-7px); } }
+@media (prefers-reduced-motion: reduce) {
+  .kyc-sheet, .kyc-step, .kyc-scan, .kyc-pop, .kyc-text, .kyc-card, .kyc-face { animation: none; }
+  .kyc-card { transform: rotate(-7deg); }
+  .kyc-face { transform: rotate(5deg); }
+  .kyc-scan { top: 50%; }
+}

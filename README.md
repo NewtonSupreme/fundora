@@ -282,12 +282,23 @@ What the app does:
   reaches the browser: a small server in the Vite dev and preview servers
   ([`frontend/server/didit.ts`](frontend/server/didit.ts)) creates the
   session bound to the wallet's key hash, releases the decision only to that
-  wallet and verifies Didit's signed webhooks. On testnet the flow can also
-  be simulated in the browser (contact details, one-time code, screening,
-  document, selfie). Every method ends in the same anonymous attestation,
+  wallet and verifies Didit's signed webhooks. Every method ends in the same anonymous attestation,
   `sha256(version | wallet key hash | tier | expiry | nonce)`, valid for 24
   months or until the document expires, and only the tier, dates and hash
   are kept.
+- **Native identity check on testnet**: the simulated method is a
+  full-screen verification flow like the ones banks use. Contact details and
+  a one-time code, sanctions screening, then the camera: the ID card front and
+  back (or the passport data page) inside a guide frame that checks light,
+  glare, sharpness and stillness on every frame and takes the photo by itself
+  when all four pass; a review screen that also looks for the holder's photo
+  on the card; and a selfie video with a liveness check (keep the face in the
+  oval, blink, turn the head one way and then the other), tracked with
+  MediaPipe Face Landmarker. Everything runs in the browser and no picture
+  leaves the device. Without a camera (or over plain HTTP, where browsers
+  block it) the flow offers a photo upload or a clearly labelled sample
+  document. Matching the selfie to the document photo is left to the KYC
+  provider and is labelled that way.
 - **Trust center** (*Centro de confianza*): the Terms of Use, Privacy Policy,
   Security page and Registration, KYC and AML Policy, rendered from
   [`docs/legal`](docs/legal) in English and Spanish.
@@ -416,3 +427,7 @@ Apache-2.0
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
 contributors (ODbL), tiles by [OpenFreeMap](https://openfreemap.org) and
 [OpenMapTiles](https://openmaptiles.org).
+
+Face tracking for the liveness check: [MediaPipe](https://github.com/google-ai-edge/mediapipe)
+Tasks Vision and the Face Landmarker model (Apache-2.0), served from
+`frontend/public/models/`.

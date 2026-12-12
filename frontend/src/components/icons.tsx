@@ -3,6 +3,9 @@
 // fill the `.duo` class paints in the brand's soft mint (see styles.css), so
 // every illustrated icon has the same black stroke + mint fill.
 import {
+  Camera as PCamera,
+  ImageSquare as PImageSquare,
+  Smiley,
   Armchair,
   ContactlessPayment,
   EyeSlash,
@@ -255,3 +258,6 @@ export const IconShare = wrap(ShareNetwork);
 export const IconChip = wrap(ContactlessPayment);
 export const IconHidden = wrap(EyeSlash);
 export const IconIdCard = wrap(IdentificationCard);
+export const Camera = wrap(PCamera);
+export const ImageSquare = wrap(PImageSquare);
+export const IconFace = wrap(Smiley);

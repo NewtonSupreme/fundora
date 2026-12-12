@@ -1,10 +1,13 @@
 import { LEVELS } from "fundora-off-chain";
 import QRCode from "qrcode";
 import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import type { Nav } from "../App";
 import { Doodle } from "../components/Art";
-import { AlertTriangle, BadgeCheck, Check, CheckCircle2, Clock3, ExternalLink, IconChip, IconHidden, IconIdCard, IconPhone, IconScan, IconUser, Info, Loader2, Lock, RotateCcw, ShieldCheck, XCircle } from "../components/icons";
+import { AlertTriangle, ArrowLeft, BadgeCheck, Check, CheckCircle2, Clock3, ExternalLink, IconChip, IconFace, IconHidden, IconIdCard, IconPhone, IconScan, IconUser, Info, Loader2, Lock, RotateCcw, ShieldCheck, X as XIcon, XCircle } from "../components/icons";
+import { DocCapture, type DocShot } from "../components/kyc/DocCapture";
+import { FaceCapture, type FaceResult } from "../components/kyc/FaceCapture";
 import { ConnectPrompt, PageHeader, Panel } from "../components/ui";
 import { locale, tt } from "../i18n";
 import { date, shortHash } from "../lib/format";
@@ -42,19 +45,12 @@ import { useFundora } from "../lib/store";
 import { useKyc } from "../lib/useKyc";
 import { isPhone, startZkPassport, type ZkPhase } from "../lib/zkpassport";
 
-type Step = "datos" | "codigo" | "listas" | "documento" | "selfie" | "antes" | "zk" | "didit" | "listo";
+type Step = "intro" | "datos" | "codigo" | "listas" | "tipo" | "frente" | "reverso" | "selfie" | "revision" | "antes" | "zk" | "didit" | "listo";
 
-const STEP_LABEL: Record<Step, string> = {
-  datos: tt("Tus datos"),
-  codigo: tt("Código"),
-  listas: tt("Revisión"),
-  documento: tt("Documento"),
-  selfie: tt("Selfie"),
-  antes: tt("Antes de empezar"),
-  zk: tt("Verificación"),
-  didit: tt("Verificación"),
-  listo: tt("Listo"),
-};
+/** Screens that show the camera full-bleed, under a light-on-dark header. */
+const CAMERA: Step[] = ["frente", "reverso", "selfie"];
+/** Screens with a QR code or a provider's panel, which need more width on a computer. */
+const WIDE: Step[] = ["antes", "zk", "didit"];
 
 const TIERS: { tier: KycTier; name: string; checks: string; unlocks: string }[] = [
   { tier: 0, name: tt("Wallet"), checks: tt("Solo una wallet conectada"), unlocks: tt("Explorar, simular y modo demo") },
@@ -237,8 +233,12 @@ type FlowProps = {
 function Flow({ options, owner, from, target, onCancel, onDone, onVerified, onPending, onFinish }: FlowProps) {
   const methods: KycMethod[] = [...(options.zkpassport ? (["zkpassport"] as const) : []), ...(options.didit ? (["didit"] as const) : []), "demo"];
   // Fixed when the flow starts (finishing it raises the current tier, which must not change them), and when a method is chosen.
-  const [simulated] = useState<Step[]>(() => [...(from < 1 ? (["datos", "codigo", "listas"] as Step[]) : []), ...(target >= 2 ? (["documento", "selfie"] as Step[]) : []), "listo"]);
-  const [steps, setSteps] = useState<Step[]>(() => (methods.length > 1 ? ["antes", methods[0] === "zkpassport" ? "zk" : "didit", "listo"] : simulated));
+  const [simulated] = useState<Step[]>(() => [
+    ...(from < 1 ? (["datos", "codigo", "listas"] as Step[]) : []),
+    ...(target >= 2 ? (["tipo", "frente", "reverso", "selfie", "revision"] as Step[]) : []),
+    "listo",
+  ]);
+  const [steps, setSteps] = useState<Step[]>(() => (methods.length > 1 ? ["antes", methods[0] === "zkpassport" ? "zk" : "didit", "listo"] : ["intro", ...simulated]));
   const choose = (m: KycMethod) => {
     setSteps(m === "zkpassport" ? ["antes", "zk", "listo"] : m === "didit" ? ["antes", "didit", "listo"] : ["antes", ...simulated]);
     setI(1);
@@ -246,14 +246,39 @@ function Flow({ options, owner, from, target, onCancel, onDone, onVerified, onPe
   const [granted, setGranted] = useState<KycTier>(target);
   const [i, setI] = useState(0);
   const step = steps[i]!;
-  const next = () => setI((n) => Math.min(n + 1, steps.length - 1));
+  const [docType, setDocType] = useState<DocType>("cedula");
+  const [docNumber, setDocNumber] = useState("");
+  const [front, setFront] = useState<DocShot | null>(null);
+  const [back, setBack] = useState<DocShot | null>(null);
+  const [face, setFace] = useState<FaceResult | null>(null);
+  // The passport has no back to photograph.
+  const skip = (s: Step | undefined) => s === "reverso" && docType === "pasaporte";
+  const next = () =>
+    setI((n) => {
+      let k = Math.min(n + 1, steps.length - 1);
+      if (skip(steps[k])) k = Math.min(k + 1, steps.length - 1);
+      return k;
+    });
+  const prev = () =>
+    setI((n) => {
+      let k = Math.max(0, n - 1);
+      if (skip(steps[k])) k = Math.max(0, k - 1);
+      return k;
+    });
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
-  const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    top.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [i]);
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = before;
+    };
+  }, []);
+  // The face model is a few MB: start fetching it while the documents are being photographed.
+  useEffect(() => {
+    if (step === "tipo" || step === "frente") void import("../components/kyc/faceModel").then((m) => m.preloadFaceModel());
+  }, [step]);
 
   const finishWith = async () => {
     setSaving(true);
@@ -262,37 +287,236 @@ function Flow({ options, owner, from, target, onCancel, onDone, onVerified, onPe
     next();
   };
   const isLastCheck = (s: Step) => steps[steps.indexOf(s) + 1] === "listo";
+  const camera = CAMERA.includes(step);
+  const locked = step === "listo" || saving;
+  const shown = steps.filter((s) => !skip(s));
+  const progress = Math.max(0.04, shown.indexOf(step) / Math.max(1, shown.length - 1));
 
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex bg-white md:items-center md:justify-center md:bg-ink/60 md:p-6 md:backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={tt("Verificación de identidad")}>
+      <div className={`kyc-sheet relative flex h-[100dvh] w-full flex-col overflow-hidden ${camera ? "bg-black" : "bg-white"} md:h-[min(860px,94dvh)] md:rounded-[2rem] md:shadow-2xl ${WIDE.includes(step) ? "md:max-w-3xl" : "md:max-w-[440px]"}`}>
+        {/* Header: back, progress, close. Over the picture on camera screens. */}
+        <div className={`${camera ? "absolute inset-x-0 top-0 z-10 text-white" : "relative text-ink"} flex items-center gap-3 px-3 pb-2 pt-[max(env(safe-area-inset-top),12px)]`}>
+          <button
+            onClick={() => (i === 0 ? onCancel() : prev())}
+            disabled={locked}
+            aria-label={tt("Atrás")}
+            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition disabled:invisible ${camera ? "bg-black/30 backdrop-blur hover:bg-black/45" : "hover:bg-fog"}`}
+          >
+            <ArrowLeft size={20} />
+          </button>
+          <div className={`h-1.5 flex-1 overflow-hidden rounded-full ${camera ? "bg-white/20" : "bg-fog"}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+            <span className="block h-full rounded-full bg-neon transition-[width] duration-500" style={{ width: `${progress * 100}%` }} />
+          </div>
+          <button
+            onClick={step === "listo" ? onFinish : onCancel}
+            aria-label={tt("Cerrar")}
+            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition ${camera ? "bg-black/30 backdrop-blur hover:bg-black/45" : "hover:bg-fog"}`}
+          >
+            <XIcon size={19} />
+          </button>
+        </div>
+
+        <div key={step} className={`kyc-step min-h-0 flex-1 ${camera ? "" : "scroll-thin overflow-y-auto px-6 pb-[max(env(safe-area-inset-bottom),20px)] pt-3"}`}>
+          {step === "intro" && <IntroStep tier={target >= 2 ? 2 : 1} withData={from < 1} onStart={next} />}
+          {step === "datos" && <DataStep onCancel={onCancel} onNext={(p) => (setPhone(p), next())} />}
+          {step === "codigo" && <CodeStep phone={phone} onNext={next} />}
+          {step === "listas" && <ScreeningStep busy={saving} onNext={() => (isLastCheck("listas") ? void finishWith() : next())} />}
+          {step === "tipo" && <DocTypeStep type={docType} number={docNumber} onType={setDocType} onNumber={setDocNumber} onNext={next} />}
+          {step === "frente" && <DocCapture type={docType} side="front" onDone={(d) => (setFront(d), next())} />}
+          {step === "reverso" && <DocCapture type={docType} side="back" onDone={(d) => (setBack(d), next())} />}
+          {step === "selfie" && <FaceCapture onDone={(f) => (setFace(f), next())} />}
+          {step === "revision" && <ReviewStep docType={docType} front={front} back={back} face={face} busy={saving} onFinish={() => void finishWith()} />}
+          {step === "antes" && <BeforeStep methods={methods} tier={target >= 2 ? 2 : 1} onCancel={onCancel} onChoose={choose} />}
+          {step === "zk" && (
+            <ZkStep owner={owner} tier={target >= 2 ? 2 : 1} devMode={options.zkDevMode} onCancel={onCancel} onVerified={(r) => (onVerified(r), setGranted(r.tier), next())} />
+          )}
+          {step === "didit" && (
+            <DiditStep
+              owner={owner}
+              tier={target >= 2 ? 2 : 1}
+              onCancel={onCancel}
+              onPending={onPending}
+              onVerified={(r) => (onVerified(r), setGranted(r.tier), next())}
+            />
+          )}
+          {step === "listo" && <DoneStep tier={granted} onFinish={onFinish} />}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** What the verification asks for, before the camera opens. */
+function IntroStep({ tier, withData, onStart }: { tier: 1 | 2; withData: boolean; onStart: () => void }) {
+  const rows = [
+    ...(withData ? [{ icon: <IconPhone duo size={22} className="duo" />, title: tt("Tus datos y tu teléfono"), body: tt("Nombre, fecha de nacimiento y un código por SMS.") }] : []),
+    ...(tier >= 2
+      ? [
+          { icon: <IconIdCard duo size={22} className="duo" />, title: tt("Tu cédula o pasaporte"), body: tt("Fotos del frente y del reverso, con la cámara.") },
+          { icon: <IconFace duo size={22} className="duo" />, title: tt("Una selfie en video"), body: tt("Parpadeas y giras la cabeza: así sabemos que eres tú.") },
+        ]
+      : [{ icon: <ShieldCheck size={22} />, title: tt("Revisión de listas"), body: tt("Sanciones y personas expuestas políticamente.") }]),
+  ];
   return (
-    <div ref={top} className="card overflow-hidden">
-      <ol className="flex gap-1 overflow-x-auto border-b border-mist bg-fog/60 px-4 py-3 text-[12.5px] font-bold" aria-label={tt("Pasos")}>
-        {steps.map((s, n) => (
-          <li key={s} aria-current={n === i ? "step" : undefined} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 ${n === i ? "bg-ink text-white" : n < i ? "text-moss" : "text-slate"}`}>
-            {n < i ? <Check size={14} /> : <span className="tabular-nums">{n + 1}</span>}
-            {STEP_LABEL[s]}
+    <div className="flex min-h-full flex-col">
+      <div className="kyc-hero relative mx-auto mt-2 grid h-[190px] w-full max-w-[320px] place-items-center">
+        <span className="absolute h-[170px] w-[170px] rounded-full bg-mint" />
+        <span className="kyc-card absolute left-[12%] top-[22%] h-[92px] w-[146px] rounded-2xl bg-white p-3 shadow-[0_18px_40px_-18px_rgba(14,19,17,0.5)] ring-1 ring-black/5">
+          <span className="block h-2 w-16 rounded bg-ink/80" />
+          <span className="mt-2 flex gap-2">
+            <span className="h-11 w-9 rounded-md bg-ink/15" />
+            <span className="flex-1 space-y-1.5 pt-1">
+              <span className="block h-1.5 w-full rounded bg-ink/15" />
+              <span className="block h-1.5 w-4/5 rounded bg-ink/15" />
+              <span className="block h-1.5 w-3/5 rounded bg-ink/15" />
+            </span>
+          </span>
+        </span>
+        <span className="kyc-face absolute right-[14%] top-[12%] grid h-[118px] w-[92px] place-items-center rounded-[50%] border-[3px] border-ink bg-white shadow-[0_18px_40px_-18px_rgba(14,19,17,0.5)]">
+          <IconUser duo size={46} className="duo" />
+          <span className="absolute -bottom-2 -right-2 grid h-9 w-9 place-items-center rounded-full bg-neon ring-4 ring-white">
+            <Check size={17} weight="bold" />
+          </span>
+        </span>
+      </div>
+      <h2 className="mt-5 font-display text-[30px] font-bold leading-[1.05] tracking-tight">{tt("Verifica tu identidad")}</h2>
+      <p className="mt-2 text-[15px] leading-relaxed text-slate">{tt("Toma unos 2 minutos. Ten a mano tu documento y busca un lugar con buena luz.")}</p>
+      <ul className="mt-5 space-y-3">
+        {rows.map((r) => (
+          <li key={r.title} className="flex items-start gap-3.5">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-fog">{r.icon}</span>
+            <span className="leading-tight">
+              <span className="block text-[15px] font-bold">{r.title}</span>
+              <span className="mt-0.5 block text-[13.5px] text-slate">{r.body}</span>
+            </span>
           </li>
         ))}
-      </ol>
-      <div key={step} className="rise p-6 md:p-8">
-        {step === "datos" && <DataStep onCancel={onCancel} onNext={(p) => (setPhone(p), next())} />}
-        {step === "codigo" && <CodeStep phone={phone} onNext={next} />}
-        {step === "listas" && <ScreeningStep busy={saving} onNext={() => (isLastCheck("listas") ? void finishWith() : next())} />}
-        {step === "documento" && <DocumentStep onCancel={from >= 1 ? onCancel : undefined} onNext={next} />}
-        {step === "selfie" && <SelfieStep busy={saving} onNext={() => void finishWith()} />}
-        {step === "antes" && <BeforeStep methods={methods} tier={target >= 2 ? 2 : 1} onCancel={onCancel} onChoose={choose} />}
-        {step === "zk" && (
-          <ZkStep owner={owner} tier={target >= 2 ? 2 : 1} devMode={options.zkDevMode} onCancel={onCancel} onVerified={(r) => (onVerified(r), setGranted(r.tier), next())} />
+      </ul>
+      <p className="mt-5 flex items-start gap-2 rounded-2xl bg-fog p-3.5 text-[13px] leading-relaxed text-slate">
+        <Lock size={16} className="mt-0.5 shrink-0 text-ink" />
+        {tt("En esta versión de prueba tus fotos se analizan en tu dispositivo y no se guardan. A la blockchain solo va un hash anónimo.")}
+      </p>
+      <div className="mt-auto pt-6">
+        <button onClick={onStart} className="btn-neon h-[52px] w-full text-[15px]">
+          {tt("Empezar")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DocTypeStep({ type, number, onType, onNumber, onNext }: { type: DocType; number: string; onType: (t: DocType) => void; onNumber: (n: string) => void; onNext: () => void }) {
+  const [touched, setTouched] = useState(false);
+  const valid = validDocument(type, number);
+  const kinds: { id: DocType; title: string; body: string }[] = [
+    { id: "cedula", title: tt("Cédula de identidad"), body: tt("Frente y reverso") },
+    { id: "pasaporte", title: tt("Pasaporte"), body: tt("Página de datos") },
+  ];
+  return (
+    <form
+      className="flex min-h-full flex-col"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        setTouched(true);
+        if (valid) onNext();
+      }}
+    >
+      <h2 className="font-display text-[28px] font-bold leading-[1.08] tracking-tight">{tt("¿Qué documento vas a usar?")}</h2>
+      <p className="mt-2 text-[15px] text-slate">{tt("Tiene que estar vigente y ser el original, no una copia.")}</p>
+      <div className="mt-5 space-y-2.5" role="radiogroup" aria-label={tt("Tipo de documento")}>
+        {kinds.map((k) => {
+          const on = type === k.id;
+          return (
+            <button
+              type="button"
+              key={k.id}
+              role="radio"
+              aria-checked={on}
+              onClick={() => onType(k.id)}
+              className={`flex w-full items-center gap-3.5 rounded-2xl border-2 p-3.5 text-left transition ${on ? "border-ink bg-ink/[0.03]" : "border-mist hover:border-ink/30"}`}
+            >
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-mint">
+                <IconIdCard duo size={24} className="duo" />
+              </span>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block text-[15.5px] font-bold">{k.title}</span>
+                <span className="mt-0.5 block text-[13px] text-slate">{k.body}</span>
+              </span>
+              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${on ? "border-ink bg-ink text-white" : "border-mist"}`}>{on && <Check size={13} weight="bold" />}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-5">
+        <Field label={tt("Número del documento")} error={touched && !valid && (type === "cedula" ? tt("Ejemplo: V-12345678") : tt("Entre 6 y 12 letras o números."))}>
+          <input className={input} value={number} onChange={(e) => onNumber(e.target.value.toUpperCase())} onBlur={() => setTouched(true)} placeholder={type === "cedula" ? "V-12345678" : "AB1234567"} autoComplete="off" />
+        </Field>
+      </div>
+      <div className="mt-auto pt-6">
+        <button type="submit" className="btn-neon h-[52px] w-full text-[15px]">
+          {tt("Abrir la cámara")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** The checks run on the device, then the attestation is signed. */
+function ReviewStep({ docType, front, back, face, busy, onFinish }: { docType: DocType; front: DocShot | null; back: DocShot | null; face: FaceResult | null; busy: boolean; onFinish: () => void }) {
+  const sample = !!front?.sample;
+  const rows: { label: string; detail: string; ok: boolean | null }[] = [
+    { label: tt("Documento legible"), detail: sample ? tt("Documento de ejemplo") : tt("Nítido, sin reflejos y bien iluminado"), ok: true },
+    ...(docType === "cedula" ? [{ label: tt("Reverso del documento"), detail: back ? tt("Capturado") : tt("Falta"), ok: !!back }] : []),
+    { label: tt("Foto del titular en el documento"), detail: sample ? tt("Documento de ejemplo") : front?.face === false ? tt("No la encontramos") : tt("Detectada"), ok: sample ? true : front?.face !== false },
+    { label: tt("Prueba de vida"), detail: face?.simulated ? tt("Simulada") : tt("Parpadeo y giro de cabeza"), ok: !!face },
+    { label: tt("Rostro igual al del documento"), detail: tt("Lo confirma el proveedor KYC"), ok: null },
+  ];
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (shown >= rows.length) return;
+    const t = window.setTimeout(() => setShown((n) => n + 1), 420);
+    return () => window.clearTimeout(t);
+  }, [shown, rows.length]);
+  return (
+    <div className="flex min-h-full flex-col">
+      <div className="flex items-center gap-3">
+        {face?.url ? (
+          <img src={face.url} alt="" className="h-16 w-14 rounded-[50%] object-cover ring-2 ring-neon" />
+        ) : (
+          <span className="grid h-16 w-14 place-items-center rounded-[50%] bg-fog">
+            <IconUser duo size={28} className="duo" />
+          </span>
         )}
-        {step === "didit" && (
-          <DiditStep
-            owner={owner}
-            tier={target >= 2 ? 2 : 1}
-            onCancel={onCancel}
-            onPending={onPending}
-            onVerified={(r) => (onVerified(r), setGranted(r.tier), next())}
-          />
-        )}
-        {step === "listo" && <DoneStep tier={granted} onFinish={onFinish} />}
+        {front && <img src={front.url} alt="" className="h-16 rounded-lg object-cover ring-1 ring-mist" style={{ aspectRatio: "1.586" }} />}
+      </div>
+      <h2 className="mt-5 font-display text-[28px] font-bold leading-[1.08] tracking-tight">{tt("Revisamos tu verificación")}</h2>
+      <p className="mt-2 text-[15px] text-slate">{tt("Estas comprobaciones se hicieron en tu dispositivo.")}</p>
+      <ul className="mt-5 divide-y divide-mist rounded-2xl border border-mist" aria-live="polite">
+        {rows.map((r, n) => (
+          <li key={r.label} className="flex items-center gap-3 px-4 py-3.5">
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block text-[14.5px] font-semibold">{r.label}</span>
+              <span className="mt-0.5 block text-[12.5px] text-slate">{r.detail}</span>
+            </span>
+            {n >= shown ? (
+              <Loader2 size={18} className="shrink-0 animate-spin text-slate" />
+            ) : r.ok === null ? (
+              <Clock3 size={19} className="shrink-0 text-slate" />
+            ) : r.ok ? (
+              <CheckCircle2 size={20} weight="fill" className="kyc-pop shrink-0 text-moss" />
+            ) : (
+              <AlertTriangle size={19} weight="fill" className="kyc-pop shrink-0 text-[#c77700]" />
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto pt-6">
+        <button onClick={onFinish} disabled={shown < rows.length || busy} className="btn-neon h-[52px] w-full text-[15px] disabled:opacity-45">
+          {busy ? tt("Firmando atestación…") : tt("Terminar verificación")}
+        </button>
       </div>
     </div>
   );
@@ -337,7 +561,7 @@ function DataStep({ onNext, onCancel }: { onNext: (phone: string) => void; onCan
       noValidate
     >
       <StepTitle icon={<IconUser duo size={26} className="duo" />} title={tt("Cuéntanos quién eres")} body={tt("Los mismos datos que en tu documento. Los revisa el proveedor KYC, no Fundora.")} />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4">
         <Field label={tt("Nombre completo")} error={touched.name && err.name}><input className={input} autoComplete="name" {...set("name")} /></Field>
         <Field label={tt("Fecha de nacimiento")} error={touched.dob && err.dob}><input className={input} type="date" autoComplete="bday" {...set("dob")} /></Field>
         <Field label={tt("Correo")} error={touched.email && err.email}><input className={input} type="email" autoComplete="email" inputMode="email" {...set("email")} /></Field>
@@ -353,9 +577,9 @@ function DataStep({ onNext, onCancel }: { onNext: (phone: string) => void; onCan
           {tt(", y que el proveedor KYC revise mis datos.")}
         </span>
       </label>
-      <div className="flex flex-wrap gap-3 pt-1">
-        <button type="submit" disabled={!ok && Object.keys(touched).length === 4} className="btn-neon px-6 py-3 text-sm disabled:opacity-45">{tt("Enviar código")}</button>
-        <button type="button" onClick={onCancel} className="btn-ghost px-5 py-3 text-sm">{tt("Cancelar")}</button>
+      <div className="flex flex-col gap-2 pt-3">
+        <button type="submit" disabled={!ok && Object.keys(touched).length === 4} className="btn-neon h-[52px] w-full px-6 text-[15px] disabled:opacity-45">{tt("Enviar código")}</button>
+        <button type="button" onClick={onCancel} className="btn-ghost inline-flex h-12 w-full items-center justify-center px-5 text-[15px]">{tt("Cancelar")}</button>
       </div>
     </form>
   );
@@ -396,9 +620,9 @@ function CodeStep({ phone, onNext }: { phone: string; onNext: () => void }) {
           aria-label={tt("Código de 6 dígitos")}
         />
       </Field>
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={value.length !== 6} className="btn-neon px-6 py-3 text-sm disabled:opacity-45">{tt("Confirmar")}</button>
-        <button type="button" disabled={wait > 0} onClick={() => (setSent(otpCode()), setWait(30), setValue(""))} className="text-[14px] font-semibold text-slate disabled:opacity-60">
+      <div className="flex flex-col gap-2">
+        <button type="submit" disabled={value.length !== 6} className="btn-neon h-[52px] w-full px-6 text-[15px] disabled:opacity-45">{tt("Confirmar")}</button>
+        <button type="button" disabled={wait > 0} onClick={() => (setSent(otpCode()), setWait(30), setValue(""))} className="h-11 text-[14px] font-semibold text-slate disabled:opacity-60">
           {wait > 0 ? tt("Pedir otro código en {0} s", wait) : tt("Pedir otro código")}
         </button>
       </div>
@@ -429,117 +653,7 @@ function ScreeningStep({ onNext, busy }: { onNext: () => void; busy: boolean }) 
           </li>
         ))}
       </ul>
-      <button onClick={onNext} disabled={!finished || busy} className="btn-neon px-6 py-3 text-sm disabled:opacity-45">{busy ? tt("Firmando atestación…") : tt("Continuar")}</button>
-    </div>
-  );
-}
-
-/** Reads a chosen picture into an object URL that lives only while the step is on screen. */
-function usePreview() {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
-  return [url, (f?: File | null) => setUrl(f ? URL.createObjectURL(f) : null)] as const;
-}
-
-function DocumentStep({ onNext, onCancel }: { onNext: () => void; onCancel?: () => void }) {
-  const [type, setType] = useState<DocType>("cedula");
-  const [num, setNum] = useState("");
-  const [touched, setTouched] = useState(false);
-  const [url, pick] = usePreview();
-  const [sample, setSample] = useState(false);
-  const valid = validDocument(type, num);
-  const ready = valid && (url || sample);
-  return (
-    <div className="space-y-4">
-      <StepTitle icon={<IconScan duo size={26} className="duo" />} title={tt("Tu documento de identidad")} body={tt("Una foto clara del frente, sin reflejos. La imagen no sale de tu navegador.")} />
-      <div className="flex gap-2" role="radiogroup" aria-label={tt("Tipo de documento")}>
-        {(["cedula", "pasaporte"] as DocType[]).map((t) => (
-          <button key={t} role="radio" aria-checked={type === t} onClick={() => setType(t)} className={`rounded-full border px-4 py-2 text-[14px] font-bold ${type === t ? "border-ink bg-ink text-white" : "border-mist bg-white"}`}>
-            {t === "cedula" ? tt("Cédula") : tt("Pasaporte")}
-          </button>
-        ))}
-      </div>
-      <Field label={tt("Número")} error={touched && !valid && (type === "cedula" ? tt("Ejemplo: V-12345678") : tt("Entre 6 y 12 letras o números."))}>
-        <input className={`${input} max-w-[320px]`} value={num} onChange={(e) => setNum(e.target.value)} onBlur={() => setTouched(true)} placeholder={type === "cedula" ? "V-12345678" : "AB1234567"} />
-      </Field>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
-        <div className="relative grid aspect-[1.58] max-w-[380px] place-items-center overflow-hidden rounded-2xl border-2 border-dashed border-mist bg-fog">
-          {url ? (
-            <img src={url} alt={tt("Vista previa del documento")} className="h-full w-full object-cover" />
-          ) : sample ? (
-            <SampleId />
-          ) : (
-            <div className="text-center text-[13px] text-slate">
-              <IconScan duo size={34} className="duo mx-auto" />
-              <p className="mt-1">{tt("Frente del documento")}</p>
-            </div>
-          )}
-          <span className="scan-line pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-neon" aria-hidden />
-        </div>
-        <div className="flex flex-col gap-2">
-          <label className="btn-ink cursor-pointer px-5 py-2.5 text-center text-sm">
-            {tt("Tomar o subir foto")}
-            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => (pick(e.target.files?.[0]), setSample(false))} />
-          </label>
-          <button onClick={() => (pick(null), setSample(true))} className="btn-ghost px-5 py-2.5 text-sm">{tt("Usar documento de ejemplo")}</button>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-3 pt-1">
-        <button onClick={() => (setTouched(true), ready && onNext())} disabled={!ready && touched} className="btn-neon px-6 py-3 text-sm disabled:opacity-45">{tt("Continuar")}</button>
-        {onCancel && <button onClick={onCancel} className="btn-ghost px-5 py-3 text-sm">{tt("Cancelar")}</button>}
-      </div>
-    </div>
-  );
-}
-
-function SampleId() {
-  return (
-    <div className="absolute inset-3 rounded-xl bg-gradient-to-br from-[#e9f7ef] to-[#d7ecf9] p-4 text-left">
-      <p className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-ink/60">{tt("Documento de ejemplo")}</p>
-      <div className="mt-2 flex gap-3">
-        <div className="h-[72px] w-[58px] rounded-md bg-ink/15" />
-        <div className="flex-1 space-y-1.5 pt-1">
-          {[90, 70, 80, 55].map((w) => <div key={w} className="h-2 rounded bg-ink/20" style={{ width: `${w}%` }} />)}
-        </div>
-      </div>
-      <p className="absolute bottom-3 left-4 font-mono text-[10px] tracking-widest text-ink/50">V-00000000</p>
-    </div>
-  );
-}
-
-function SelfieStep({ onNext, busy }: { onNext: () => void; busy: boolean }) {
-  const [url, pick] = usePreview();
-  const [phase, setPhase] = useState<"idle" | "scan" | "ok">("idle");
-  useEffect(() => {
-    if (phase !== "scan") return;
-    const t = setTimeout(() => setPhase("ok"), 2200);
-    return () => clearTimeout(t);
-  }, [phase]);
-  return (
-    <div className="space-y-4">
-      <StepTitle icon={<IconUser duo size={26} className="duo" />} title={tt("Prueba de vida")} body={tt("Mira a la cámara y gira la cabeza despacio. Compara tu rostro con el documento.")} />
-      <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
-        <div className={`relative grid h-56 w-44 place-items-center overflow-hidden rounded-[50%] border-4 bg-fog transition-colors ${phase === "ok" ? "border-neon" : "border-ink/80"}`}>
-          {url ? <img src={url} alt={tt("Vista previa de la selfie")} className="h-full w-full object-cover" /> : <Doodle name="selfie" className="h-36 w-36" />}
-          {phase === "scan" && <span className="scan-line pointer-events-none absolute inset-x-0 top-0 h-1 bg-neon shadow-[0_0_18px_#1ee38a]" aria-hidden />}
-        </div>
-        <div className="flex-1 space-y-3" aria-live="polite">
-          {phase === "ok" ? (
-            <p className="flex items-center gap-2 font-bold text-moss"><CheckCircle2 size={20} />{" "}{tt("Coincide con tu documento")}</p>
-          ) : phase === "scan" ? (
-            <p className="flex items-center gap-2 font-semibold text-slate"><Loader2 size={18} className="animate-spin" />{" "}{tt("Analizando…")}</p>
-          ) : (
-            <div className="flex flex-col gap-2 sm:max-w-[260px]">
-              <label className="btn-ink cursor-pointer px-5 py-2.5 text-center text-sm">
-                {tt("Tomar selfie")}
-                <input type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => (pick(e.target.files?.[0]), setPhase("scan"))} />
-              </label>
-              <button onClick={() => setPhase("scan")} className="btn-ghost px-5 py-2.5 text-sm">{tt("Simular prueba de vida")}</button>
-            </div>
-          )}
-        </div>
-      </div>
-      <button onClick={onNext} disabled={phase !== "ok" || busy} className="btn-neon px-6 py-3 text-sm disabled:opacity-45">{busy ? tt("Firmando atestación…") : tt("Terminar verificación")}</button>
+      <button onClick={onNext} disabled={!finished || busy} className="btn-neon h-[52px] w-full px-6 text-[15px] disabled:opacity-45">{busy ? tt("Firmando atestación…") : tt("Continuar")}</button>
     </div>
   );
 }
@@ -547,17 +661,24 @@ function SelfieStep({ onNext, busy }: { onNext: () => void; busy: boolean }) {
 function DoneStep({ tier, onFinish }: { tier: KycTier; onFinish: () => void }) {
   const kyc = useKyc();
   return (
-    <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
-      <Doodle name="dancing" className="h-40 w-40 shrink-0" />
-      <div className="min-w-0">
-        <p className="font-display text-2xl font-bold">{tt("¡Listo! Estás verificado")}</p>
-        <p className="mt-1 text-[15px] text-slate">{tt("Nivel {0}: puedes usar hasta el nivel Fundora {1} y una línea de {2}.", tier, TIER_MAX_LEVEL[tier], `$${TIER_MAX_LINE[tier].toLocaleString("en-US")}`)}</p>
-        {kyc.record && (
-          <p className="mt-3 break-all rounded-xl bg-fog px-3.5 py-2.5 font-mono text-[12px] text-slate">
-            {tt("Atestación")}: {kyc.record.attestation}
-          </p>
-        )}
-        <button onClick={onFinish} className="btn-neon mt-4 px-6 py-3 text-sm">{tt("Hecho")}</button>
+    <div className="flex min-h-full flex-col items-center text-center">
+      <div className="relative mt-4 grid h-48 w-48 place-items-center">
+        <span className="absolute inset-3 rounded-full bg-mint" />
+        <Doodle name="dancing" className="relative h-44 w-44" />
+        <span className="kyc-pop absolute bottom-3 right-3 grid h-12 w-12 place-items-center rounded-full bg-neon ring-[5px] ring-white">
+          <Check size={22} weight="bold" />
+        </span>
+      </div>
+      <h2 className="mt-5 font-display text-[30px] font-bold leading-[1.05] tracking-tight">{tt("¡Listo! Estás verificado")}</h2>
+      <p className="mt-2 max-w-[34ch] text-[15px] leading-relaxed text-slate">{tt("Nivel {0}: puedes usar hasta el nivel Fundora {1} y una línea de {2}.", tier, TIER_MAX_LEVEL[tier], `$${TIER_MAX_LINE[tier].toLocaleString("en-US")}`)}</p>
+      {kyc.record && (
+        <p className="mt-5 w-full break-all rounded-2xl bg-fog px-4 py-3 text-left font-mono text-[11.5px] leading-relaxed text-slate">
+          <span className="mb-1 block font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink">{tt("Atestación")}</span>
+          {kyc.record.attestation}
+        </p>
+      )}
+      <div className="mt-auto w-full pt-6">
+        <button onClick={onFinish} className="btn-neon h-[52px] w-full text-[15px]">{tt("Hecho")}</button>
       </div>
     </div>
   );
@@ -565,12 +686,10 @@ function DoneStep({ tier, onFinish }: { tier: KycTier; onFinish: () => void }) {
 
 function StepTitle({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
   return (
-    <div className="flex items-start gap-3.5">
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-mint">{icon}</span>
-      <div>
-        <h2 className="font-display text-xl font-bold leading-tight">{title}</h2>
-        <p className="mt-1 text-[14px] text-slate">{body}</p>
-      </div>
+    <div>
+      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-mint">{icon}</span>
+      <h2 className="mt-4 font-display text-[28px] font-bold leading-[1.08] tracking-tight">{title}</h2>
+      <p className="mt-2 text-[15px] leading-relaxed text-slate">{body}</p>
     </div>
   );
 }
@@ -700,11 +819,11 @@ function BeforeStep({ methods, tier, onChoose, onCancel }: { methods: KycMethod[
           {CONSENT[method]}
         </span>
       </label>
-      <div className="flex flex-wrap gap-3">
-        <button onClick={() => onChoose(method)} disabled={!consent} className="btn-neon px-6 py-3 text-sm disabled:opacity-45">
+      <div className="flex flex-col gap-2">
+        <button onClick={() => onChoose(method)} disabled={!consent} className="btn-neon h-[52px] w-full px-6 text-[15px] disabled:opacity-45">
           {tt("Empezar verificación")}
         </button>
-        <button onClick={onCancel} className="btn-ghost px-5 py-3 text-sm">{tt("Cancelar")}</button>
+        <button onClick={onCancel} className="btn-ghost inline-flex h-12 w-full items-center justify-center px-5 text-[15px]">{tt("Cancelar")}</button>
       </div>
     </div>
   );
@@ -758,9 +877,9 @@ function ZkStep({ owner, tier, devMode, onVerified, onCancel }: { owner: string;
 
   const retry = () => setAttempt((n) => n + 1);
   const retryButtons = (
-    <div className="flex flex-wrap gap-3">
-      <button onClick={retry} className="btn-neon inline-flex items-center gap-2 px-6 py-3 text-sm"><RotateCcw size={16} />{" "}{tt("Intentar de nuevo")}</button>
-      <button onClick={onCancel} className="btn-ghost px-5 py-3 text-sm">{tt("Cancelar")}</button>
+    <div className="flex flex-col gap-2">
+      <button onClick={retry} className="btn-neon inline-flex h-[52px] w-full items-center justify-center gap-2 px-6 text-[15px]"><RotateCcw size={16} />{" "}{tt("Intentar de nuevo")}</button>
+      <button onClick={onCancel} className="btn-ghost inline-flex h-12 w-full items-center justify-center px-5 text-[15px]">{tt("Cancelar")}</button>
     </div>
   );
 
@@ -792,9 +911,9 @@ function ZkStep({ owner, tier, devMode, onVerified, onCancel }: { owner: string;
     return (
       <div className="space-y-4" role="alert">
         <StepTitle icon={<XCircle size={26} className="text-red-700" />} title={tt("Este documento ya verificó otra wallet")} body={tt("Cada documento puede verificar una sola wallet en Fundora. Usa la wallet con la que te verificaste o escríbenos.")} />
-        <div className="flex flex-wrap gap-3">
-          <a href="#/soporte" className="btn-neon px-6 py-3 text-sm">{tt("Hablar con soporte")}</a>
-          <button onClick={onCancel} className="btn-ghost px-5 py-3 text-sm">{tt("Cancelar")}</button>
+        <div className="flex flex-col gap-2">
+          <a href="#/soporte" className="btn-neon inline-flex h-[52px] w-full items-center justify-center px-6 text-[15px]">{tt("Hablar con soporte")}</a>
+          <button onClick={onCancel} className="btn-ghost inline-flex h-12 w-full items-center justify-center px-5 text-[15px]">{tt("Cancelar")}</button>
         </div>
       </div>
     );
@@ -1000,9 +1119,9 @@ function DiditStep({ owner, tier, onVerified, onPending, onCancel }: { owner: st
       <div className="space-y-4" role="alert">
         <StepTitle icon={<AlertTriangle size={26} className="text-red-700" />} title={tt("No pudimos conectar con Didit")} body={tt("Revisa tu conexión e inténtalo otra vez. Si sigue fallando, la configuración del servidor de verificación no es válida.")} />
         <p className="rounded-xl bg-fog px-3.5 py-2.5 font-mono text-[12px] text-slate">{phase.message}</p>
-        <div className="flex flex-wrap gap-3">
-          <button onClick={retry} className="btn-neon inline-flex items-center gap-2 px-6 py-3 text-sm"><RotateCcw size={16} />{" "}{tt("Intentar de nuevo")}</button>
-          <button onClick={onCancel} className="btn-ghost px-5 py-3 text-sm">{tt("Cancelar")}</button>
+        <div className="flex flex-col gap-2">
+          <button onClick={retry} className="btn-neon inline-flex h-[52px] w-full items-center justify-center gap-2 px-6 text-[15px]"><RotateCcw size={16} />{" "}{tt("Intentar de nuevo")}</button>
+          <button onClick={onCancel} className="btn-ghost inline-flex h-12 w-full items-center justify-center px-5 text-[15px]">{tt("Cancelar")}</button>
         </div>
       </div>
     );
@@ -1046,9 +1165,9 @@ function DiditStep({ owner, tier, onVerified, onPending, onCancel }: { owner: st
     return (
       <div className="space-y-4">
         <StepTitle icon={<Clock3 size={26} className="text-moss" />} title={tt("Tu verificación está en revisión")} body={tt("Una persona de Didit revisa algunos casos a mano. Puedes cerrar esta página: el resultado queda guardado y lo verás aquí al volver.")} />
-        <div className="flex flex-wrap gap-3">
-          <button onClick={() => void check(phase.sessionId, true)} className="btn-neon px-6 py-3 text-sm">{tt("Consultar de nuevo")}</button>
-          <button onClick={onCancel} className="btn-ghost px-5 py-3 text-sm">{tt("Volver más tarde")}</button>
+        <div className="flex flex-col gap-2">
+          <button onClick={() => void check(phase.sessionId, true)} className="btn-neon h-[52px] w-full px-6 text-[15px]">{tt("Consultar de nuevo")}</button>
+          <button onClick={onCancel} className="btn-ghost inline-flex h-12 w-full items-center justify-center px-5 text-[15px]">{tt("Volver más tarde")}</button>
         </div>
       </div>
     );
@@ -1058,9 +1177,9 @@ function DiditStep({ owner, tier, onVerified, onPending, onCancel }: { owner: st
       <div className="space-y-4" role="alert">
         <StepTitle icon={<XCircle size={26} className="text-red-700" />} title={tt("No pudimos verificar tu identidad")} body={tt("Suele pasar por fotos borrosas, reflejos o un documento vencido. Puedes intentarlo otra vez.")} />
         <Checks checks={phase.result.checks} />
-        <div className="flex flex-wrap gap-3">
-          <button onClick={retry} className="btn-neon inline-flex items-center gap-2 px-6 py-3 text-sm"><RotateCcw size={16} />{" "}{tt("Intentar de nuevo")}</button>
-          <a href="#/soporte" className="btn-ghost px-5 py-3 text-sm">{tt("Hablar con soporte")}</a>
+        <div className="flex flex-col gap-2">
+          <button onClick={retry} className="btn-neon inline-flex h-[52px] w-full items-center justify-center gap-2 px-6 text-[15px]"><RotateCcw size={16} />{" "}{tt("Intentar de nuevo")}</button>
+          <a href="#/soporte" className="btn-ghost inline-flex h-12 w-full items-center justify-center px-5 text-[15px]">{tt("Hablar con soporte")}</a>
         </div>
       </div>
     );
@@ -1069,9 +1188,9 @@ function DiditStep({ owner, tier, onVerified, onPending, onCancel }: { owner: st
   return (
     <div className="space-y-4">
       <StepTitle icon={<Info size={26} />} title={tt("La verificación no terminó")} body={tt("Si ya la completaste en otra pestaña o en tu teléfono, consulta el resultado. Si no, empieza de nuevo.")} />
-      <div className="flex flex-wrap gap-3">
-        <button onClick={() => void check(phase.sessionId, true)} className="btn-neon px-6 py-3 text-sm">{tt("Consultar resultado")}</button>
-        <button onClick={retry} className="btn-ghost inline-flex items-center gap-2 px-5 py-3 text-sm"><RotateCcw size={16} />{" "}{tt("Empezar de nuevo")}</button>
+      <div className="flex flex-col gap-2">
+        <button onClick={() => void check(phase.sessionId, true)} className="btn-neon h-[52px] w-full px-6 text-[15px]">{tt("Consultar resultado")}</button>
+        <button onClick={retry} className="btn-ghost inline-flex h-12 w-full items-center justify-center gap-2 px-5 text-[15px]"><RotateCcw size={16} />{" "}{tt("Empezar de nuevo")}</button>
       </div>
     </div>
   );
