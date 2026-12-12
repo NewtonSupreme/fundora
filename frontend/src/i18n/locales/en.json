@@ -1603,5 +1603,9 @@
  "Estas comprobaciones se hicieron en tu dispositivo.": "These checks ran on your device.",
  "La verificación real no está disponible ahora": "Real verification isn't available right now",
  "El proveedor de verificación no tiene saldo en esta versión de prueba. Puedes verificarte con la cámara dentro de la app, en modo de prueba.": "The verification provider has no balance in this test version. You can verify with the camera inside the app, in test mode.",
- "Verificar en la app": "Verify in the app"
+ "Verificar en la app": "Verify in the app",
+ "Entregado a las {0}": "Delivered at {0}",
+ "Código de entrega {0} confirmado": "Delivery code {0} confirmed",
+ "¿Cómo te atendió {0}?": "How was {0}?",
+ "Paso 4 · Entregado": "Step 4 · Delivered"
 }

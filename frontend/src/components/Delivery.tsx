@@ -18,6 +18,7 @@ import {
 } from "../lib/delivery";
 import { useFundora } from "../lib/store";
 import { ProductPhoto } from "./Art";
+import { DeliveredSheet, useArrival } from "./Delivered";
 import type { MapMode } from "./map/Map3D";
 import { THEMES } from "./map/mapStyle";
 import {
@@ -897,6 +898,7 @@ export function ShipmentTracker({ s, owner, now }: { s: Shipment; owner: string;
   const p = progressOf(s, now);
   const st = stageOf(p);
   const done = p >= 1;
+  const [arrived, dismissArrival] = useArrival(done);
   const moving = !done && p >= DEPART;
   const courier = courierOf(s);
   const route = routeOf(s);
@@ -1076,6 +1078,7 @@ export function ShipmentTracker({ s, owner, now }: { s: Shipment; owner: string;
           )}
         </div>
       </div>
+      {arrived && <DeliveredSheet s={s} owner={owner} onClose={dismissArrival} />}
     </section>
   );
 }

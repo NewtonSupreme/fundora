@@ -1,0 +1,20 @@
+// Hosting on Cloudflare Workers: the built app as static assets, plus a small
+// Worker for the identity verification routes and the chain proxy
+// (worker/index.ts).
+//   npm run deploy            (build:cloudflare, then wrangler deploy)
+// Keys are Worker secrets, never in this file or in the page:
+//   npx wrangler secret put DEMETER_API_KEY     (or BLOCKFROST_PROJECT_ID)
+//   npx wrangler secret put DIDIT_API_KEY       (optional, with DIDIT_WORKFLOW_ID)
+{
+  "name": "fundora",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true }
+}

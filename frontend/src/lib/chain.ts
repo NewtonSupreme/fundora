@@ -8,8 +8,11 @@ export const NETWORK_LABEL = NETWORK.charAt(0).toUpperCase() + NETWORK.slice(1);
 
 export type ChainProvider = BlockfrostProvider | KoiosProvider;
 
-/** Blockfrost, Demeter or (with no key) the public Koios API. */
+/** The host's chain proxy, Blockfrost, Demeter or (with no key) the public Koios API. */
 export function createProvider(): { provider: ChainProvider; name: string } {
+  // A path such as /api/chain: the hosting Worker adds the provider key.
+  const proxy = import.meta.env.VITE_CHAIN_PROXY?.trim();
+  if (proxy) return { provider: new BlockfrostProvider(proxy), name: "Demeter" };
   const blockfrost = import.meta.env.VITE_BLOCKFROST_PROJECT_ID?.trim();
   if (blockfrost) return { provider: new BlockfrostProvider(blockfrost), name: "Blockfrost" };
   const demeter = import.meta.env.VITE_DEMETER_API_KEY?.trim();

@@ -1603,5 +1603,9 @@
  "Estas comprobaciones se hicieron en tu dispositivo.": "Ces contrôles ont été effectués sur votre appareil.",
  "La verificación real no está disponible ahora": "La vérification réelle n'est pas disponible pour le moment",
  "El proveedor de verificación no tiene saldo en esta versión de prueba. Puedes verificarte con la cámara dentro de la app, en modo de prueba.": "Le fournisseur de vérification n'a plus de crédit dans cette version de test. Vous pouvez vous vérifier avec la caméra dans l'app, en mode test.",
- "Verificar en la app": "Vérifier dans l'app"
+ "Verificar en la app": "Vérifier dans l'app",
+ "Entregado a las {0}": "Livré à {0}",
+ "Código de entrega {0} confirmado": "Code de livraison {0} confirmé",
+ "¿Cómo te atendió {0}?": "Comment s'est passé {0} ?",
+ "Paso 4 · Entregado": "Étape 4 · Livré"
 }

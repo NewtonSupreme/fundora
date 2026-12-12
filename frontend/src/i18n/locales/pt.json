@@ -1603,5 +1603,9 @@
  "Estas comprobaciones se hicieron en tu dispositivo.": "Essas verificações foram feitas no seu dispositivo.",
  "La verificación real no está disponible ahora": "A verificação real não está disponível agora",
  "El proveedor de verificación no tiene saldo en esta versión de prueba. Puedes verificarte con la cámara dentro de la app, en modo de prueba.": "O provedor de verificação está sem saldo nesta versão de teste. Você pode se verificar com a câmera dentro do app, em modo de teste.",
- "Verificar en la app": "Verificar no app"
+ "Verificar en la app": "Verificar no app",
+ "Entregado a las {0}": "Entregue às {0}",
+ "Código de entrega {0} confirmado": "Código de entrega {0} confirmado",
+ "¿Cómo te atendió {0}?": "Como foi o atendimento de {0}?",
+ "Paso 4 · Entregado": "Passo 4 · Entregue"
 }

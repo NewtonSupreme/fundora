@@ -13,6 +13,8 @@
     "dev": "vite",
     "prebuild": "npm run blueprint",
     "build": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && vite build",
+    "build:cloudflare": "npm run build -- --mode cloudflare",
+    "deploy": "npm run build:cloudflare && npx wrangler deploy",
     "preview": "vite preview",
     "pretest": "npm run blueprint",
     "test": "vitest run --passWithNoTests"

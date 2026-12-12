@@ -656,3 +656,22 @@ a,
   .kyc-face { transform: rotate(5deg); }
   .kyc-scan { top: 50%; }
 }
+
+/* ---- Delivered ---- */
+.dl-bit { opacity: 0; animation: dl-fall 1.8s cubic-bezier(.25,.6,.4,1) both; }
+@keyframes dl-fall { 0% { opacity: 0; transform: translateY(-20px) rotate(var(--r)); } 12% { opacity: 1; } 100% { opacity: 0; transform: translateY(360px) rotate(calc(var(--r) + 420deg)); } }
+.dl-disc { animation: dl-scale .6s cubic-bezier(.2,.9,.3,1.2) both; }
+.dl-ring { animation: dl-spin 22s linear infinite, dl-fade .8s ease-out both; }
+.dl-hero { animation: dl-rise .7s cubic-bezier(.2,.9,.3,1.1) .12s both; }
+.dl-stamp { animation: dl-stamp .55s cubic-bezier(.3,1.6,.5,1) .55s both; }
+.dl-text { animation: dl-up .5s ease-out .3s both; }
+@keyframes dl-scale { from { transform: scale(.6); opacity: 0; } }
+@keyframes dl-spin { to { transform: rotate(360deg); } }
+@keyframes dl-fade { from { opacity: 0; } }
+@keyframes dl-rise { from { opacity: 0; transform: translateY(24px) scale(.92); } }
+@keyframes dl-stamp { from { opacity: 0; transform: scale(2.2) rotate(-25deg); } }
+@keyframes dl-up { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  .dl-bit { display: none; }
+  .dl-disc, .dl-ring, .dl-hero, .dl-stamp, .dl-text { animation: none; }
+}

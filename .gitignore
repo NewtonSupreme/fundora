@@ -31,3 +31,8 @@ frontend/.env.local
 
 # KYC server data: the passport registry and its generated secret
 frontend/.data/
+
+# Cloudflare local state
+.wrangler/
+frontend/.wrangler/
+frontend/.dev.vars

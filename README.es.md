@@ -308,9 +308,37 @@ Qué hace la app:
   línea cotidiana, pago en tienda, seguros, inicial flexible, pago
   anticipado), la tabla de niveles, un reparto interactivo de "quién paga qué"
   para cualquier precio y nivel, y las reglas del contrato en lenguaje claro.
+- **Mis envíos**: después del checkout, una historia a pantalla completa
+  acompaña la entrega: el pago confirmado, el pedido sellado en una caja
+  Fundora, el vehículo que necesita el paquete (moto, carro o camión) y el
+  mapa en vivo con el repartidor (OpenStreetMap con MapLibre GL y el
+  vehículo 3D siguiendo una ruta real). Al llegar aparece la pantalla de
+  entregado: la mascota abriendo la caja, la hora de entrega, el código de
+  entrega confirmado y una calificación para el repartidor. La entrega se
+  simula en el navegador, en tiempo acelerado.
 - **Catálogo**: productos reales y actuales (iPhone 15 Pro, Galaxy S24 Ultra,
   MacBook Air, PlayStation 5, Nintendo Switch OLED, POCO, iPad Air, AirPods
   Pro) de frente y sin fondo, vendidos por tiendas ficticias de demostración.
+
+### Alojarlo en Cloudflare
+
+La app también corre como un Worker de Cloudflare ([`frontend/wrangler.jsonc`](frontend/wrangler.jsonc),
+[`frontend/worker/index.ts`](frontend/worker/index.ts)): la página compilada se
+sirve como archivos estáticos y un Worker pequeño responde `/api/kyc/*` (Didit,
+si sus secretos están configurados; si no, la verificación dentro de la app) y
+`/api/chain/*`, un proxy a una API compatible con Blockfrost (Demeter o
+Blockfrost). La clave del proveedor es un secreto del Worker, así que la página
+publicada no lleva ninguna clave.
+
+```bash
+cd frontend
+npx wrangler secret put DEMETER_API_KEY   # o BLOCKFROST_PROJECT_ID
+npm run deploy                            # build:cloudflare y luego wrangler deploy
+```
+
+`npm run build:cloudflare` compila con [`frontend/.env.cloudflare`](frontend/.env.cloudflare),
+que apunta la app a `/api/chain` y deja vacías todas las claves de proveedor.
+`npx wrangler dev` corre el mismo Worker en local, en el puerto 8787.
 
 ### Línea de comandos
 

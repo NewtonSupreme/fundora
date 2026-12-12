@@ -197,8 +197,10 @@ What the app does:
   Mercedes to Santa Eduvigis) and a warm road atlas for the truck
   (Valencia to Caracas, 173 km). The routes were computed once with
   OSRM and ship with the app, so tracking needs no routing service. The
-  tracker shows the stages, the courier, the delivery code and a rating
-  once it arrives. Delivery is simulated in the browser and runs in
+  tracker shows the stages, the courier and the delivery code. When the
+  package arrives, a delivered screen takes over: the mascot unboxing it,
+  the time it was left, the confirmed delivery code and a rating for the
+  courier. Delivery is simulated in the browser and runs in
   accelerated time; *+7 días* and *Adelantar* move it forward. Without
   WebGL it falls back to a drawn map.
 - **Tus líneas** and **Simula tu compra**: available main and daily credit,
@@ -316,6 +318,25 @@ What the app does:
   MacBook Air, PlayStation 5, Nintendo Switch OLED, POCO, iPad Air, AirPods
   Pro) shown front-on with the background removed, sold by fictional demo
   stores.
+
+### Hosting on Cloudflare
+
+The app also runs as a Cloudflare Worker ([`frontend/wrangler.jsonc`](frontend/wrangler.jsonc),
+[`frontend/worker/index.ts`](frontend/worker/index.ts)): the built page is
+served as static assets, and a small Worker answers `/api/kyc/*` (Didit, when
+its secrets are set; otherwise the in-app check) and `/api/chain/*`, a proxy
+to a Blockfrost-compatible API (Demeter or Blockfrost). The provider key is a
+Worker secret, so the published page carries no key at all.
+
+```bash
+cd frontend
+npx wrangler secret put DEMETER_API_KEY   # or BLOCKFROST_PROJECT_ID
+npm run deploy                            # build:cloudflare, then wrangler deploy
+```
+
+`npm run build:cloudflare` builds with [`frontend/.env.cloudflare`](frontend/.env.cloudflare),
+which points the app at `/api/chain` and leaves every provider key empty.
+`npx wrangler dev` runs the same Worker locally on port 8787.
 
 ### Command line
 

@@ -1603,5 +1603,9 @@
  "Estas comprobaciones se hicieron en tu dispositivo.": "这些检查在你的设备上完成。",
  "La verificación real no está disponible ahora": "真实验证暂时不可用",
  "El proveedor de verificación no tiene saldo en esta versión de prueba. Puedes verificarte con la cámara dentro de la app, en modo de prueba.": "此测试版中验证服务商余额不足。你可以在应用内用相机以测试模式完成验证。",
- "Verificar en la app": "在应用内验证"
+ "Verificar en la app": "在应用内验证",
+ "Entregado a las {0}": "{0} 已送达",
+ "Código de entrega {0} confirmado": "取件码 {0} 已确认",
+ "¿Cómo te atendió {0}?": "{0} 的服务如何？",
+ "Paso 4 · Entregado": "第 4 步 · 已送达"
 }

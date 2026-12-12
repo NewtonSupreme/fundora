@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 
 import { tt } from "../i18n";
 import { isCutout, photo } from "../lib/catalog";
-import { courierOf, etaText, routeOf, type Shipment, type Vehicle, VEHICLES } from "../lib/delivery";
+import { courierOf, etaText, progressOf, routeOf, type Shipment, type Vehicle, VEHICLES } from "../lib/delivery";
+import { DeliveredSheet, useArrival } from "./Delivered";
 import { hasWebGL, LiveMap, preloadMap, VehicleArt, VEHICLE_ICON } from "./Delivery";
 import { ArrowLeft, ArrowRight, Check, IconPackage, IconStar, X } from "./icons";
 
@@ -337,6 +338,15 @@ export function DeliveryOnboarding({
 
   const go = useCallback((n: number) => setStep(Math.max(0, Math.min(last, n))), [last]);
 
+  // The trip runs in accelerated time: keep the countdown live and celebrate the arrival.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const done = progressOf(s, now) >= 1;
+  const [arrived, dismissArrival] = useArrival(done);
+
   useEffect(() => {
     preloadMap();
     root.current?.focus();
@@ -395,12 +405,12 @@ export function DeliveryOnboarding({
       hero: <VehicleHero s={s} url={img.vehicle} />,
     },
     {
-      kicker: tt("Paso 3 · En camino"),
-      title: tt("Llega en {0}", etaText(s)),
+      kicker: done ? tt("Paso 4 · Entregado") : tt("Paso 3 · En camino"),
+      title: done ? tt("¡Entregado!") : tt("Llega en {0}", etaText(s, now)),
       body: null,
       hero: (
         <div className="ob-hero absolute inset-0 overflow-hidden rounded-[1.75rem] ring-1 ring-black/5">
-          <LiveMap s={s} mode="follow" intro="fly" compact interactive={false} padding={{ top: 60, bottom: 40, left: 32, right: 32 }} />
+          <LiveMap s={s} mode={done ? "route" : "follow"} intro="fly" compact interactive={false} padding={{ top: 60, bottom: 40, left: 32, right: 32 }} />
         </div>
       ),
     },
@@ -476,7 +486,7 @@ export function DeliveryOnboarding({
         {/* Words and actions */}
         <div className="flex shrink-0 flex-col px-6 pb-[max(env(safe-area-inset-bottom),18px)] pt-4 md:min-h-0 md:px-10 md:pb-9 md:pt-9">
           <div className="hidden md:block">{top}</div>
-          <div key={step} className="ob-text md:mt-auto">
+          <div key={`${step}-${done}`} className="ob-text md:mt-auto">
             <p className="text-[11.5px] font-extrabold uppercase tracking-[0.18em]" style={{ color: tone }}>
               {sc.kicker}
             </p>
@@ -516,6 +526,7 @@ export function DeliveryOnboarding({
           )}
         </div>
       </div>
+      {arrived && <DeliveredSheet s={s} onClose={dismissArrival} onAction={onPlan} action={tt("Ver mi financiación")} />}
     </div>,
     document.body,
   );
