@@ -41,4 +41,4 @@ export function kycRoutes(env: KycEnv, deps: { verify?: Verifier; store?: ZkStor
 
 export const describeKyc = (env: KycEnv) =>
   [zkEnabled(env) && `zkPassport${zkDevMode(env) ? " (dev mode: mock passports accepted)" : ""}`, diditEnabled(env) && "Didit"].filter(Boolean).join(" + ") ||
-  "demo only";
+  "in-app check (simulated on testnet)";

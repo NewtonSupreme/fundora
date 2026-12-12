@@ -151,15 +151,20 @@ Eternl…) on preprod with some test ADA from the
 [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet), then press
 **Recargar** to mint test fUSD, open your profile, and finance a purchase.
 
-**Real identity verification.** zkPassport needs no setup: the dev server
-prints `KYC: zkPassport (dev mode: mock passports accepted)`, and the
-verification page shows a QR code for the free
-[zkPassport app](https://zkpassport.id). `ZKPASSPORT_DEV_MODE=0` accepts real
-documents only; `ZKPASSPORT_DOMAIN` pins the domain proofs are bound to. To
-add Didit as a second method, set `DIDIT_API_KEY` and `DIDIT_WORKFLOW_ID` (a
-Didit workflow with ID verification, liveness, face match and AML) in
-`frontend/.env.local`; the dev server then prints `KYC: zkPassport + Didit`. `DIDIT_WORKFLOW_ID_BASIC` adds a lighter tier-1 workflow and
-`DIDIT_WEBHOOK_SECRET` enables `POST /api/kyc/webhook`. These variables have
+**Identity verification.** With no setup, verification runs inside Fundora:
+document photos and a selfie liveness check on the device, simulated on
+testnet (the dev server prints `KYC: in-app check (simulated on testnet)`).
+For real verification without leaving the app or installing anything, set
+`DIDIT_API_KEY` and `DIDIT_WORKFLOW_ID` (a [Didit](https://didit.me) workflow
+with ID verification, liveness, face match and AML; Didit gives free monthly
+credit) in `frontend/.env.local`; the dev server then prints `KYC: Didit`.
+`DIDIT_WORKFLOW_ID_BASIC` adds a lighter tier-1 workflow and
+`DIDIT_WEBHOOK_SECRET` enables `POST /api/kyc/webhook`. zkPassport
+(zero-knowledge proofs from the document's chip, read by the
+[zkPassport app](https://zkpassport.id)) is off by default because it needs
+that phone app; `ZKPASSPORT_ENABLED=1` turns it on, `ZKPASSPORT_DEV_MODE=1`
+accepts the app's mock passports and `ZKPASSPORT_DOMAIN` pins the domain
+proofs are bound to. These variables have
 no `VITE_` prefix, so they are never bundled into the browser code.
 
 **No wallet? Use demo mode.** Open `http://localhost:5173/?demo` (or press
@@ -257,8 +262,9 @@ What the app does:
   checklist on the home page follows the person from connecting a wallet to
   their first on-time installment, one next action at a time. *Settings*
   replays the welcome.
-- **Identity verification** (*Verificación*) **with zero-knowledge proofs,
-  through [zkPassport](https://zkpassport.id)**: free, no API key, and
+- **Optional: identity verification** (*Verificación*) **with zero-knowledge proofs,
+  through [zkPassport](https://zkpassport.id)** (off by default, since it
+  needs the zkPassport phone app; `ZKPASSPORT_ENABLED=1`): free, no API key, and
   Fundora never sees a name, a document number, a birth date or a photo. The
   person scans a QR code (or taps a link on a phone) with the zkPassport app,
   which reads the NFC chip of their passport or ID card (130+ countries) and
@@ -273,8 +279,8 @@ What the app does:
   document's unique identifier so one document verifies one wallet. The page
   follows each stage live (scanned, reading the chip, proving, checking) and
   shows what is proven next to what Fundora never sees.
-- **Identity verification with [Didit](https://didit.me)** (optional second
-  method, for documents without a chip): with Didit keys set, tier 2
+- **Identity verification with [Didit](https://didit.me)** (optional, for
+  real verification with no app to install): with Didit keys set, tier 2
   runs Didit's hosted verification inside the app (ID document, passive
   liveness, face match and AML screening), with a QR code to continue on the
   phone; a review or a rejection is shown check by check, and a session in

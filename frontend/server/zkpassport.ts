@@ -34,8 +34,8 @@ export type Query = VerifyArgs["originalQuery"];
 export type QueryResult = VerifyArgs["queryResult"];
 
 export type ZkEnv = {
-  /** "1" turns zkPassport off. */
-  ZKPASSPORT_DISABLED?: string;
+  /** "1" turns zkPassport on. It is off by default: it needs the zkPassport phone app. */
+  ZKPASSPORT_ENABLED?: string;
   /** "1" also accepts the zkPassport app's mock passports. For development only. */
   ZKPASSPORT_DEV_MODE?: string;
   /** The site's domain, which the proofs are bound to. Defaults to the request's host. */
@@ -53,7 +53,7 @@ const MONTH_MS = 30 * 24 * 3600 * 1000;
 const KEY_HASH = /^[0-9a-f]{56}$/;
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-export const zkEnabled = (env: ZkEnv) => env.ZKPASSPORT_DISABLED !== "1";
+export const zkEnabled = (env: ZkEnv) => env.ZKPASSPORT_ENABLED === "1";
 export const zkDevMode = (env: ZkEnv) => env.ZKPASSPORT_DEV_MODE === "1";
 
 /** What the proofs commit to, so they only verify the wallet they were made for. */

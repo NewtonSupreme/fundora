@@ -125,7 +125,7 @@ describe("zkPassport route", () => {
   let base: string;
   const verify = verifier({ verified: true, uniqueIdentifier: "777" });
   beforeAll(async () => {
-    const routes = kycRoutes({ ZKPASSPORT_DEV_MODE: "1" }, { verify, store: memoryStore() });
+    const routes = kycRoutes({ ZKPASSPORT_ENABLED: "1", ZKPASSPORT_DEV_MODE: "1" }, { verify, store: memoryStore() });
     app = createServer((req, res) => void routes(req, res, () => ((res.statusCode = 404), res.end())));
     await new Promise<void>((r) => app.listen(0, r));
     base = `http://127.0.0.1:${(app.address() as AddressInfo).port}/api/kyc`;

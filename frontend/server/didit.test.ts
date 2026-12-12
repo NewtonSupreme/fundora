@@ -120,8 +120,8 @@ describe("routes", () => {
   });
 
   it("reports the provider", async () => {
-    expect(await (await fetch(`${base}/config`)).json()).toEqual({ provider: "didit", basic: true, zkpassport: { enabled: true, devMode: false } });
-    const demo = kycRoutes({ ZKPASSPORT_DISABLED: "1" }, { store: memoryStore() });
+    expect(await (await fetch(`${base}/config`)).json()).toEqual({ provider: "didit", basic: true, zkpassport: { enabled: false, devMode: false } });
+    const demo = kycRoutes({}, { store: memoryStore() });
     const res = { statusCode: 0, body: "", setHeader() {}, end(b: string) { this.body = b; } };
     await demo({ url: "/api/kyc/config", method: "GET", headers: {} } as never, res as never, () => {});
     expect(JSON.parse(res.body)).toEqual({ provider: "demo", basic: false, zkpassport: { enabled: false, devMode: false } });

@@ -157,17 +157,21 @@ puerto Blockfrost de Demeter, `blockfrost1…`). Conecta cualquier wallet CIP-30
 [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet) y pulsa
 **Recargar** para acuñar fUSD de prueba, abrir tu perfil y financiar una compra.
 
-**Verificación de identidad real.** zkPassport no necesita configuración: el
-servidor de desarrollo muestra `KYC: zkPassport (dev mode: mock passports
-accepted)` y la página de verificación muestra un código QR para la app
-gratuita [zkPassport](https://zkpassport.id). `ZKPASSPORT_DEV_MODE=0` acepta
-solo documentos reales; `ZKPASSPORT_DOMAIN` fija el dominio al que quedan
-ligadas las pruebas. Para sumar Didit como segundo método, pon
-`DIDIT_API_KEY` y `DIDIT_WORKFLOW_ID` (un workflow de Didit con verificación
-de documento, prueba de vida, comparación facial y AML) en
-`frontend/.env.local`; el servidor mostrará `KYC: zkPassport + Didit`. `DIDIT_WORKFLOW_ID_BASIC`
-agrega un workflow más ligero para el nivel 1 y `DIDIT_WEBHOOK_SECRET` activa
-`POST /api/kyc/webhook`. Estas variables no llevan el prefijo `VITE_`, así
+**Verificación de identidad.** Sin configurar nada, la verificación corre
+dentro de Fundora: fotos del documento y una selfie con prueba de vida en el
+dispositivo, simuladas en testnet (el servidor muestra `KYC: in-app check
+(simulated on testnet)`). Para una verificación real sin salir de la app ni
+instalar nada, pon `DIDIT_API_KEY` y `DIDIT_WORKFLOW_ID` (un workflow de
+[Didit](https://didit.me) con verificación de documento, prueba de vida,
+comparación facial y AML; Didit da crédito mensual gratis) en
+`frontend/.env.local`; el servidor mostrará `KYC: Didit`.
+`DIDIT_WORKFLOW_ID_BASIC` agrega un workflow más ligero para el nivel 1 y
+`DIDIT_WEBHOOK_SECRET` activa `POST /api/kyc/webhook`. zkPassport (pruebas de
+conocimiento cero desde el chip del documento, leído por la
+[app zkPassport](https://zkpassport.id)) viene apagado porque exige esa app en
+el teléfono; `ZKPASSPORT_ENABLED=1` lo enciende, `ZKPASSPORT_DEV_MODE=1` acepta
+los pasaportes de prueba de la app y `ZKPASSPORT_DOMAIN` fija el dominio al
+que quedan ligadas las pruebas. Estas variables no llevan el prefijo `VITE_`, así
 que nunca entran al código del navegador.
 
 **¿Sin wallet? Usa el modo demo.** Abre `http://localhost:5173/?demo` (o pulsa
@@ -227,8 +231,9 @@ Qué hace la app:
   lista **Primeros pasos** en Inicio acompaña a la persona desde conectar la
   wallet hasta su primera cuota pagada a tiempo, con una sola acción
   siguiente a la vez. *Configuración* vuelve a mostrar la bienvenida.
-- **Verificación de identidad con pruebas de conocimiento cero, mediante
-  [zkPassport](https://zkpassport.id)**: gratis, sin clave de API, y Fundora
+- **Opcional: verificación de identidad con pruebas de conocimiento cero, mediante
+  [zkPassport](https://zkpassport.id)** (apagada por defecto, porque exige la
+  app zkPassport en el teléfono; `ZKPASSPORT_ENABLED=1`): gratis, sin clave de API, y Fundora
   nunca ve un nombre, un número de documento, una fecha de nacimiento ni una
   foto. La persona escanea un código QR (o toca un enlace en el teléfono) con
   la app zkPassport, que lee el chip NFC de su pasaporte o cédula (más de 130
@@ -245,8 +250,8 @@ Qué hace la app:
   sigue cada etapa en vivo (escaneado, lectura del chip, generación de
   pruebas, comprobación) y muestra lo que se demuestra junto a lo que Fundora
   nunca ve.
-- **Verificación con [Didit](https://didit.me)** (segundo método opcional,
-  para documentos sin chip): con las claves de Didit, el nivel
+- **Verificación con [Didit](https://didit.me)** (opcional, para una
+  verificación real sin instalar ninguna app): con las claves de Didit, el nivel
   2 abre la verificación de Didit dentro de la app (documento, prueba de
   vida pasiva, comparación facial y revisión de listas AML), con un código QR
   para seguir en el teléfono; una revisión manual o un rechazo se muestran
@@ -255,12 +260,23 @@ Qué hace la app:
   dentro de los servidores de desarrollo y vista previa de Vite
   ([`frontend/server/didit.ts`](frontend/server/didit.ts)) crea la sesión
   ligada al key hash de la wallet, entrega la decisión solo a esa wallet y
-  verifica los webhooks firmados de Didit. En testnet el flujo también se
-  puede simular en el navegador (datos de contacto, código, listas, documento
-  y selfie). Todos los métodos terminan en la misma atestación anónima, `sha256(versión | key
+  verifica los webhooks firmados de Didit. Todos los métodos terminan en la misma atestación anónima, `sha256(versión | key
   hash de la wallet | nivel | vencimiento | nonce)`, válida por 24 meses o
   hasta que venza el documento, y solo se guardan el nivel, las fechas y el
   hash.
+- **Verificación nativa en testnet**: el método simulado es un flujo de
+  verificación a pantalla completa como el de los bancos. Datos de contacto y
+  un código, revisión de listas de sanciones y luego la cámara: frente y
+  reverso de la cédula (o la página de datos del pasaporte) dentro de un marco
+  guía que revisa luz, reflejos, nitidez y movimiento en cada cuadro y toma la
+  foto solo cuando los cuatro están bien; una pantalla de revisión que además
+  busca la foto del titular en el documento; y una selfie en video con prueba
+  de vida (la cara en el óvalo, parpadear, girar la cabeza a un lado y al
+  otro), seguida con MediaPipe Face Landmarker. Todo corre en el navegador y
+  ninguna foto sale del dispositivo. Sin cámara (o por HTTP simple, donde los
+  navegadores la bloquean) el flujo ofrece subir una foto o un documento de
+  ejemplo marcado como tal. La comparación de la selfie con la foto del
+  documento queda a cargo del proveedor KYC y se indica así.
 - **Centro de confianza**: los Términos de uso, la Política de privacidad, la
   página de Seguridad y la Política de registro, KYC y prevención de
   legitimación de capitales, generados desde [`docs/legal`](docs/legal) en
