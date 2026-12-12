@@ -41,6 +41,8 @@ import { ago, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
 import { tt } from "../i18n";
 import { RewardsStrip } from "../components/RewardsStrip";
+import { LiveShipmentCard } from "../components/Delivery";
+import { progressOf, useShipments } from "../lib/delivery";
 
 export function HomePage({ nav }: { nav: Nav }) {
   return (
@@ -113,6 +115,8 @@ export function HomePage({ nav }: { nav: Nav }) {
         </div>
       </div>
 
+      <LiveShipment nav={nav} />
+
       <FirstSteps nav={nav} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-end">
@@ -153,6 +157,15 @@ export function HomePage({ nav }: { nav: Nav }) {
       <InviteCard nav={nav} />
     </div>
   );
+}
+
+/** The package on the road, if any: a live strip that opens the tracker. */
+function LiveShipment({ nav }: { nav: Nav }) {
+  const { keyHash } = useFundora();
+  const { list, now } = useShipments(keyHash);
+  const s = list.find((x) => progressOf(x, now) < 1);
+  if (!s) return null;
+  return <LiveShipmentCard s={s} now={now} onOpen={() => nav.go("envios", s.id)} />;
 }
 
 function Financings({ nav }: { nav: Nav }) {

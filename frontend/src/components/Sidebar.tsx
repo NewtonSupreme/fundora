@@ -15,6 +15,7 @@ import {
   IconExchange,
   IconGift,
   IconScales,
+  IconTruck,
   IconUser,
   Lock,
   PiggyBank,
@@ -39,10 +40,11 @@ const GROUPS: { title?: string; items: Item[]; small?: boolean }[] = [
     ],
   },
   {
-    title: tt("Mis pagos"),
+    title: tt("Mis compras"),
     items: [
       { id: "financiacion", label: tt("Mi financiación"), icon: FileText },
       { id: "cuotas", label: tt("Mis cuotas"), icon: CalendarClock },
+      { id: "envios", label: tt("Mis envíos"), icon: IconTruck },
       { id: "pagos", label: tt("Pagos y tasas"), icon: IconExchange },
       { id: "actividad", label: tt("Actividad"), icon: Activity },
     ],
@@ -148,7 +150,7 @@ export function CardanoDots({ size = 44, color = "#1ee38a" }: { size?: number; c
 
 const TABS: { id: Page; label: string; icon: AppIcon; also?: Page[] }[] = [
   { id: "inicio", label: tt("Inicio"), icon: Home },
-  { id: "explorar", label: tt("Comprar"), icon: ShoppingBag, also: ["comercios", "seguros"] },
+  { id: "explorar", label: tt("Comprar"), icon: ShoppingBag, also: ["comercios", "seguros", "envios"] },
   { id: "cuotas", label: tt("Pagos"), icon: IconCalendar, also: ["financiacion"] },
   { id: "perfil", label: tt("Perfil"), icon: IconUser, also: ["club", "wallet", "configuracion", "soporte", "actividad", "invertir", "modalidades", "pagos", "recompensas", "verificacion", "legal"] },
 ];

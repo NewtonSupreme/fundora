@@ -176,6 +176,14 @@ What the app does:
   your available credit), see every installment date and the points and
   cashback you earn, then pick how to pay and confirm. A sticky footer always
   shows what you pay today.
+- **Mis envíos**: after checkout, an animated sequence packs the order into a
+  Fundora box, picks the vehicle for the size of the package (motorbike,
+  car or truck) and opens a live map. Each vehicle has its own world: night
+  city streets for the motorbike, avenues by day for the car and the
+  highway between cities for the truck. The tracker shows the stages, the
+  courier, the delivery code and a rating once it arrives. Delivery is
+  simulated in the browser and runs in accelerated time; *+7 días* and
+  *Adelantar* move it forward.
 - **Tus líneas** and **Simula tu compra**: available main and daily credit,
   and how a price splits at each of the six levels.
 - **Next installment** with a live countdown, and one-tap payment.

@@ -5,6 +5,9 @@ import { type CSSProperties, useMemo, useState } from "react";
 import type { Nav } from "../App";
 import { rememberPlanLabel, rememberPlanProduct } from "../lib/activity";
 import { issuePolicy, type Policy, savePolicy } from "../lib/insurance";
+import { createShipment, type Shipment } from "../lib/delivery";
+import { DeliveryLaunch } from "./Delivery";
+import { IconTruck } from "./icons";
 import { MERCHANT_NAMES, type Product, PRODUCTS } from "../lib/catalog";
 import { explorerTx, NETWORK_LABEL } from "../lib/chain";
 import { date, shortHash, usd } from "../lib/format";
@@ -35,6 +38,7 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
   const [down, setDown] = useState(minDown);
   const [done, setDone] = useState<{ down: bigint; first: number; count: number; each: bigint; hash: string; method: string; cashback: number } | null>(null);
   const [issued, setIssued] = useState<Policy | undefined>();
+  const [shipment, setShipment] = useState<Shipment | null>(null);
   const inStore = product.id.startsWith("custom-");
   const [method, setMethod] = useState<MethodId>(inStore && demo ? "cash" : "fusd");
   const { rates } = useRates();
@@ -101,6 +105,7 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
           savePolicy(keyHash, policy);
           setIssued(policy);
         }
+        if (keyHash && !inStore) setShipment(createShipment(keyHash, product, plan.planId));
         return built;
       },
       { kind: "purchase", title: tt("Nuevo acuerdo creado"), detail: product.name, amount: usd(product.price), method: methodLabel, success: tt("¡Compra financiada!") },
@@ -115,9 +120,9 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
 
   if (done) {
     return (
-      <Modal title={issued ? tt("Póliza emitida") : tt("Compra financiada")} onClose={onClose}>
+      <Modal title={issued ? tt("Póliza emitida") : tt("Compra financiada")} onClose={onClose} wide={!!shipment}>
         <div className="flex flex-col items-center py-2 text-center">
-          <Doodle name={issued ? "loving" : "dancing"} className="pop h-44 w-56" />
+          {shipment ? <div className="w-full"><DeliveryLaunch s={shipment} /></div> : <Doodle name={issued ? "loving" : "dancing"} className="pop h-44 w-56" />}
           <h3 className="mt-3 font-display text-[26px] font-bold tracking-tight">{issued ? tt("¡Ya estás protegido!") : tt("¡Listo! Ya es tuyo")}</h3>
           {issued && (
             <div className="mt-3 w-full rounded-2xl border border-mist bg-white p-4 text-left">
@@ -174,20 +179,33 @@ export function BuyModal({ product, onClose, nav }: { product: Product; onClose:
             </button>
           )}
           <div className="mt-6 flex w-full flex-col gap-2 sm:flex-row">
+            {shipment && (
+              <button
+                onClick={() => {
+                  onClose();
+                  nav.go("envios", shipment.id);
+                }}
+                className="btn-neon inline-flex h-12 flex-1 items-center justify-center gap-2 px-5"
+              >
+                <IconTruck size={19} weight="fill" /> {tt("Seguir mi envío")}
+              </button>
+            )}
             <button
               onClick={() => {
                 onClose();
                 nav.go("financiacion");
               }}
-              className="btn-ink h-12 flex-1 px-5"
+              className={`${shipment ? "btn-ghost" : "btn-ink"} h-12 flex-1 px-5`}
             >{tt("Ver mi financiación")}</button>
-            <button
-              onClick={() => {
-                onClose();
-                nav.go("explorar");
-              }}
-              className="btn-ghost h-12 flex-1 px-5"
-            >{tt("Seguir explorando")}</button>
+            {!shipment && (
+              <button
+                onClick={() => {
+                  onClose();
+                  nav.go("explorar");
+                }}
+                className="btn-ghost h-12 flex-1 px-5"
+              >{tt("Seguir explorando")}</button>
+            )}
           </div>
           {demo && <p className="mt-3 text-[12.5px] text-slate">{tt("Modo demo: compra simulada, sin blockchain.")}</p>}
         </div>

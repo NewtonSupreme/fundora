@@ -21,6 +21,8 @@ import {
 
 import { type Activity, pushActivity, rememberPlanLabel, rememberPlanProduct } from "./activity";
 import { clearPolicies, INSURER_ID, issuePolicy, quoteVehicle, savePolicy } from "./insurance";
+import { advanceShipments, clearShipments, createShipment } from "./delivery";
+import { PRODUCTS } from "./catalog";
 import { tt } from "../i18n";
 
 // Demo mode: the whole protocol simulated in the browser, with no wallet and
@@ -121,6 +123,16 @@ function seed(): DemoState {
   rememberPlanProduct(laptop.planId, "macbook-air");
   rememberPlanProduct(phones.planId, "headphones");
   rememberPlanProduct(groceries.planId, "groceries");
+  // Their deliveries, already at the door.
+  clearShipments(DEMO_KEY);
+  for (const [plan, id, days] of [
+    [phones, "headphones", 38],
+    [laptop, "macbook-air", 12],
+    [groceries, "groceries", 1],
+  ] as const) {
+    const product = PRODUCTS.find((p) => p.id === id);
+    if (product) createShipment(DEMO_KEY, product, plan.planId, now - days * DAY);
+  }
 
   // A car policy (total loss + third-party liability) financed five days ago.
   const car = { type: "auto" as const, brand: "Chevrolet", model: "Aveo", year: new Date(now).getFullYear() - 9, value: 7_000, use: "particular" as const };
@@ -212,6 +224,7 @@ export class DemoLedger {
     this.commit(() => {
       for (const p of this.s.plans) p.nextDue -= BigInt(days * DAY);
     });
+    advanceShipments(DEMO_KEY, days * DAY);
   }
 
   private poolView(): PoolView {

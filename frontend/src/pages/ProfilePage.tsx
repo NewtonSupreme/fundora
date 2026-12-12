@@ -13,6 +13,7 @@ import {
   IconScales,
   IconShield,
   IconStore,
+  IconTruck,
   IconUser,
   BadgeCheck,
   Lock,
@@ -44,6 +45,7 @@ export function ProfilePage({ nav }: { nav: Nav }) {
     { icon: HelpCircle, label: tt("Centro de ayuda"), go: "soporte" },
   ];
   const rows: { icon: AppIcon; label: string; hint?: string; go: Page }[] = [
+    { icon: IconTruck, label: tt("Mis envíos"), hint: tt("Sigue tus pedidos en vivo"), go: "envios" },
     { icon: IconCrown, label: "Fundora Club", hint: tt("Niveles, beneficios y puntos"), go: "club" },
     { icon: IconGift, label: tt("Recompensas"), hint: tt("Cashback, rachas y referidos"), go: "recompensas" },
     { icon: IconShield, label: tt("Mis seguros"), hint: tt("Pólizas de carro, salud y hogar en cuotas"), go: "seguros" },

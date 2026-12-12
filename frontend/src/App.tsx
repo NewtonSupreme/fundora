@@ -14,6 +14,7 @@ import { useFundora } from "./lib/store";
 import type { Product } from "./lib/catalog";
 import { ActivityPage } from "./pages/ActivityPage";
 import { ClubPage } from "./pages/ClubPage";
+import { DeliveryPage } from "./pages/DeliveryPage";
 import { ExplorePage } from "./pages/ExplorePage";
 import { FinancingPage } from "./pages/FinancingPage";
 import { HomePage } from "./pages/HomePage";
@@ -53,6 +54,7 @@ export type Page =
   | "verificacion"
   | "legal"
   | "conoce"
+  | "envios"
   | "pagar";
 
 export type Nav = {
@@ -115,6 +117,7 @@ export function App() {
     financiacion: <FinancingPage nav={nav} />,
     explorar: <ExplorePage nav={nav} query={route.query} />,
     cuotas: <InstallmentsPage nav={nav} />,
+    envios: <DeliveryPage nav={nav} query={route.query} />,
     comercios: <MerchantsPage nav={nav} />,
     club: <ClubPage nav={nav} />,
     invertir: <InvestPage nav={nav} />,
