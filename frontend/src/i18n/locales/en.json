@@ -1600,5 +1600,8 @@
  "Parpadeo y giro de cabeza": "Blink and head turn",
  "Lo confirma el proveedor KYC": "Confirmed by the KYC provider",
  "Revisamos tu verificación": "Reviewing your verification",
- "Estas comprobaciones se hicieron en tu dispositivo.": "These checks ran on your device."
+ "Estas comprobaciones se hicieron en tu dispositivo.": "These checks ran on your device.",
+ "La verificación real no está disponible ahora": "Real verification isn't available right now",
+ "El proveedor de verificación no tiene saldo en esta versión de prueba. Puedes verificarte con la cámara dentro de la app, en modo de prueba.": "The verification provider has no balance in this test version. You can verify with the camera inside the app, in test mode.",
+ "Verificar en la app": "Verify in the app"
 }

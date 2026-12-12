@@ -1600,5 +1600,8 @@
  "Parpadeo y giro de cabeza": "眨眼和转头",
  "Lo confirma el proveedor KYC": "由 KYC 服务商确认",
  "Revisamos tu verificación": "正在核对你的验证",
- "Estas comprobaciones se hicieron en tu dispositivo.": "这些检查在你的设备上完成。"
+ "Estas comprobaciones se hicieron en tu dispositivo.": "这些检查在你的设备上完成。",
+ "La verificación real no está disponible ahora": "真实验证暂时不可用",
+ "El proveedor de verificación no tiene saldo en esta versión de prueba. Puedes verificarte con la cámara dentro de la app, en modo de prueba.": "此测试版中验证服务商余额不足。你可以在应用内用相机以测试模式完成验证。",
+ "Verificar en la app": "在应用内验证"
 }

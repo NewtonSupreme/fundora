@@ -78,6 +78,11 @@ async function didit<T>(env: DiditEnv, path: string, init: { method?: string; bo
     signal: AbortSignal.timeout(20_000),
   });
   const text = await res.text();
+  // An account without balance: say so, so the app can offer its own check instead.
+  if (!res.ok && /enough credits/i.test(text)) {
+    console.error("[kyc] Didit has no credits left: top up at https://business.didit.me");
+    throw new HttpError(402, "no_credits");
+  }
   if (!res.ok) throw new HttpError(res.status === 401 || res.status === 403 ? 502 : res.status === 404 ? 404 : 502, `Didit ${res.status}: ${text.slice(0, 300)}`);
   return (text ? JSON.parse(text) : {}) as T;
 }

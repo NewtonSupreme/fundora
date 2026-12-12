@@ -336,6 +336,7 @@ function Flow({ options, owner, from, target, onCancel, onDone, onVerified, onPe
               owner={owner}
               tier={target >= 2 ? 2 : 1}
               onCancel={onCancel}
+              onFallback={() => choose("demo")}
               onPending={onPending}
               onVerified={(r) => (onVerified(r), setGranted(r.tier), next())}
             />
@@ -1046,7 +1047,7 @@ type DiditPhase =
   | { kind: "unfinished"; sessionId: string; url?: string }
   | { kind: "error"; message: string };
 
-function DiditStep({ owner, tier, onVerified, onPending, onCancel }: { owner: string; tier: 1 | 2; onVerified: (r: KycRecord) => void; onPending: (p: Pending | null) => void; onCancel: () => void }) {
+function DiditStep({ owner, tier, onVerified, onPending, onCancel, onFallback }: { owner: string; tier: 1 | 2; onVerified: (r: KycRecord) => void; onPending: (p: Pending | null) => void; onCancel: () => void; onFallback: () => void }) {
   const [phase, setPhase] = useState<DiditPhase>({ kind: "starting" });
   const [attempt, setAttempt] = useState(0);
   const [qr, setQr] = useState<string | null>(null);
@@ -1112,6 +1113,21 @@ function DiditStep({ owner, tier, onVerified, onPending, onCancel }: { owner: st
       <p className="flex items-center gap-2 py-10 font-semibold text-slate" aria-live="polite">
         <Loader2 size={18} className="animate-spin" />{" "}{tt("Preparando tu verificación…")}
       </p>
+    );
+
+  if (phase.kind === "error" && phase.message === "no_credits")
+    return (
+      <div className="space-y-4" role="alert">
+        <StepTitle
+          icon={<Info size={26} />}
+          title={tt("La verificación real no está disponible ahora")}
+          body={tt("El proveedor de verificación no tiene saldo en esta versión de prueba. Puedes verificarte con la cámara dentro de la app, en modo de prueba.")}
+        />
+        <div className="flex flex-col gap-2">
+          <button onClick={onFallback} className="btn-neon inline-flex h-[52px] w-full items-center justify-center gap-2 px-6 text-[15px]">{tt("Verificar en la app")}</button>
+          <button onClick={onCancel} className="btn-ghost inline-flex h-12 w-full items-center justify-center px-5 text-[15px]">{tt("Cancelar")}</button>
+        </div>
+      </div>
     );
 
   if (phase.kind === "error")

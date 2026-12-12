@@ -1,0 +1,27 @@
+{
+  "network": "preprod",
+  "settings": {
+    "seedUtxo": {
+      "txHash": "d3bb59925d9f63ddca48532fff7342bc095702a11475b0a30ffb87160331f783",
+      "outputIndex": 0
+    },
+    "authKeyHash": "f27fa5ad9724b94e46abf37eeb4e445b91ec9c68a859347dee9f9975",
+    "applyDelay": 60000
+  },
+  "poolSeed": {
+    "txHash": "01633a07045aa130834b1badc32f6f4e5ceaf89335907c45bc686f08c66efed7",
+    "outputIndex": 1
+  },
+  "stable": {
+    "policyId": "548efd1c49a211678880a081fa20bfc3668e3273864ab13c02b9aa2b",
+    "tokenName": "66555344"
+  },
+  "referenceScript": {
+    "txHash": "f4769f1074ac568895ea7024517cc9e744468511e89731912a96b28f6bd4eb4b",
+    "outputIndex": 0
+  },
+  "scriptHash": "6705299d7449b541465fa2f8cdedf1c3f662cdcb21fceb39ce61c921",
+  "address": "addr_test1wpns22vaw3ym2s2xt7303n0d78plvckdevsle6eeeesujgguyttg8",
+  "settingsPolicyId": "d7c2824e1418ff304f9f9939268e1e983381ef3d01cdfd1d3e9c3dc4",
+  "settingsAddress": "addr_test1wrtu9qjwzsv07vz0n7vnjf5wr6vr8q0085qumlga86wrm3qn73f59"
+}

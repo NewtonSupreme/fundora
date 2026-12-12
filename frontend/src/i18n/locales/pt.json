@@ -1600,5 +1600,8 @@
  "Parpadeo y giro de cabeza": "Piscada e giro de cabeça",
  "Lo confirma el proveedor KYC": "Confirmado pelo provedor KYC",
  "Revisamos tu verificación": "Revisamos sua verificação",
- "Estas comprobaciones se hicieron en tu dispositivo.": "Essas verificações foram feitas no seu dispositivo."
+ "Estas comprobaciones se hicieron en tu dispositivo.": "Essas verificações foram feitas no seu dispositivo.",
+ "La verificación real no está disponible ahora": "A verificação real não está disponível agora",
+ "El proveedor de verificación no tiene saldo en esta versión de prueba. Puedes verificarte con la cámara dentro de la app, en modo de prueba.": "O provedor de verificação está sem saldo nesta versão de teste. Você pode se verificar com a câmera dentro do app, em modo de teste.",
+ "Verificar en la app": "Verificar no app"
 }

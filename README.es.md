@@ -123,12 +123,12 @@ con invariantes y modelo de amenazas, está en
 
 | | |
 |---|---|
-| Hash del script Fundora / policy id | _despliegue pendiente_ |
-| Dirección del protocolo | _despliegue pendiente_ |
-| Policy id del NFT de Settings (contracts-library) | _despliegue pendiente_ |
-| Dirección de Settings | _despliegue pendiente_ |
+| Hash del script Fundora / policy id | [`6705299d7449b541465fa2f8cdedf1c3f662cdcb21fceb39ce61c921`](https://preprod.cardanoscan.io/tokenPolicy/6705299d7449b541465fa2f8cdedf1c3f662cdcb21fceb39ce61c921) |
+| Dirección del protocolo | [`addr_test1wpns22vaw3ym2s2xt7303n0d78plvckdevsle6eeeesujgguyttg8`](https://preprod.cardanoscan.io/address/addr_test1wpns22vaw3ym2s2xt7303n0d78plvckdevsle6eeeesujgguyttg8) |
+| Policy id del NFT de Settings (contracts-library) | [`d7c2824e1418ff304f9f9939268e1e983381ef3d01cdfd1d3e9c3dc4`](https://preprod.cardanoscan.io/tokenPolicy/d7c2824e1418ff304f9f9939268e1e983381ef3d01cdfd1d3e9c3dc4) |
+| Dirección de Settings | [`addr_test1wrtu9qjwzsv07vz0n7vnjf5wr6vr8q0085qumlga86wrm3qn73f59`](https://preprod.cardanoscan.io/address/addr_test1wrtu9qjwzsv07vz0n7vnjf5wr6vr8q0085qumlga86wrm3qn73f59) |
 | Policy id de la stablecoin de prueba fUSD | `548efd1c49a211678880a081fa20bfc3668e3273864ab13c02b9aa2b` |
-| UTxO del script de referencia | _despliegue pendiente_ |
+| UTxO del script de referencia | [`f4769f1074ac568895ea7024517cc9e744468511e89731912a96b28f6bd4eb4b#0`](https://preprod.cardanoscan.io/transaction/f4769f1074ac568895ea7024517cc9e744468511e89731912a96b28f6bd4eb4b) |
 
 El registro completo (semillas, key hash del administrador, script de
 referencia) está en [`deployments/preprod.json`](deployments/). El frontend lo lee.
