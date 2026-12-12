@@ -4,6 +4,8 @@
 
 <h3 align="center">Buy now. Pay smart. Interest-free installments, on-chain on Cardano.</h3>
 
+<p align="center"><b>Live on Cloudflare:</b> <a href="https://fundora.ytleandroguerra100yt.workers.dev/">the app</a> · <a href="https://fundora.ytleandroguerra100yt.workers.dev/#/conoce">the website</a> · <a href="https://fundora.ytleandroguerra100yt.workers.dev/?demo">demo mode (no wallet)</a></p>
+
 <p align="center"><b>Pitch deck:</b> <a href="pitch/Fundora-pitch-en.pdf">English (PDF)</a> · <a href="pitch/Fundora-pitch-es.pdf">Español (PDF)</a></p>
 
 <p align="center"><img src="docs/app-home.jpg" alt="Fundora web app" width="900"></p>
@@ -321,7 +323,7 @@ What the app does:
 
 ### Hosting on Cloudflare
 
-The app also runs as a Cloudflare Worker ([`frontend/wrangler.jsonc`](frontend/wrangler.jsonc),
+The app runs live at <https://fundora.ytleandroguerra100yt.workers.dev> as a Cloudflare Worker ([`frontend/wrangler.jsonc`](frontend/wrangler.jsonc),
 [`frontend/worker/index.ts`](frontend/worker/index.ts)): the built page is
 served as static assets, and a small Worker answers `/api/kyc/*` (Didit, when
 its secrets are set; otherwise the in-app check) and `/api/chain/*`, a proxy
