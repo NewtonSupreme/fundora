@@ -1492,5 +1492,15 @@
  "Por avenidas, en un par de horas.": "Along avenues, in a couple of hours.",
  "Por la ciudad, en menos de una hora.": "Across the city, in under an hour.",
  "Entregado el {0}": "Delivered on {0}",
- "Sigue tus pedidos en vivo": "Follow your orders live"
+ "Sigue tus pedidos en vivo": "Follow your orders live",
+ "Acercar": "Zoom in",
+ "Alejar": "Zoom out",
+ "Orientar al norte": "Point north",
+ "Mapa": "Map",
+ "Cargando mapa 3D…": "Loading 3D map…",
+ "Recoge en": "Pickup at",
+ "Entrega en": "Delivery to",
+ "Tu dirección": "Your address",
+ "{0}, Las Mercedes": "{0}, Las Mercedes",
+ "Tu dirección, Santa Eduvigis": "Your address, Santa Eduvigis"
 }

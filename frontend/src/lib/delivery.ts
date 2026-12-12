@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 
 import { tt } from "../i18n";
 import { MERCHANT_NAMES, type Product } from "./catalog";
+import { ROUTES } from "./routes";
 
 // Delivery of physical purchases. Fundora has no logistics partner yet, so the
 // trip is simulated in the browser and runs in accelerated time: a moto ride
 // takes about a minute and a half, a truck haul about four. The size of the
-// package picks the vehicle, and the vehicle picks the map: city streets, open
-// avenues or the highway between cities.
+// package picks the vehicle, and the vehicle picks the road: real streets of
+// Caracas for a moto or a car, the highway from Valencia for a truck.
 
 export type Vehicle = "moto" | "carro" | "camion";
 
@@ -39,7 +40,8 @@ export type VehicleInfo = {
   /** Simulated trip length shown to the buyer, in minutes. */
   simMinutes: number;
   durationMs: number;
-  km: [number, number];
+  /** Length of the vehicle's route, in km. */
+  km: number;
   model: string;
   accent: string;
   accentSoft: string;
@@ -55,7 +57,7 @@ export const VEHICLES: Record<Vehicle, VehicleInfo> = {
     capacity: tt("Hasta 8 kg"),
     simMinutes: 35,
     durationMs: 95_000,
-    km: [2.4, 6.8],
+    km: ROUTES.moto.km,
     model: tt("Moto 150 cc con maletero"),
     accent: "#1ee38a",
     accentSoft: "#dcfbec",
@@ -69,7 +71,7 @@ export const VEHICLES: Record<Vehicle, VehicleInfo> = {
     capacity: tt("Hasta 60 kg"),
     simMinutes: 110,
     durationMs: 150_000,
-    km: [8, 19],
+    km: ROUTES.carro.km,
     model: tt("Hatchback de reparto"),
     accent: "#2f8cff",
     accentSoft: "#e3f1fd",
@@ -83,7 +85,7 @@ export const VEHICLES: Record<Vehicle, VehicleInfo> = {
     capacity: tt("Hasta 3,5 toneladas"),
     simMinutes: 26 * 60,
     durationMs: 240_000,
-    km: [150, 190],
+    km: ROUTES.camion.km,
     model: tt("Camión 350 de carga"),
     accent: "#ff9f1c",
     accentSoft: "#fff1dc",
@@ -183,16 +185,13 @@ export function courierOf(s: Shipment) {
 }
 
 export function routeOf(s: Shipment) {
-  const v = VEHICLES[s.vehicle];
-  const h = hash(s.id + "km");
-  const km = v.km[0] + ((h % 1000) / 1000) * (v.km[1] - v.km[0]);
   const merchant = MERCHANT_NAMES[s.merchantId] ?? s.merchantId;
-  return {
-    km,
-    from: s.vehicle === "camion" ? tt("Almacén {0}, Valencia", merchant) : tt("{0}, Chacao", merchant),
-    to: s.vehicle === "camion" ? tt("Tu dirección, Caracas") : tt("Tu dirección, Altamira"),
-    merchant,
-  };
+  const place = {
+    moto: [tt("{0}, Chacao", merchant), tt("Tu dirección, Altamira")],
+    carro: [tt("{0}, Las Mercedes", merchant), tt("Tu dirección, Santa Eduvigis")],
+    camion: [tt("Almacén {0}, Valencia", merchant), tt("Tu dirección, Caracas")],
+  }[s.vehicle];
+  return { km: VEHICLES[s.vehicle].km, from: place[0]!, to: place[1]!, merchant };
 }
 
 // ---- storage ----

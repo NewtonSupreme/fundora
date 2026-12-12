@@ -1492,5 +1492,15 @@
  "Por avenidas, en un par de horas.": "Par les avenues, en deux heures environ.",
  "Por la ciudad, en menos de una hora.": "À travers la ville, en moins d'une heure.",
  "Entregado el {0}": "Livré le {0}",
- "Sigue tus pedidos en vivo": "Suivez vos commandes en direct"
+ "Sigue tus pedidos en vivo": "Suivez vos commandes en direct",
+ "Acercar": "Zoom avant",
+ "Alejar": "Zoom arrière",
+ "Orientar al norte": "Orienter vers le nord",
+ "Mapa": "Carte",
+ "Cargando mapa 3D…": "Chargement de la carte 3D…",
+ "Recoge en": "Retrait chez",
+ "Entrega en": "Livraison à",
+ "Tu dirección": "Votre adresse",
+ "{0}, Las Mercedes": "{0}, Las Mercedes",
+ "Tu dirección, Santa Eduvigis": "Votre adresse, Santa Eduvigis"
 }

@@ -1492,5 +1492,15 @@
  "Por avenidas, en un par de horas.": "走大道，约几小时。",
  "Por la ciudad, en menos de una hora.": "市内配送，一小时内。",
  "Entregado el {0}": "{0} 送达",
- "Sigue tus pedidos en vivo": "实时跟踪你的订单"
+ "Sigue tus pedidos en vivo": "实时跟踪你的订单",
+ "Acercar": "放大",
+ "Alejar": "缩小",
+ "Orientar al norte": "朝向北方",
+ "Mapa": "地图",
+ "Cargando mapa 3D…": "正在加载 3D 地图…",
+ "Recoge en": "取件地点",
+ "Entrega en": "送达地点",
+ "Tu dirección": "你的地址",
+ "{0}, Las Mercedes": "{0}，拉斯梅塞德斯",
+ "Tu dirección, Santa Eduvigis": "你的地址，圣埃杜维希斯"
 }

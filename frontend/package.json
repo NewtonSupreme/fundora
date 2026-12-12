@@ -24,16 +24,19 @@
     "@meshsdk/core": "2.0.1",
     "@phosphor-icons/react": "^2.1.10",
     "@zkpassport/sdk": "^0.22.1",
+    "maplibre-gl": "^6.22.0",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-open-doodles": "^1.0.5"
+    "react-open-doodles": "^1.0.5",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^4.3.4",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.6.3",

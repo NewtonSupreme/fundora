@@ -178,12 +178,20 @@ What the app does:
   shows what you pay today.
 - **Mis envíos**: after checkout, an animated sequence packs the order into a
   Fundora box, picks the vehicle for the size of the package (motorbike,
-  car or truck) and opens a live map. Each vehicle has its own world: night
-  city streets for the motorbike, avenues by day for the car and the
-  highway between cities for the truck. The tracker shows the stages, the
-  courier, the delivery code and a rating once it arrives. Delivery is
-  simulated in the browser and runs in accelerated time; *+7 días* and
-  *Adelantar* move it forward.
+  car or truck) and flies down onto a live 3D map of real streets. The map
+  is OpenStreetMap data (vector tiles from OpenFreeMap, relief from Terrain
+  Tiles) drawn with MapLibre GL, with extruded buildings, terrain and a
+  tilted camera that follows the vehicle along a real route; the vehicles
+  are low-poly three.js models rendered into the same WebGL context. Each
+  vehicle has its own hand-made map style: Caracas at night for the
+  motorbike (Chacao to Altamira), a white architectural model by day for
+  the car (Las Mercedes to Santa Eduvigis) and golden-hour relief for the
+  truck (Valencia to Caracas, 173 km). The routes were computed once with
+  OSRM and ship with the app, so tracking needs no routing service. The
+  tracker shows the stages, the courier, the delivery code and a rating
+  once it arrives. Delivery is simulated in the browser and runs in
+  accelerated time; *+7 días* and *Adelantar* move it forward. Without
+  WebGL it falls back to a drawn map.
 - **Tus líneas** and **Simula tu compra**: available main and daily credit,
   and how a price splits at each of the six levels.
 - **Next installment** with a live countdown, and one-tap payment.
@@ -400,3 +408,8 @@ point-of-sale integrations, and credit reputation portable across dApps.
 ## License
 
 Apache-2.0
+
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+contributors (ODbL), tiles by [OpenFreeMap](https://openfreemap.org) and
+[OpenMapTiles](https://openmaptiles.org); elevation from
+[Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).

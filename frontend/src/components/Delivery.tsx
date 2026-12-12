@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Component, type CSSProperties, lazy, type ReactNode, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { tt } from "../i18n";
 import {
@@ -18,6 +18,8 @@ import {
 } from "../lib/delivery";
 import { useFundora } from "../lib/store";
 import { ProductPhoto } from "./Art";
+import type { MapMode } from "./map/Map3D";
+import { THEMES } from "./map/mapStyle";
 import {
   type AppIcon,
   ArrowRight,
@@ -251,8 +253,8 @@ const ENVS: Record<Vehicle, Env> = {
     route: "M90 420 C 220 420 240 300 360 300 S 520 175 600 160 S 720 115 720 70",
     from: [90, 420],
     to: [720, 70],
-    fromLabel: "Chacao",
-    toLabel: "Altamira",
+    fromLabel: "Las Mercedes",
+    toLabel: "Santa Eduvigis",
     ground: "#e6ece8",
     remaining: { stroke: "#2f8cff", width: 5, dash: "1 11", opacity: 0.75 },
     label: { bg: "#ffffff", ink: INK },
@@ -764,6 +766,69 @@ export function RouteMap({ s, follow = false, compact = false, className = "" }:
 }
 
 // ---------------------------------------------------------------------------
+// The live map: real OpenStreetMap streets in 3D (MapLibre + three.js), loaded
+// on demand. Without WebGL, or if the map can't load, the drawn map stands in.
+// ---------------------------------------------------------------------------
+
+const Map3D = lazy(() => import("./map/Map3D"));
+export const preloadMap = () => void import("./map/Map3D");
+
+let webgl: boolean | null = null;
+function hasWebGL() {
+  if (webgl === null) {
+    try {
+      const c = document.createElement("canvas");
+      webgl = !!(c.getContext("webgl2") ?? c.getContext("webgl"));
+    } catch {
+      webgl = false;
+    }
+  }
+  return webgl;
+}
+
+class MapBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+function MapWaiting({ vehicle }: { vehicle: Vehicle }) {
+  const t = THEMES[vehicle];
+  return (
+    <div className="absolute inset-0 grid place-items-center" style={{ background: t.bg }}>
+      <span className="map-loader" style={{ ["--c" as string]: VEHICLES[vehicle].accent }} />
+    </div>
+  );
+}
+
+type LiveMapProps = {
+  s: Shipment;
+  mode: MapMode;
+  onModeChange?: (m: MapMode) => void;
+  intro?: "fly" | "swoop";
+  compact?: boolean;
+  interactive?: boolean;
+  padding?: { top: number; bottom: number; left: number; right: number };
+};
+
+export function LiveMap(props: LiveMapProps) {
+  const [failed, setFailed] = useState(() => !hasWebGL());
+  const fallback = <RouteMap s={props.s} follow={props.mode === "follow"} compact={props.compact} />;
+  if (failed) return fallback;
+  return (
+    <MapBoundary fallback={fallback}>
+      <Suspense fallback={<MapWaiting vehicle={props.s.vehicle} />}>
+        <Map3D {...props} onFail={() => setFailed(true)} />
+      </Suspense>
+    </MapBoundary>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // The tracker: one card whose whole skin follows the vehicle.
 // ---------------------------------------------------------------------------
 
@@ -817,7 +882,7 @@ export function ShipmentTracker({ s, owner, now }: { s: Shipment; owner: string;
   const moving = !done && p >= DEPART;
   const courier = courierOf(s);
   const route = routeOf(s);
-  const [follow, setFollow] = useState(true);
+  const [view, setView] = useState<MapMode>(() => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "route" : "follow"));
   const stage = STAGES[st]!;
   const stageBody = tt(stage.body, st === 1 ? route.merchant : courier.name);
   const icons = STAGE_ICON(s.vehicle);
@@ -855,7 +920,7 @@ export function ShipmentTracker({ s, owner, now }: { s: Shipment; owner: string;
       </div>
 
       <div className="relative mx-3 mt-4 aspect-[4/5] overflow-hidden rounded-[1.6rem] sm:mx-4 sm:mt-5 sm:aspect-[16/9]">
-        <RouteMap s={s} follow={follow && !done} />
+        <LiveMap s={s} mode={done ? "route" : view} onModeChange={setView} padding={{ top: 160, bottom: 56, left: 48, right: 48 }} />
         <div className={`absolute left-3 top-3 max-w-[70%] rounded-2xl px-3.5 py-2.5 shadow-lg backdrop-blur sm:left-4 sm:top-4 sm:max-w-[300px] ${skin.glass}`} aria-live="polite">
           <p className="flex items-center gap-2 text-[14px] font-bold leading-tight sm:text-[15px]">
             {!done && <span className="relative flex h-2.5 w-2.5 shrink-0"><span className="ping absolute inset-0 rounded-full" style={{ background: v.accent }} /><span className="relative h-2.5 w-2.5 rounded-full" style={{ background: v.accent }} /></span>}
@@ -869,10 +934,10 @@ export function ShipmentTracker({ s, owner, now }: { s: Shipment; owner: string;
         <div className="absolute right-3 top-3 flex flex-col items-end gap-2 sm:right-4 sm:top-4">
           {!done && (
             <div className={`flex rounded-full p-1 shadow-lg backdrop-blur ${skin.glass}`} role="group" aria-label={tt("Vista del mapa")}>
-              <button onClick={() => setFollow(true)} aria-pressed={follow} aria-label={tt("Seguir")} className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-bold transition ${follow ? "bg-neon text-ink" : "opacity-70 hover:opacity-100"}`}>
+              <button onClick={() => setView("follow")} aria-pressed={view === "follow"} aria-label={tt("Seguir")} className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-bold transition ${view === "follow" ? "bg-neon text-ink" : "opacity-70 hover:opacity-100"}`}>
                 <IconMapPin size={14} /> <span className="hidden sm:inline">{tt("Seguir")}</span>
               </button>
-              <button onClick={() => setFollow(false)} aria-pressed={!follow} aria-label={tt("Ruta completa")} className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-bold transition ${!follow ? "bg-neon text-ink" : "opacity-70 hover:opacity-100"}`}>
+              <button onClick={() => setView("route")} aria-pressed={view === "route"} aria-label={tt("Ruta completa")} className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-bold transition ${view === "route" ? "bg-neon text-ink" : "opacity-70 hover:opacity-100"}`}>
                 <Compass size={14} /> <span className="hidden sm:inline">{tt("Ruta completa")}</span>
               </button>
             </div>
@@ -884,13 +949,15 @@ export function ShipmentTracker({ s, owner, now }: { s: Shipment; owner: string;
           )}
         </div>
         {done && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center bg-ink/25">
-            <div className="pop flex flex-col items-center rounded-[1.6rem] bg-white px-7 py-5 text-center text-ink shadow-2xl">
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-neon">
-                <Check size={30} weight="bold" />
+          <div className="pointer-events-none absolute inset-x-3 bottom-12 flex justify-center sm:bottom-14">
+            <div className="pop flex items-center gap-3 rounded-[1.4rem] bg-white py-3 pl-3 pr-5 text-left text-ink shadow-2xl">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-neon">
+                <Check size={26} weight="bold" />
               </span>
-              <p className="mt-2 font-display text-[22px] font-bold tracking-tight">{tt("¡Entregado!")}</p>
-              <p className="text-[13px] text-slate">{tt("{0} lo dejó en tu puerta.", courier.name)}</p>
+              <span>
+                <span className="block font-display text-[19px] font-bold leading-tight tracking-tight">{tt("¡Entregado!")}</span>
+                <span className="block text-[13px] text-slate">{tt("{0} lo dejó en tu puerta.", courier.name)}</span>
+              </span>
             </div>
           </div>
         )}
@@ -1033,65 +1100,6 @@ const SCENE_BG: Record<Vehicle, string> = {
   camion: "linear-gradient(180deg,#ffe6bf 0%,#fff6e6 100%)",
 };
 
-function Scenery({ vehicle }: { vehicle: Vehicle }) {
-  if (vehicle === "moto")
-    return (
-      <svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-[44px] h-[150px] w-full" aria-hidden>
-        {[
-          [0, 60, 70],
-          [64, 30, 50],
-          [118, 80, 64],
-          [186, 44, 44],
-          [234, 10, 70],
-          [308, 64, 56],
-          [368, 36, 48],
-          [420, 76, 70],
-          [494, 20, 52],
-          [550, 58, 60],
-        ].map(([x, y, w], i) => (
-          <g key={i}>
-            <rect x={x} y={y} width={w} height={160 - y!} fill="#132019" />
-            {Array.from({ length: 6 }, (_, j) => (
-              <rect key={j} x={x! + 8 + (j % 3) * 14} y={y! + 12 + Math.floor(j / 3) * 18} width="5" height="7" fill={(i + j) % 4 === 0 ? "#1ee38a" : "#ffd84d"} opacity={(i * j) % 3 === 0 ? 0.15 : 0.7} />
-            ))}
-          </g>
-        ))}
-        <circle cx="520" cy="-10" r="26" fill="#f6f2d8" opacity=".85" />
-      </svg>
-    );
-  if (vehicle === "carro")
-    return (
-      <svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-[44px] h-[150px] w-full" aria-hidden>
-        <circle cx="500" cy="30" r="24" fill="#ffd84d" />
-        {[40, 150, 250, 380, 470, 560].map((x, i) => (
-          <g key={i}>
-            <rect x={x - 3} y="112" width="6" height="48" fill="#5b8a6c" />
-            <circle cx={x} cy={104 - (i % 2) * 10} r={24 + (i % 3) * 5} fill={i % 2 ? "#8fd3a8" : "#6fc18f"} />
-          </g>
-        ))}
-        {[90, 300, 420].map((x, i) => (
-          <g key={`h${i}`}>
-            <rect x={x} y="104" width="58" height="56" fill="#fff" stroke="#cfe0f0" strokeWidth="2" />
-            <path d={`M${x - 6} 106 L${x + 29} 78 L${x + 64} 106 Z`} fill={["#ff9f9f", "#9ad7ff", "#ffd27a"][i]} />
-            <rect x={x + 22} y="128" width="14" height="32" fill="#cfe0f0" />
-          </g>
-        ))}
-      </svg>
-    );
-  return (
-    <svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-[44px] h-[150px] w-full" aria-hidden>
-      <circle cx="520" cy="30" r="22" fill="#ffb347" opacity=".85" />
-      <path d="M-20 160 L90 50 L170 130 L260 30 L380 160 Z" fill="#e8c98d" />
-      <path d="M240 160 L360 60 L450 140 L520 80 L640 160 Z" fill="#dcb575" />
-      <path d="M260 30 L238 52 L250 48 L262 56 L272 44 L282 50 Z" fill="#fff6e6" />
-      <path d="M-20 160 C 120 130 260 150 400 136 C 500 128 560 140 640 132 V160 Z" fill="#cfe5a8" />
-    </svg>
-  );
-}
-
-const ROAD_BG: Record<Vehicle, string> = { moto: "#16221d", carro: "#cfd9d3", camion: "#474d49" };
-const LANE: Record<Vehicle, string> = { moto: "#2d4a3d", carro: "#ffffff", camion: "#ffd84d" };
-
 export function DeliveryLaunch({ s }: { s: Shipment }) {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState(reduced ? 3 : 0);
@@ -1101,9 +1109,10 @@ export function DeliveryLaunch({ s }: { s: Shipment }) {
   const pick = (["moto", "carro", "camion"] as Vehicle[]).indexOf(s.vehicle);
   const merchant = routeOf(s).merchant;
 
+  useEffect(preloadMap, []);
   useEffect(() => {
     if (phase >= 3) return;
-    const t = window.setTimeout(() => setPhase((n) => n + 1), [2400, 2100, 1900][phase]);
+    const t = window.setTimeout(() => setPhase((n) => n + 1), [2400, 2100, 4200][phase]);
     return () => window.clearTimeout(t);
   }, [phase]);
   useEffect(() => {
@@ -1181,42 +1190,28 @@ export function DeliveryLaunch({ s }: { s: Shipment }) {
         </div>
       )}
 
-      {/* Phase 2: the scene turns into the vehicle's world and it drives off */}
-      {phase === 2 && (
-        <div className="reveal-circle absolute inset-0" style={{ background: SCENE_BG[s.vehicle], ["--cx" as string]: `${((pick * 2 + 1) / 6) * 100}%`, ["--cy" as string]: "58%" } as CSSProperties}>
-          <Scenery vehicle={s.vehicle} />
-          <div className="absolute inset-x-0 bottom-0 h-[48px]" style={{ background: ROAD_BG[s.vehicle] }}>
-            <div className="road absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2" style={{ backgroundImage: `repeating-linear-gradient(90deg, ${LANE[s.vehicle]} 0 48px, transparent 48px 96px)`, backgroundSize: "96px 3px" }} />
-          </div>
-          <div className="absolute bottom-[26px] left-1/2 w-[250px] -translate-x-1/2 sm:w-[300px]">
-            <div className="drive-in relative">
-              {[0, 1, 2].map((i) => (
-                <span key={i} className="speed absolute h-[3px] rounded-full" style={{ left: -30, top: `${38 + i * 16}%`, width: 60 - i * 12, background: v.accent, animationDelay: `${i * 0.15}s` }} />
-              ))}
-              <VehicleArt vehicle={s.vehicle} moving className="relative w-full" />
+      {/* Phases 2–3: the real map opens from the chosen vehicle and flies down to it */}
+      {phase >= 2 && (
+        <div className="reveal-circle absolute inset-0" style={{ ["--cx" as string]: `${((pick * 2 + 1) / 6) * 100}%`, ["--cy" as string]: "58%" } as CSSProperties}>
+          <LiveMap s={s} mode="follow" intro="fly" compact interactive={false} />
+          <div className={`pointer-events-none absolute inset-x-0 top-0 h-24 ${skin.dark ? "bg-[linear-gradient(180deg,rgba(14,19,17,.9),transparent)]" : "bg-[linear-gradient(180deg,rgba(255,255,255,.88),transparent)]"}`} />
+          {phase === 2 && (
+            <div className="fade-slide pointer-events-none absolute inset-x-0 top-14 text-center">
+              <p className="font-display text-[26px] font-bold tracking-tight drop-shadow-sm">{tt("¡En marcha!")}</p>
+              <p className={`mt-1 text-[14px] font-semibold ${skin.dark ? "text-white/75" : "text-ink/65"}`}>{tt("Recorrido por {0}: {1}", v.env.toLowerCase(), routeOf(s).to)}</p>
             </div>
-          </div>
-          <div className="absolute inset-x-0 top-14 text-center">
-            <p className="font-display text-[26px] font-bold tracking-tight">{tt("¡En marcha!")}</p>
-            <p className={`mt-1 text-[14px] ${skin.dark ? "text-white/65" : "text-ink/60"}`}>{tt("Recorrido por {0}: {1}", v.env.toLowerCase(), routeOf(s).to)}</p>
-          </div>
-        </div>
-      )}
-
-      {/* Phase 3: the live map */}
-      {phase === 3 && (
-        <div className="fade-slide absolute inset-0">
-          <RouteMap s={s} compact />
-          <div className={`pointer-events-none absolute inset-x-0 top-0 h-20 ${skin.dark ? "bg-[linear-gradient(180deg,rgba(14,19,17,.92),transparent)]" : "bg-[linear-gradient(180deg,rgba(255,255,255,.9),transparent)]"}`} />
-          <div className={`absolute bottom-4 right-4 rounded-2xl px-4 py-3 text-left shadow-xl backdrop-blur ${skin.glass}`}>
-            <p className="flex items-center gap-2 text-[12.5px] font-semibold opacity-75">
-              <VehicleArt vehicle={s.vehicle} className="h-5 w-8" /> {tt("{0} · llega en", v.name)}
-            </p>
-            <p className="tabular font-display text-[32px] font-bold leading-none tracking-tight" style={{ color: skin.dark ? v.accent : undefined }}>
-              {etaText(s)}
-            </p>
-            <p className="mt-1.5 font-mono text-[11.5px] font-bold opacity-70">{s.id}</p>
-          </div>
+          )}
+          {phase === 3 && (
+            <div className={`fade-slide absolute bottom-4 right-4 rounded-2xl px-4 py-3 text-left shadow-xl backdrop-blur ${skin.glass}`}>
+              <p className="flex items-center gap-2 text-[12.5px] font-semibold opacity-75">
+                <VehicleArt vehicle={s.vehicle} className="h-5 w-8" /> {tt("{0} · llega en", v.name)}
+              </p>
+              <p className="tabular font-display text-[32px] font-bold leading-none tracking-tight" style={{ color: skin.dark ? v.accent : undefined }}>
+                {etaText(s)}
+              </p>
+              <p className="mt-1.5 font-mono text-[11.5px] font-bold opacity-70">{s.id}</p>
+            </div>
+          )}
         </div>
       )}
 

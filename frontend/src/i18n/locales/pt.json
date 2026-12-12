@@ -1492,5 +1492,15 @@
  "Por avenidas, en un par de horas.": "Pelas avenidas, em umas duas horas.",
  "Por la ciudad, en menos de una hora.": "Pela cidade, em menos de uma hora.",
  "Entregado el {0}": "Entregue em {0}",
- "Sigue tus pedidos en vivo": "Acompanhe seus pedidos ao vivo"
+ "Sigue tus pedidos en vivo": "Acompanhe seus pedidos ao vivo",
+ "Acercar": "Aproximar",
+ "Alejar": "Afastar",
+ "Orientar al norte": "Apontar para o norte",
+ "Mapa": "Mapa",
+ "Cargando mapa 3D…": "Carregando mapa 3D…",
+ "Recoge en": "Retirada em",
+ "Entrega en": "Entrega em",
+ "Tu dirección": "Seu endereço",
+ "{0}, Las Mercedes": "{0}, Las Mercedes",
+ "Tu dirección, Santa Eduvigis": "Seu endereço, Santa Eduvigis"
 }

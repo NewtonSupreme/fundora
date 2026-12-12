@@ -1492,5 +1492,15 @@
  "Por avenidas, en un par de horas.": "Über Alleen, in ein paar Stunden.",
  "Por la ciudad, en menos de una hora.": "Quer durch die Stadt, in weniger als einer Stunde.",
  "Entregado el {0}": "Zugestellt am {0}",
- "Sigue tus pedidos en vivo": "Verfolge deine Bestellungen live"
+ "Sigue tus pedidos en vivo": "Verfolge deine Bestellungen live",
+ "Acercar": "Vergrößern",
+ "Alejar": "Verkleinern",
+ "Orientar al norte": "Nach Norden ausrichten",
+ "Mapa": "Karte",
+ "Cargando mapa 3D…": "3D-Karte wird geladen …",
+ "Recoge en": "Abholung bei",
+ "Entrega en": "Lieferung an",
+ "Tu dirección": "Deine Adresse",
+ "{0}, Las Mercedes": "{0}, Las Mercedes",
+ "Tu dirección, Santa Eduvigis": "Deine Adresse, Santa Eduvigis"
 }
