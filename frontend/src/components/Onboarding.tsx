@@ -13,6 +13,7 @@ import { CASHBACK_BPS } from "../lib/rewards";
 import { useFundora } from "../lib/store";
 import { useKyc } from "../lib/useKyc";
 import { Doodle, type DoodleName, LevelBadge } from "./Art";
+import { Lockup, WithLockup } from "./Logo";
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, IconCoins, Lock, ShieldCheck, Sparkles, Wallet, X } from "./icons";
 import { LanguagePicker } from "./LanguagePicker";
 
@@ -47,7 +48,7 @@ export function useTour() {
   return { open, close: () => (markSeen(), setOpen(false)) };
 }
 
-type Slide = { id: string; doodle: DoodleName; kicker: string; title: string; body: string; visual: ReactNode; tint: string };
+type Slide = { id: string; doodle: DoodleName; kicker: ReactNode; title: string; body: string; visual: ReactNode; tint: string };
 
 export function WelcomeTour({ nav, onClose }: { nav: Nav; onClose: () => void }) {
   const { enterDemo } = useFundora();
@@ -58,7 +59,7 @@ export function WelcomeTour({ nav, onClose }: { nav: Nav; onClose: () => void })
 
   const slides: Slide[] = useMemo(
     () => [
-      { id: "cuotas", doodle: "unboxing", tint: "#dcfbec", kicker: tt("Bienvenido a Fundora"), title: tt("Lo quieres hoy. Lo pagas en cuotas."), body: tt("Pagas una inicial y el resto cada 14 días. Sin intereses, sin tarjeta y sin papeleo."), visual: <SplitReceipt /> },
+      { id: "cuotas", doodle: "unboxing", tint: "#dcfbec", kicker: <WelcomeKicker />, title: tt("Lo quieres hoy. Lo pagas en cuotas."), body: tt("Pagas una inicial y el resto cada 14 días. Sin intereses, sin tarjeta y sin papeleo."), visual: <SplitReceipt /> },
       { id: "niveles", doodle: "levitate", tint: "#fff4c2", kicker: tt("Tu línea crece contigo"), title: tt("Cada pago a tiempo te sube de nivel."), body: tt("Empiezas en Semilla con {0}. En Diamante llegas a {1}, con menos inicial y más cuotas.", usd(LEVELS[0]!.mainLimit, 0), usd(LEVELS[5]!.mainLimit, 0)), visual: <LevelStairs /> },
       { id: "cashback", doodle: "dancing", tint: "#e6edff", kicker: tt("Fundora Rewards"), title: tt("Pagar a tiempo te devuelve dinero."), body: tt("Ganas de {0}% a {1}% de cada cuota en cashback, y el doble con una racha de 12 pagos.", (CASHBACK_BPS[0]! / 100).toLocaleString(intlLocale), (CASHBACK_BPS[5]! / 100).toLocaleString(intlLocale)), visual: <CashbackCoins /> },
       { id: "confianza", doodle: "meditating", tint: "#f1ecff", kicker: tt("Seguro por diseño"), title: tt("Tu dinero no sale de tu wallet."), body: tt("Cada regla es un contrato en Cardano que puedes leer. Te verificas una vez y tus documentos nunca llegan a la blockchain."), visual: <TrustTiles /> },
@@ -149,7 +150,7 @@ export function WelcomeTour({ nav, onClose }: { nav: Nav; onClose: () => void })
           {s ? (
             <div className="grid flex-1 grid-cols-1 items-center gap-6 px-5 pb-4 pt-5 sm:px-10 md:grid-cols-[1.05fr_1fr] md:gap-10 md:py-8">
               <div className="relative order-1 mx-auto w-full max-w-[420px] md:order-none">
-                <div className="relative aspect-[1.1] w-full rounded-[1.75rem] p-5" style={{ background: s.tint }}>
+                <div className="relative aspect-[0.92] w-full rounded-[1.75rem] p-5 sm:aspect-[1.1]" style={{ background: s.tint }}>
                   {s.visual}
                 </div>
                 <Doodle name={s.doodle} className="tour-float absolute -bottom-6 -right-3 h-28 w-28 md:-right-8 md:h-36 md:w-36" />
@@ -225,30 +226,59 @@ function StartChoices({ onDemo, onWallet, onLook }: { onDemo: () => void; onWall
   );
 }
 
+/** "Welcome to Fundora", in ink, with the name drawn as the logo. */
+function WelcomeKicker() {
+  return (
+    <span className="flex flex-wrap items-center text-[15px] font-bold normal-case tracking-normal text-ink md:text-[16px]">
+      <WithLockup text={tt("Bienvenido a Fundora")} className="h-[20px] md:h-[22px]" />
+    </span>
+  );
+}
+
 // ---- the animated scenes, one per screen ----
 
 function SplitReceipt() {
   const q = quote(1, 300_000_000n, 400);
-  const stubs = [{ label: tt("Hoy"), amount: q.downPayment, on: true }, ...Array.from({ length: q.installments }, (_, n) => ({ label: tt("Día {0}", 14 * (n + 1)), amount: n === q.installments - 1 ? q.lastInstallment : q.installment, on: false }))];
+  const stubs = [
+    { label: tt("HOY · inicial"), amount: q.downPayment, on: true },
+    ...Array.from({ length: q.installments }, (_, n) => ({ label: tt("Día {0}", 14 * (n + 1)), amount: n === q.installments - 1 ? q.lastInstallment : q.installment, on: false })),
+  ];
   return (
-    <div className="receipt print absolute inset-x-6 top-5 mx-auto max-w-[300px] font-mono text-[12.5px]">
-      <p className="text-center font-bold tracking-[0.2em]">FUNDORA</p>
-      <div className="mt-2 flex justify-between border-b-2 border-dashed border-ink/15 pb-2">
-        <span>{tt("Audífonos")}</span>
-        <span>{usd(q.price)}</span>
-      </div>
-      {stubs.map((st, n) => (
-        <div key={n} className="tear flex items-center justify-between border-b border-dotted border-ink/15 py-1.5" style={{ ["--d" as string]: `${300 + n * 180}ms` }}>
-          <span className="flex items-center gap-2">
-            <span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${st.on ? "bg-neon" : "bg-fog"}`}>{st.on ? <Check size={11} weight="bold" /> : n}</span>
-            {st.label}
-          </span>
-          <span className={st.on ? "font-bold" : ""}>{usd(st.amount)}</span>
+    <div className="absolute inset-0 flex items-center px-5 sm:px-7">
+      <div className="w-[76%] max-w-[300px] -rotate-[1.5deg] drop-shadow-[0_18px_26px_rgba(14,19,17,0.16)]">
+        <div className="receipt print px-5 pb-6 pt-6 font-mono text-[12px] text-ink sm:text-[12.5px]" aria-label={tt("Ticket de ejemplo")}>
+          <div className="text-center">
+            <Lockup className="mx-auto h-[17px]" />
+            <p className="mt-0.5 text-[10.5px] text-slate">{tt("Ticket N.º {0}", "000014")}</p>
+          </div>
+          <div className="my-2.5 border-t-2 border-dashed border-ink/15" aria-hidden />
+          <div className="flex justify-between gap-3">
+            <span className="truncate">{tt("Audífonos")}</span>
+            <span className="tabular shrink-0">{usd(q.price)}</span>
+          </div>
+          <div className="my-2.5 border-t-2 border-dashed border-ink/15" aria-hidden />
+          {stubs.map((st, n) => (
+            <div key={n} className="tear" style={{ animationDelay: `${600 + n * 160}ms` }}>
+              {n > 0 && <div className="perf -mx-5 my-1" aria-hidden />}
+              <div className={`flex items-center justify-between py-0.5 ${st.on ? "font-bold" : ""}`}>
+                <span className="flex items-center gap-2">
+                  <span className={`grid h-[18px] w-[18px] place-items-center rounded-full text-[9.5px] ${st.on ? "bg-neon" : "bg-fog"}`}>{st.on ? <Check size={10} weight="bold" /> : n}</span>
+                  {st.label}
+                </span>
+                <span className="tabular">{usd(st.amount)}</span>
+              </div>
+            </div>
+          ))}
+          <div className="my-2.5 border-t-2 border-dashed border-ink/15" aria-hidden />
+          <div className="flex justify-between">
+            <span>{tt("Intereses")}</span>
+            <span className="tabular rounded bg-mint px-1.5 font-bold text-moss">$0.00</span>
+          </div>
+          <div className="mt-1 flex justify-between text-[13.5px] font-bold">
+            <span>{tt("Total")}</span>
+            <span className="tabular">{usd(q.price)}</span>
+          </div>
         </div>
-      ))}
-      <div className="mt-2 flex justify-between font-bold">
-        <span>{tt("Intereses")}</span>
-        <span>$0.00</span>
       </div>
     </div>
   );

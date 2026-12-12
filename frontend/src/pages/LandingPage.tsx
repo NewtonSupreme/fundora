@@ -5,6 +5,7 @@ import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } 
 
 import type { Nav } from "../App";
 import { Doodle, type DoodleName, LevelBadge, ProductPhoto } from "../components/Art";
+import { Lockup, Wordmark } from "../components/Logo";
 import {
   type AppIcon,
   ArrowRight,
@@ -110,7 +111,7 @@ function LandingNav({ scrolled, jump, nav }: { scrolled: boolean; jump: (id: str
       <div className="mx-auto flex h-[68px] max-w-[1240px] items-center gap-4 px-5 md:px-8">
         <button onClick={() => jump("top")} className="flex items-center gap-2.5" aria-label={tt("Fundora, inicio")}>
           <span className="mark h-8 w-12" aria-hidden />
-          <span className="font-display text-[19px] font-extrabold tracking-wide">FUNDORA</span>
+          <Wordmark className="h-[19px] text-ink" />
         </button>
         <nav className="ml-6 hidden items-center gap-1 lg:flex" aria-label={tt("Secciones")}>
           {links.map(([id, label]) => (
@@ -209,7 +210,8 @@ function Receipt() {
         <Doodle name="sprinting" className="pointer-events-none absolute -left-28 bottom-16 z-10 hidden h-36 w-36 xl:block" />
         <div className="receipt print px-6 pb-8 pt-8 font-mono text-[13px] text-ink" aria-label={tt("Ticket de ejemplo")}>
           <div className="text-center">
-            <p className="text-[14px] font-bold tracking-[0.12em] sm:text-[15px] sm:tracking-[0.2em]">FUNDORA · {MERCHANT_NAMES[product.merchantId]?.toUpperCase()}</p>
+            <Lockup className="mx-auto h-[20px] sm:h-[22px]" />
+            <p className="mt-2 text-[12.5px] font-bold tracking-[0.2em]">{MERCHANT_NAMES[product.merchantId]?.toUpperCase()}</p>
             <p className="mt-1 text-[11.5px] text-slate">
               {tt("Ticket N.º {0}", ticketNo)} · {longDate.format(now)}
             </p>
@@ -629,7 +631,7 @@ function Footer({ nav }: { nav: Nav }) {
         <div className="col-span-2 md:col-span-1">
           <div className="flex items-center gap-2.5">
             <span className="mark h-8 w-12" aria-hidden />
-            <span className="font-display text-[19px] font-extrabold tracking-wide">FUNDORA</span>
+            <Wordmark className="h-[19px] text-white" />
           </div>
           <p className="mt-3 max-w-[18rem] text-[14px] leading-relaxed text-white/65">{tt("Compra hoy y paga en cuotas sin intereses, con contratos inteligentes en Cardano.")}</p>
           <a href="https://github.com/NewtonSupreme/fundora" target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-[14px] font-semibold hover:border-neon">

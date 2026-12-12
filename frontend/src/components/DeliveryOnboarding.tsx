@@ -7,6 +7,7 @@ import { courierOf, etaText, progressOf, routeOf, type Shipment, type Vehicle, V
 import { DeliveredSheet, useArrival } from "./Delivered";
 import { hasWebGL, LiveMap, preloadMap, VehicleArt, VEHICLE_ICON } from "./Delivery";
 import { ArrowLeft, ArrowRight, Check, IconPackage, IconStar, X } from "./icons";
+import { MarkTile } from "./Logo";
 
 // ---------------------------------------------------------------------------
 // After checkout: the delivery as a short full-screen story, one idea per
@@ -429,7 +430,7 @@ export function DeliveryOnboarding({
       </div>
       <div className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2 text-[12.5px] font-semibold text-slate">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-ink font-display text-[14px] font-extrabold text-neon">F</span>
+          <MarkTile />
           <span className="truncate">
             {tt("Tu envío")} · <span className="font-mono tracking-wide text-ink">{s.id}</span>
           </span>

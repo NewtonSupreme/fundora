@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { tt } from "../i18n";
 import { courierOf, routeOf, type Shipment, stageTime, updateShipment, VEHICLES } from "../lib/delivery";
 import { Doodle, ProductPhoto } from "./Art";
+import { MarkTile } from "./Logo";
 import { Check, IconStar, X } from "./icons";
 
 // ---------------------------------------------------------------------------
@@ -77,7 +78,7 @@ export function DeliveredSheet({ s, owner, onClose, onAction, action }: { s: Shi
         <Confetti />
         <div className="relative flex items-center justify-between px-5 pt-[max(env(safe-area-inset-top),14px)] md:pt-5">
           <span className="flex min-w-0 items-center gap-2 text-[12.5px] font-semibold text-slate">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-ink font-display text-[14px] font-extrabold text-neon">F</span>
+            <MarkTile />
             <span className="truncate">
               {tt("Tu envío")} · <span className="font-mono tracking-wide text-ink">{s.id}</span>
             </span>

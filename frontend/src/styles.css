@@ -184,6 +184,14 @@ a,
   mask: url(/img/mark.png) center / contain no-repeat;
   background: linear-gradient(135deg, #5bffb7 0%, #1ee38a 45%, #0e9f5f 100%);
 }
+.lockup {
+  -webkit-mask: url(/img/lockup.png) center / contain no-repeat;
+  mask: url(/img/lockup.png) center / contain no-repeat;
+}
+.wordmark {
+  -webkit-mask: url(/img/wordmark.png) center / contain no-repeat;
+  mask: url(/img/wordmark.png) center / contain no-repeat;
+}
 .text-gradient {
   background: linear-gradient(90deg, #2af29a, #1ee38a 60%, #9dffd2);
   -webkit-background-clip: text;
