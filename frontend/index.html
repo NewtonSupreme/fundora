@@ -8,58 +8,74 @@
     <meta name="theme-color" content="#06100c" />
     <title>Fundora · Buy now. Pay smart.</title>
     <link rel="preload" href="/fonts/poppins-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/img/mark.png" as="image" />
     <style>
-      /* Splash: shown from the first byte until the app has rendered. The word is painted in
-         by two brush passes over a faint outline of itself. Each pass is a band that slides in
-         from the left while its letters slide the other way, so they stay put: transforms only,
-         which the compositor keeps smooth even while the app is still booting. */
+      /* Splash: shown from the first byte until the app has rendered. The mark assembles, then
+         the word fills in from left to right over a faint outline of itself: a band slides in
+         from the left while its letters slide the other way, so they stay put. Transforms and
+         opacity only, which the compositor keeps smooth while the app boots. */
       @font-face { font-family: "Poppins Splash"; font-weight: 800; font-display: block; src: url(/fonts/poppins-latin-800-normal.woff2) format("woff2"); }
       @font-face { font-family: "Poppins Splash"; font-weight: 600; font-display: block; src: url(/fonts/poppins-latin-600-normal.woff2) format("woff2"); }
       html.sp-lock, html.sp-lock body { overflow: hidden; background: #06100c; }
       #splash {
-        --neon: #1ee38a;
+        --neon: #1ee38a; --fill: 2.1s; --at: .95s;
         position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; overflow: hidden;
         background: radial-gradient(90% 70% at 50% 46%, #0c2219 0%, #07140f 55%, #040a07 100%);
         color: #fff; font-family: "Poppins Splash", system-ui, sans-serif;
-        transition: opacity .5s cubic-bezier(.6,0,.8,.2) .1s;
+        transition: opacity .6s cubic-bezier(.6,0,.8,.2) .1s;
       }
       #splash::before {
-        content: ""; position: absolute; left: 50%; top: 46%; width: min(900px, 150vw); aspect-ratio: 2.4; translate: -50% -50%;
-        background: radial-gradient(closest-side, rgba(30,227,138,.14), rgba(30,227,138,0));
-        opacity: 0; animation: sp-in 1.2s ease-out .6s forwards;
+        content: ""; position: absolute; left: 50%; top: 46%; width: min(1000px, 160vw); aspect-ratio: 2.6; translate: -50% -50%;
+        background: radial-gradient(closest-side, rgba(30,227,138,.13), rgba(30,227,138,0));
+        opacity: 0; animation: sp-in 1.6s ease-out 1.2s forwards;
       }
       #splash .sp-center { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: -4vh; }
-      #splash .sp-word { position: relative; font-size: clamp(58px, 17vw, 132px); font-weight: 800; letter-spacing: -.03em; line-height: 1.12; white-space: nowrap; padding: 0 .06em; }
-      #splash .sp-word i { font-style: normal; }
-      #splash .sp-ghost { color: transparent; -webkit-text-stroke: 1.3px rgba(255,255,255,.17); opacity: 0; animation: sp-in .45s ease-out forwards; }
-      #splash .sp-band {
-        position: absolute; top: 0; bottom: 0; left: 0; right: -.7em; overflow: hidden;
-        -webkit-mask: var(--edge) 0 0 / 100% 100% no-repeat; mask: var(--edge) 0 0 / 100% 100% no-repeat;
-        transform: translateX(-100%); will-change: transform;
-        animation: sp-sweep 1s cubic-bezier(.5,.05,.2,1) .3s forwards;
+      #splash .sp-lockup { display: flex; align-items: center; gap: .22em; font-size: clamp(46px, 12.5vw, 112px); }
+
+      /* The mark: its four pieces glide in and settle, then a light passes over it. */
+      #splash .sp-mark { position: relative; width: .98em; height: .92em; flex: none; translate: 0 -.04em; }
+      #splash .sp-mark .p, #splash .sp-mark .sp-shine {
+        position: absolute; inset: 0;
+        -webkit-mask: url(/img/mark.png) center / contain no-repeat; mask: url(/img/mark.png) center / contain no-repeat;
       }
-      #splash .sp-band > span { display: block; padding: 0 .06em; transform: translateX(100%); will-change: transform; animation: sp-sweep 1s cubic-bezier(.5,.05,.2,1) .3s forwards; }
+      #splash .sp-mark .p { background: linear-gradient(135deg, #5bffb7 0%, #1ee38a 45%, #0e9f5f 100%); opacity: 0; animation: sp-piece .9s cubic-bezier(.22,1,.36,1) forwards; }
+      #splash .p1 { clip-path: inset(0 0 72.5% 27%); --from: .34em -.2em; animation-delay: .1s !important; }
+      #splash .p2 { clip-path: inset(27% 71.5% 44.5% 0); --from: -.36em -.04em; animation-delay: .22s !important; }
+      #splash .p3 { clip-path: inset(40% 0 21.5% 26.5%); --from: .3em .2em; animation-delay: .34s !important; }
+      #splash .p4 { clip-path: inset(78% 71.5% 0 0); --from: -.26em .3em; animation-delay: .46s !important; }
+      #splash .sp-shine { background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.9) 50%, transparent 65%) no-repeat; background-size: 300% 100%; background-position: 130% 0; opacity: 0; animation: sp-shine 1.1s ease-in-out 1.05s forwards; }
+
+      /* The word. */
+      #splash .sp-word { position: relative; font-weight: 800; letter-spacing: -.03em; line-height: 1.12; white-space: nowrap; padding: 0 .05em; }
+      #splash .sp-word i { font-style: normal; }
+      #splash .sp-ghost { color: transparent; -webkit-text-stroke: 1.2px rgba(255,255,255,.16); opacity: 0; animation: sp-in .7s ease-out .35s forwards; }
+      #splash .sp-band {
+        position: absolute; top: -.1em; bottom: -.1em; left: 0; right: -.9em; overflow: hidden;
+        -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cfilter%20id%3D%22f%22%20x%3D%22-10%25%22%20y%3D%220%22%20width%3D%22120%25%22%20height%3D%22100%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%229%200%22%2F%3E%3C%2Ffilter%3E%3Cpath%20d%3D%22M-400%20-10%20H860%20C%20935%2010%20955%2040%20955%2050%20C%20955%2060%20935%2090%20860%20110%20H-400%20Z%22%20fill%3D%22%23000%22%20filter%3D%22url%28%23f%29%22%2F%3E%3C%2Fsvg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cfilter%20id%3D%22f%22%20x%3D%22-10%25%22%20y%3D%220%22%20width%3D%22120%25%22%20height%3D%22100%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%229%200%22%2F%3E%3C%2Ffilter%3E%3Cpath%20d%3D%22M-400%20-10%20H860%20C%20935%2010%20955%2040%20955%2050%20C%20955%2060%20935%2090%20860%20110%20H-400%20Z%22%20fill%3D%22%23000%22%20filter%3D%22url%28%23f%29%22%2F%3E%3C%2Fsvg%3E") 0 0 / 100% 100% no-repeat;
+        transform: translateX(-100%); will-change: transform;
+        animation: sp-sweep var(--fill) cubic-bezier(.45,.05,.25,1) var(--at) forwards;
+      }
+      #splash .sp-band > span { display: block; padding: .1em .05em; transform: translateX(100%); will-change: transform; animation: sp-sweep var(--fill) cubic-bezier(.45,.05,.25,1) var(--at) forwards; }
       #splash .sp-band i { color: var(--neon); background: linear-gradient(160deg, #8affca 0%, #1ee38a 50%, #0fae68 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-      #splash .b1 { --edge: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cfilter%20id%3D%22b%22%20x%3D%22-5%25%22%20y%3D%22-20%25%22%20width%3D%22110%25%22%20height%3D%22140%25%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.004%200.32%22%20numOctaves%3D%222%22%20seed%3D%227%22%2F%3E%3CfeDisplacementMap%20in%3D%22SourceGraphic%22%20scale%3D%2290%22%20xChannelSelector%3D%22R%22%20yChannelSelector%3D%22G%22%2F%3E%3C%2Ffilter%3E%3Crect%20x%3D%22-300%22%20y%3D%22-20%22%20width%3D%221210%22%20height%3D%22140%22%20fill%3D%22%23000%22%20filter%3D%22url%28%23b%29%22%2F%3E%3C%2Fsvg%3E"); clip-path: polygon(-20% -30%, 120% -30%, 120% 49%, 100% 47%, 80% 51%, 60% 46%, 40% 50%, 20% 47%, 0% 52%, -20% 48%); }
-      #splash .b2 { --edge: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cfilter%20id%3D%22b%22%20x%3D%22-5%25%22%20y%3D%22-20%25%22%20width%3D%22110%25%22%20height%3D%22140%25%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.004%200.32%22%20numOctaves%3D%222%22%20seed%3D%2223%22%2F%3E%3CfeDisplacementMap%20in%3D%22SourceGraphic%22%20scale%3D%2290%22%20xChannelSelector%3D%22R%22%20yChannelSelector%3D%22G%22%2F%3E%3C%2Ffilter%3E%3Crect%20x%3D%22-300%22%20y%3D%22-20%22%20width%3D%221210%22%20height%3D%22140%22%20fill%3D%22%23000%22%20filter%3D%22url%28%23b%29%22%2F%3E%3C%2Fsvg%3E"); clip-path: polygon(-20% 43%, 0% 45%, 20% 41%, 40% 44%, 60% 40%, 80% 44%, 100% 42%, 120% 45%, 120% 130%, -20% 130%); }
-      #splash .b2, #splash .b2 > span { animation-delay: .46s; }
-      #splash .sp-glow { position: absolute; inset: 0; padding: 0 .06em; color: transparent; text-shadow: 0 0 28px rgba(30,227,138,.55); opacity: 0; animation: sp-glow 1.2s ease-out 1.25s forwards; pointer-events: none; }
-      #splash .sp-tag { margin-top: 8px; font-size: 15px; font-weight: 600; color: rgba(255,255,255,.7); letter-spacing: .02em; opacity: 0; animation: sp-rise .6s ease-out 1.35s forwards; }
+      #splash .sp-glow { position: absolute; inset: 0; padding: 0 .05em; color: transparent; text-shadow: 0 0 .26em rgba(30,227,138,.5); opacity: 0; animation: sp-glow 1.6s ease-out calc(var(--at) + var(--fill) - .2s) forwards; pointer-events: none; }
+      #splash .sp-tag { margin-top: 10px; font-size: 15px; font-weight: 600; color: rgba(255,255,255,.7); letter-spacing: .02em; opacity: 0; animation: sp-rise .8s ease-out calc(var(--at) + var(--fill) - .1s) forwards; }
       #splash .sp-tag b { color: var(--neon); font-weight: 600; }
-      #splash .sp-chain { position: absolute; left: 0; right: 0; bottom: max(6vh, 32px); display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.36); opacity: 0; animation: sp-in .6s ease-out .8s forwards; }
+      #splash .sp-chain { position: absolute; left: 0; right: 0; bottom: max(6vh, 32px); display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.36); opacity: 0; animation: sp-in .8s ease-out 1.2s forwards; }
       #splash .sp-chain::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--neon); box-shadow: 0 0 8px var(--neon); animation: sp-pulse 1.4s ease-in-out infinite; }
 
       /* A shorter take on reloads in the same tab. */
-      #splash.sp-quick .sp-band, #splash.sp-quick .sp-band > span { animation-duration: .7s; animation-delay: .08s; }
-      #splash.sp-quick .b2, #splash.sp-quick .b2 > span { animation-delay: .18s; }
-      #splash.sp-quick .sp-glow, #splash.sp-quick .sp-tag { animation-delay: .75s; }
+      #splash.sp-quick { --fill: 1.2s; --at: .45s; }
+      #splash.sp-quick .sp-mark .p { animation-duration: .6s; }
+      #splash.sp-quick .sp-shine { animation-delay: .55s; }
 
-      /* Exit: the word lifts a little as the backdrop dissolves into the app. */
+      /* Exit: the lockup lifts a little as the backdrop dissolves into the app. */
       #splash.sp-out { opacity: 0; pointer-events: none; }
-      #splash.sp-out .sp-center { transition: scale .6s cubic-bezier(.6,0,.8,.2), translate .6s cubic-bezier(.6,0,.8,.2); scale: 1.05; translate: 0 -8px; }
+      #splash.sp-out .sp-center { transition: scale .7s cubic-bezier(.6,0,.8,.2), translate .7s cubic-bezier(.6,0,.8,.2); scale: 1.04; translate: 0 -8px; }
 
+      @keyframes sp-piece { from { opacity: 0; translate: var(--from); scale: .86; } to { opacity: 1; translate: 0 0; scale: 1; } }
+      @keyframes sp-shine { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 1; background-position: -40% 0; } }
       @keyframes sp-sweep { to { transform: translateX(0); } }
-      @keyframes sp-glow { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: .45; } }
+      @keyframes sp-glow { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: .5; } }
       @keyframes sp-in { to { opacity: 1; } }
       @keyframes sp-rise { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
       @keyframes sp-pulse { 50% { opacity: .25; } }
@@ -74,11 +90,16 @@
   <body>
     <div id="splash" role="status" aria-live="polite" aria-label="Fundora">
       <div class="sp-center">
-        <div class="sp-word" aria-hidden="true">
-          <span class="sp-ghost">Fund<i>ora</i></span>
-          <span class="sp-glow">Fund<i>ora</i></span>
-          <span class="sp-band b1"><span>Fund<i>ora</i></span></span>
-          <span class="sp-band b2"><span>Fund<i>ora</i></span></span>
+        <div class="sp-lockup" aria-hidden="true">
+          <div class="sp-mark">
+            <span class="p p1"></span><span class="p p2"></span><span class="p p3"></span><span class="p p4"></span>
+            <span class="sp-shine"></span>
+          </div>
+          <div class="sp-word">
+            <span class="sp-ghost">Fund<i>ora</i></span>
+            <span class="sp-glow">Fund<i>ora</i></span>
+            <span class="sp-band"><span>Fund<i>ora</i></span></span>
+          </div>
         </div>
         <p class="sp-tag">Buy now. <b>Pay smart.</b></p>
       </div>
@@ -98,7 +119,7 @@
         try { seen = sessionStorage.getItem("fundora.splash") === "1"; sessionStorage.setItem("fundora.splash", "1"); } catch (e) {}
         if (seen) el.classList.add("sp-quick");
         // Long enough for the word to be painted and read; a shorter take on reloads in the same tab.
-        var min = reduce ? 450 : seen ? 1150 : 2000;
+        var min = reduce ? 450 : seen ? 1900 : 3500;
         var t0 = performance.now();
         // The same language the app will pick (see src/i18n): link, saved choice, browser, region.
         var T = { es: "On-chain en Cardano", en: "On-chain on Cardano", pt: "On-chain na Cardano", fr: "On-chain sur Cardano", de: "On-Chain auf Cardano", zh: "运行在 Cardano 链上" };
