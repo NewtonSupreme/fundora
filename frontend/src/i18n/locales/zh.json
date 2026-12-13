@@ -1915,5 +1915,20 @@
   "Tu pago se liquida en el contrato en fUSD mostrando el equivalente en {0} a la tasa en vivo.": "合约以 fUSD 结算，并按实时汇率显示对应的 {0} 金额。",
   "Saldo ADA insuficiente": "ADA 余额不足",
   "Saldo fLP insuficiente": "fLP 余额不足",
-  "Seg": "秒"
+  "Seg": "秒",
+  "Conecta una wallet": "连接钱包",
+  "Elige una red y luego conecta tu wallet Cardano configurada en esa misma red.": "选择一个网络，然后连接配置在同一网络上的 Cardano 钱包。",
+  "Seleccionar red de Cardano": "选择 Cardano 网络",
+  "Solo tADA de prueba": "仅限测试 tADA",
+  "ADA real · Beta": "真实 ADA · 测试版",
+  "Los contratos de esta demo del hackathon están activos en Preprod. Cambia a Preprod o usa la wallet de jurados para probar transacciones al instante.": "本次黑客松演示合约部署在 Preprod。切换到 Preprod 或使用评委钱包即可立即体验。",
+  "Wallets detectadas en tu navegador": "浏览器中检测到的钱包",
+  "No hay wallet Cardano en este navegador. Instala una en {0} y vuelve a conectar.": "当前浏览器未安装 Cardano 钱包。请安装并设为 {0} 后重新连接。",
+  "Detectar": "检测",
+  "En un teléfono, abre esta página desde el navegador de tu app de wallet.": "在手机上，请通过钱包 App 内置浏览器打开此页面。",
+  "Wallet Preprod de jurados activa": "评委 Preprod 钱包已启用",
+  "Ya estás probando con saldo precargado en Preprod (tADA + fUSD).": "你正在使用预充值的 Preprod 余额（tADA + fUSD）体验。",
+  "Usar wallet Preprod de jurados": "使用评委 Preprod 钱包",
+  "¿Sin wallet propia? Entra al instante con 2,750 tADA y $1,250 fUSD listos para probar.": "没有自己的钱包？一键进入，内含 2,750 tADA 和 $1,250 fUSD 测试余额。",
+  "1 clic": "一键进入"
 }

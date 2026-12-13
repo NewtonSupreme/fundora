@@ -1915,5 +1915,20 @@
   "Tu pago se liquida en el contrato en fUSD mostrando el equivalente en {0} a la tasa en vivo.": "Your payment settles in the contract in fUSD showing the live {0} equivalent.",
   "Saldo ADA insuficiente": "Insufficient ADA balance",
   "Saldo fLP insuficiente": "Insufficient fLP balance",
-  "Seg": "Sec"
+  "Seg": "Sec",
+  "Conecta una wallet": "Connect a wallet",
+  "Elige una red y luego conecta tu wallet Cardano configurada en esa misma red.": "Choose a network, then connect a Cardano wallet set to the same network.",
+  "Seleccionar red de Cardano": "Select Cardano network",
+  "Solo tADA de prueba": "Test ADA only",
+  "ADA real · Beta": "Real ADA · Beta",
+  "Los contratos de esta demo del hackathon están activos en Preprod. Cambia a Preprod o usa la wallet de jurados para probar transacciones al instante.": "This hackathon demo's contracts are live on Preprod. Switch to Preprod or use the judge wallet to test transactions right away.",
+  "Wallets detectadas en tu navegador": "Detected browser wallets",
+  "No hay wallet Cardano en este navegador. Instala una en {0} y vuelve a conectar.": "No Cardano wallet in this browser. Add one set to {0}, then connect again.",
+  "Detectar": "Detect",
+  "En un teléfono, abre esta página desde el navegador de tu app de wallet.": "On a phone, open this page in your wallet app's browser.",
+  "Wallet Preprod de jurados activa": "Judge Preprod wallet active",
+  "Ya estás probando con saldo precargado en Preprod (tADA + fUSD).": "You are testing with preloaded Preprod balances (tADA + fUSD).",
+  "Usar wallet Preprod de jurados": "Use judge Preprod wallet",
+  "¿Sin wallet propia? Entra al instante con 2,750 tADA y $1,250 fUSD listos para probar.": "No wallet handy? Jump right in with 2,750 tADA and $1,250 fUSD ready to test.",
+  "1 clic": "1 click"
 }
