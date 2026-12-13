@@ -314,20 +314,34 @@ export class DemoLedger {
     };
   }
 
-  async pay(utxo: UTxO): Promise<{ built: BuiltTx; onTime: boolean; amount: bigint }> {
+  async pay(
+    utxo: UTxO,
+    opts?: { currency?: "fusd" | "ada" | "flp"; equivalentUnits?: bigint },
+  ): Promise<{ built: BuiltTx; onTime: boolean; amount: bigint }> {
     const plan = this.s.plans.find((p) => p.txHash === utxo.input.txHash);
     if (!plan || !this.s.profile) throw new Error(tt("Plan no encontrado"));
     const onTime = Date.now() <= Number(plan.nextDue + plan.graceMs);
     const due = nextDueAmount(plan);
     const fee = onTime ? 0n : (due * plan.lateFeeBps) / BPS;
-    if (this.s.fusd < due + fee) throw new Error(tt("Saldo fUSD insuficiente: usa Recargar"));
+    const currency = opts?.currency ?? "fusd";
+    const eq = opts?.equivalentUnits ?? due + fee;
+    if (currency === "fusd" && this.s.fusd < due + fee) throw new Error(tt("Saldo fUSD insuficiente: usa Recargar"));
+    if (currency === "ada" && this.s.lovelace < eq + 310_000n) throw new Error(tt("Saldo ADA insuficiente"));
+    if (currency === "flp" && this.s.lp < eq) throw new Error(tt("Saldo fLP insuficiente"));
     return {
       onTime,
       amount: due + fee,
       built: fakeTx(() =>
         this.commit(() => {
           this.s.profile = profileAfterPayment(this.s.profile!, plan, onTime);
-          this.s.fusd -= due + fee;
+          if (currency === "ada") {
+            this.s.lovelace -= eq;
+          } else if (currency === "flp") {
+            this.s.lp -= eq;
+          } else {
+            this.s.fusd -= due + fee;
+          }
+          this.chargeFee(310_000n);
           this.s.pool.liquidity += due + fee;
           this.s.pool.outstanding -= due;
           if (plan.installmentsPaid + 1 === plan.installmentsTotal) {

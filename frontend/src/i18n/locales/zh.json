@@ -1899,5 +1899,21 @@
   "Moneda anterior": "上一个币种",
   "Siguiente moneda": "下一个币种",
   "Saldo disponible": "可用余额",
-  "Préstamos QR": "扫码借款"
+  "Préstamos QR": "扫码借款",
+  "Pago directo · sin conversión": "直接支付 · 无需兑换",
+  "Tasa en vivo · 1 ADA ≈ ${0}": "实时汇率 · 1 ADA ≈ ${0}",
+  "Redime participaciones del pool al instante": "即时赎回流动性池份额",
+  "Elige con qué moneda pagar": "选择支付币种",
+  "Moneda de tu wallet": "钱包币种",
+  "Saldo en vivo": "实时余额",
+  "Saldo bajo": "余额不足",
+  "Disp.": "可用",
+  "Pagar con {0}": "使用 {0} 支付",
+  "mora": "滞纳金",
+  "Se descontará {0} de tu wallet y se acreditarán tus puntos Fundora Club al instante.": "将从你的钱包扣除 {0}，并立即发放 Fundora Club 积分。",
+  "Se firmará el pago directo en fUSD sobre Cardano Preprod con tu wallet conectada.": "将使用你连接的钱包在 Cardano Preprod 上直接签名支付 fUSD。",
+  "Tu pago se liquida en el contrato en fUSD mostrando el equivalente en {0} a la tasa en vivo.": "合约以 fUSD 结算，并按实时汇率显示对应的 {0} 金额。",
+  "Saldo ADA insuficiente": "ADA 余额不足",
+  "Saldo fLP insuficiente": "fLP 余额不足",
+  "Seg": "秒"
 }

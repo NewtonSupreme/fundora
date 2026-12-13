@@ -31,6 +31,7 @@ import {
 } from "./icons";
 import { INSURANCE_LINES, type InsuranceKind, usdUnits } from "../lib/insurance";
 import { planLabel, usePay } from "./PlanRow";
+import { PayInstallmentModal } from "./PayCurrencyPicker";
 import { useMerchantIds } from "./StoreModal";
 import { Sparkline, TxButton } from "./ui";
 import { PayMarkRow } from "./PayMarks";
@@ -643,7 +644,8 @@ export function Lines({ nav }: { nav: Nav }) {
 export function NextPayment({ nav }: { nav: Nav }) {
   const { merchants, wallet, plans } = useFundora();
   const pay = usePay();
-  const now = useNow(20_000);
+  const now = useNow(1_000);
+  const [paying, setPaying] = useState(false);
   const next = [...plans].sort((a, b) => Number(a.plan.nextDue - b.plan.nextDue))[0];
 
   if (!next) {
@@ -671,48 +673,75 @@ export function NextPayment({ nav }: { nav: Nav }) {
   const d = Math.floor(left / DAY);
   const h = Math.floor((left % DAY) / 3_600_000);
   const m = Math.floor((left % 3_600_000) / 60_000);
+  const sec = Math.floor((left % 60_000) / 1_000);
   const late = status !== "current";
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
-    <div className="ticket flex min-h-[196px] overflow-hidden rounded-[1.6rem]">
-      <div className={`flex min-w-0 flex-[1.35] flex-col justify-between px-5 py-5 pl-7 text-ink md:pl-8 ${late ? "bg-[#ffd9cc]" : "bg-neon"}`}>
-        <div>
-          <p className="truncate text-[13.5px] font-medium text-ink/75">{late ? tt("¡Ponte al día!") : tt("Tu próxima cuota")} · {label.title}</p>
-          <Money value={nextDueAmount(next.plan)} className="mt-1 block font-display text-[38px] font-bold leading-none tracking-tight md:text-[44px]" />
-          <p className="mt-1.5 text-[13px] text-ink/75">{tt("Cuota {0} de {1} · {2}", next.plan.installmentsPaid + 1, next.plan.installmentsTotal, label.merchant)}</p>
-        </div>
-        <TxButton
-          label={late ? tt("Pagar con recargo") : tt("Pagar cuota")}
-          busyKey={`pay-${next.plan.planId}`}
-          onClick={() => void pay(next)}
-          className="btn-ghost mt-4 h-11 w-fit px-6 text-[14.5px]"
-        />
-      </div>
-      <div className="on-dark flex w-[40%] max-w-[260px] shrink-0 flex-col items-center justify-center bg-ink px-2 py-5 text-white sm:flex-1">
-        <Doodle name={late ? "levitate" : "coffee"} ink="#ffffff" className="h-16 w-24" />
-        <p className="mt-2 text-[14px] text-white/80">{late ? tt("Venció hace") : tt("Vence en")}</p>
-        {late ? (
-          <p className="tabular mt-1 font-display text-[26px] font-bold text-[#ffb59c]">{tt("{0} días", Math.max(1, Math.round((now - due) / DAY)))}</p>
-        ) : (
-          <div className="tabular mt-1 flex items-start gap-1 text-center md:gap-1.5" aria-label={tt("{0} días, {1} horas y {2} minutos", d, h, m)}>
-            {[
-              [pad(d), tt("Días")],
-              [pad(h), tt("Hs")],
-              [pad(m), tt("Min")],
-            ].map(([v, u], k) => (
-              <div key={u} className="flex items-start gap-1 md:gap-1.5">
-                {k > 0 && <span className="pt-0.5 text-lg font-bold text-white/40">:</span>}
-                <div>
-                  <p className="font-display text-[22px] font-bold leading-none sm:text-[24px] md:text-[28px]">{v}</p>
-                  <p className="mt-1 text-[11.5px] text-white/60">{u}</p>
-                </div>
-              </div>
-            ))}
+    <>
+      <div className="ticket flex min-h-[196px] overflow-hidden rounded-[1.6rem]">
+        <div className={`flex min-w-0 flex-[1.35] flex-col justify-between px-5 py-5 pl-7 text-ink md:pl-8 ${late ? "bg-[#ffd9cc]" : "bg-neon"}`}>
+          <div>
+            <p className="truncate text-[13.5px] font-medium text-ink/75">{late ? tt("¡Ponte al día!") : tt("Tu próxima cuota")} · {label.title}</p>
+            <Money value={nextDueAmount(next.plan)} className="mt-1 block font-display text-[38px] font-bold leading-none tracking-tight md:text-[44px]" />
+            <p className="mt-1.5 text-[13px] text-ink/75">{tt("Cuota {0} de {1} · {2}", next.plan.installmentsPaid + 1, next.plan.installmentsTotal, label.merchant)}</p>
           </div>
-        )}
+          <TxButton
+            label={late ? tt("Pagar con recargo") : tt("Pagar cuota")}
+            busyKey={`pay-${next.plan.planId}`}
+            onClick={() => setPaying(true)}
+            className="btn-ghost mt-4 h-11 w-fit px-6 text-[14.5px]"
+          />
+        </div>
+        <div className="on-dark flex w-[44%] max-w-[290px] shrink-0 flex-col items-center justify-center bg-ink px-2.5 py-5 text-white sm:flex-1">
+          <Doodle name={late ? "levitate" : "coffee"} ink="#ffffff" className="h-16 w-24" />
+          <p className="mt-2 flex items-center gap-1.5 text-[13.5px] text-white/80">
+            {!late && <span className="h-2 w-2 rounded-full bg-neon animate-pulse" aria-hidden />}
+            {late ? tt("Venció hace") : tt("Vence en")}
+          </p>
+          {late ? (
+            <p className="tabular mt-1 font-display text-[26px] font-bold text-[#ffb59c]">{tt("{0} días", Math.max(1, Math.round((now - due) / DAY)))}</p>
+          ) : (
+            <div className="tabular mt-1.5 flex items-start gap-1 text-center md:gap-1.5" aria-label={tt("{0} días, {1} horas y {2} minutos", d, h, m)}>
+              {[
+                { v: pad(d), u: tt("Días"), live: false },
+                { v: pad(h), u: tt("Hs"), live: false },
+                { v: pad(m), u: tt("Min"), live: false },
+                { v: pad(sec), u: tt("Seg"), live: true },
+              ].map(({ v, u, live }, k) => (
+                <div key={u} className="flex items-start gap-1 md:gap-1.5">
+                  {k > 0 && (
+                    <span className="pt-1 text-base font-bold text-neon/70 animate-pulse" aria-hidden>
+                      :
+                    </span>
+                  )}
+                  <div className="flex flex-col items-center">
+                    <span
+                      key={live ? v : u}
+                      className={`inline-flex min-w-[32px] items-center justify-center rounded-lg px-1.5 py-1 font-display text-[19px] font-bold leading-none transition-all duration-300 sm:min-w-[36px] sm:text-[21px] md:min-w-[40px] md:text-[24px] ${
+                        live ? "bg-neon/15 text-neon ring-1 ring-neon/35" : "bg-white/[0.08] text-white"
+                      }`}
+                    >
+                      {v}
+                    </span>
+                    <p className="mt-1 text-[10.5px] text-white/60">{u}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+      {paying && (
+        <PayInstallmentModal
+          located={next}
+          title={label.title}
+          merchant={label.merchant}
+          onPay={(opts) => pay(next, opts)}
+          onClose={() => setPaying(false)}
+        />
+      )}
+    </>
   );
 }
 

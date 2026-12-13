@@ -11,6 +11,7 @@ import { tt } from "../i18n";
 import { paymentCashback } from "../lib/rewards";
 import { useRewards } from "../lib/useRewards";
 import { PlanShareCard } from "./PlanShareCard";
+import { type PayCurrency, PayInstallmentModal } from "./PayCurrencyPicker";
 import { IconShare } from "./icons";
 
 export const hexToText = (hex: string) => {
@@ -36,7 +37,7 @@ export function planLabel(plan: Plan, merchantName?: string) {
 export function usePay() {
   const { run, merchants, profile, demo } = useFundora();
   const rewards = useRewards();
-  return async (located: Located<{ plan: Plan }>) => {
+  return async (located: Located<{ plan: Plan }>, payOpts?: { currency?: PayCurrency; equivalentUnits?: bigint }) => {
     const name = merchants.find((m) => m.merchant.merchantId === located.plan.merchantId)?.merchant.name;
     const label = planLabel(located.plan, name);
     const amount = nextDueAmount(located.plan);
@@ -55,7 +56,7 @@ export function usePay() {
       onTime: true,
     };
     const hash = await run(`pay-${located.plan.planId}`, async (c) => {
-      const result = await c.pay(located.utxo);
+      const result = await (c.pay as (u: typeof located.utxo, o?: { currency?: PayCurrency; equivalentUnits?: bigint }) => ReturnType<typeof c.pay>)(located.utxo, payOpts);
       paid = { amount: result.amount, onTime: result.onTime };
       runOptions.amount = usd(result.amount);
       runOptions.lateFee = (result.amount - amount).toString();
@@ -89,6 +90,7 @@ export function usePay() {
 export function PlanRow({ located, compact = false }: { located: Located<{ plan: Plan }>; compact?: boolean }) {
   const { merchants, client, demo } = useFundora();
   const [sharing, setSharing] = useState(false);
+  const [paying, setPaying] = useState(false);
   const pay = usePay();
   const { plan } = located;
   const name = merchants.find((m) => m.merchant.merchantId === plan.merchantId)?.merchant.name;
@@ -121,10 +123,11 @@ export function PlanRow({ located, compact = false }: { located: Located<{ plan:
           <button onClick={() => setSharing(true)} aria-label={tt("Compartir tarjeta del plan")} title={tt("Compartir tarjeta del plan")} className="grid h-10 w-10 place-items-center rounded-full border border-mist bg-white text-ink transition hover:border-ink">
             <IconShare size={17} />
           </button>
-          <TxButton label={tt("Pagar cuota")} busyKey={`pay-${plan.planId}`} onClick={() => void pay(located)} />
+          <TxButton label={tt("Pagar cuota")} busyKey={`pay-${plan.planId}`} onClick={() => setPaying(true)} />
         </div>
       </div>
       {sharing && <PlanShareCard plan={plan} title={label.title} merchant={label.merchant} policyId={client?.policyId ?? null} demo={demo} onClose={() => setSharing(false)} />}
+      {paying && <PayInstallmentModal located={located} title={label.title} merchant={label.merchant} onPay={(opts) => pay(located, opts)} onClose={() => setPaying(false)} />}
     </div>
   );
 }

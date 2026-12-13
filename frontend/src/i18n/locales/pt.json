@@ -1899,5 +1899,21 @@
   "Moneda anterior": "Moeda anterior",
   "Siguiente moneda": "Próxima moeda",
   "Saldo disponible": "Saldo disponível",
-  "Préstamos QR": "Empréstimos QR"
+  "Préstamos QR": "Empréstimos QR",
+  "Pago directo · sin conversión": "Pagamento direto · sem conversão",
+  "Tasa en vivo · 1 ADA ≈ ${0}": "Taxa ao vivo · 1 ADA ≈ ${0}",
+  "Redime participaciones del pool al instante": "Resgata cotas do pool na hora",
+  "Elige con qué moneda pagar": "Escolha com qual moeda pagar",
+  "Moneda de tu wallet": "Moeda da sua carteira",
+  "Saldo en vivo": "Saldo ao vivo",
+  "Saldo bajo": "Saldo baixo",
+  "Disp.": "Disp.",
+  "Pagar con {0}": "Pagar com {0}",
+  "mora": "multa",
+  "Se descontará {0} de tu wallet y se acreditarán tus puntos Fundora Club al instante.": "{0} será descontado da sua carteira e seus pontos Fundora Club creditados na hora.",
+  "Se firmará el pago directo en fUSD sobre Cardano Preprod con tu wallet conectada.": "O pagamento direto em fUSD será assinado na Cardano Preprod com sua carteira conectada.",
+  "Tu pago se liquida en el contrato en fUSD mostrando el equivalente en {0} a la tasa en vivo.": "Seu pagamento é liquidado no contrato em fUSD mostrando o equivalente em {0} na taxa ao vivo.",
+  "Saldo ADA insuficiente": "Saldo de ADA insuficiente",
+  "Saldo fLP insuficiente": "Saldo de fLP insuficiente",
+  "Seg": "Seg"
 }

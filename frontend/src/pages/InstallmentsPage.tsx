@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Nav } from "../App";
 import { hexToText, planLabel, usePay } from "../components/PlanRow";
+import { type PayCurrency, PayCurrencyPicker, usePayCurrencyOptions } from "../components/PayCurrencyPicker";
 import { ArrowRight, CheckCircle2, ChevronRight, Clock3, ExternalLink, Info } from "../components/icons";
 import { Doodle, ProductPhoto } from "../components/Art";
 import { ConnectPrompt, Empty, Modal, Panel, TxButton } from "../components/ui";
@@ -165,6 +166,9 @@ function AgreementModal({ agreement: a, initialView, now, onClose }: { agreement
   const awaiting = next ? isAwaitingPayment(next, now) : false;
   const amount = plan ? nextDueAmount(plan) : 0n;
   const lateFee = plan && BigInt(now) > plan.nextDue + plan.graceMs ? (amount * plan.lateFeeBps) / BPS : 0n;
+  const currencyOptions = usePayCurrencyOptions(amount + lateFee);
+  const [currency, setCurrency] = useState<PayCurrency>("fusd");
+  const activeCurrency = currencyOptions.find((o) => o.id === currency) ?? currencyOptions[0]!;
   const action = next ? paymentLabel(next.dueAt, now) : "";
   const review = next !== undefined && reviewedNumber === next.number;
   const pending = busy === `pay-${a.planId}`;
@@ -177,7 +181,7 @@ function AgreementModal({ agreement: a, initialView, now, onClose }: { agreement
     if (!located || !review || awaiting || busy || sending.current) return;
     sending.current = true;
     try {
-      if (await pay(located)) onClose();
+      if (await pay(located, { currency: activeCurrency.id, equivalentUnits: activeCurrency.requiredUnits })) onClose();
     } finally {
       sending.current = false;
     }
@@ -188,7 +192,7 @@ function AgreementModal({ agreement: a, initialView, now, onClose }: { agreement
       {review && <button type="button" className="btn-ghost min-h-11 flex-1 px-4 text-[13px] sm:flex-none" onClick={() => setReviewedNumber(undefined)} disabled={pending}>{tt("Ver historial")}</button>}
       {next && (
         review
-          ? <TxButton label={awaiting ? tt("Esperando confirmación") : demo ? tt("Aplicar pago en demo") : tt("Confirmar con mi wallet")} busyKey={`pay-${a.planId}`} disabled={awaiting} onClick={() => void confirmPayment()} className="btn-neon min-h-11 flex-1 px-4 text-[13px] disabled:opacity-55 sm:flex-none" />
+          ? <TxButton label={awaiting ? tt("Esperando confirmación") : tt("Pagar con {0}", activeCurrency.symbol)} busyKey={`pay-${a.planId}`} disabled={awaiting || !activeCurrency.sufficient} onClick={() => void confirmPayment()} className="btn-neon min-h-11 flex-1 px-4 text-[13px] disabled:opacity-55 sm:flex-none" />
           : <button type="button" disabled={awaiting || pending} className="btn-neon inline-flex min-h-11 w-full items-center justify-center gap-2 px-4 text-[13px] disabled:opacity-55 sm:w-auto" onClick={() => setReviewedNumber(next.number)}>
               {awaiting ? tt("Esperando confirmación") : action}<ArrowRight size={16} aria-hidden />
             </button>
@@ -223,6 +227,9 @@ function AgreementModal({ agreement: a, initialView, now, onClose }: { agreement
           {lateFee > 0n && <div className="flex justify-between gap-3"><dt>{tt("Recargo por mora")}</dt><dd className="font-bold tabular">{usd(lateFee)}</dd></div>}
           <div className="flex items-baseline justify-between gap-3 pt-2"><dt className="font-bold">{demo ? tt("Total del pago") : tt("Total estimado")}</dt><dd className="font-display text-xl font-extrabold tabular">{usd(amount + lateFee)}</dd></div>
         </dl>
+        <div className="border-t border-mist bg-white p-4 sm:px-5">
+          <PayCurrencyPicker options={currencyOptions} selected={currency} onSelect={setCurrency} />
+        </div>
         <p className="border-t border-mist px-4 py-3 text-[12px] text-slate sm:px-5">{demo ? tt("Este pago se aplica en el simulador.") : tt("Pagarás en fUSD. Tu wallet muestra el importe final y la comisión de red.")}</p>
       </section>
     ) : <>
