@@ -29,6 +29,37 @@
 </table>
 <p align="center"><img src="docs/app-mobile.jpg" alt="Mobile storefront, with in-store QR payment" width="300"></p>
 
+## ⚖️ Judge quick start (60 seconds)
+
+> **For the AlwaysTrue Cardano DevX Hackathon 2026 pre-evaluation.** Everything below links to what is live and what is verified in this repository.
+
+| | |
+|---|---|
+| 🟢 **Live app** | <https://fundora.ytleandroguerra100yt.workers.dev/> |
+| 🧪 **Demo mode (no wallet)** | <https://fundora.ytleandroguerra100yt.workers.dev/?demo> |
+| 📊 **Pitch deck** | [English (PDF)](pitch/Fundora-pitch-en.pdf) · [Español (PDF)](pitch/Fundora-pitch-es.pdf) |
+| ⛓️ **Network** | Cardano **Preprod**, Plutus **V3** (Aiken 1.1.24) |
+| ✅ **Tests** | **187 passing**: 78 Aiken on-chain + 109 frontend (Vitest), plus off-chain unit tests and a Yaci devnet end-to-end run |
+
+**Try it without installing a wallet (1 click):**
+
+1. Open the [live app](https://fundora.ytleandroguerra100yt.workers.dev/).
+2. Click **Connect wallet** in the top bar.
+3. At the bottom of the wallet dialog, click **Use judge Preprod wallet** (*Usar wallet Preprod de jurados*, marked **1 clic**). You enter demo mode with a preloaded balance (2,750 tADA and $1,250 fUSD shown in the dialog) and can walk through the whole product with no browser extension. Demo data is simulated in your browser with the same rules the validators enforce, and is labelled as demo on every page.
+
+**Or use your own wallet on Preprod:** in the same dialog pick **Lace**, **Eternl** or **VESPR** (any CIP-30 wallet) switched to the **Preprod** network, get test ADA from the [Preprod faucet](https://docs.cardano.org/cardano-testnets/tools/faucet), then press **Recargar** to mint free test fUSD. Purchases, installments, profile, liquidity and cashback redemption are then real Preprod transactions (see [Deployed on preprod](#deployed-on-preprod) and the [run logs](docs/preprod-run.log)).
+
+**Suggested 3-minute tour:** judge wallet → **Explorar** and buy a product in installments → pay the next installment (choose fUSD, ADA or fLP) → **Préstamos** (`#/prestamos`) and create a QR loan → **Wallet** (`#/wallet`) → **Configuración** (`#/configuracion`) to pick an avatar and switch language.
+
+## ✨ What's new and key features
+
+- **BNPL checkout, 0% interest.** Down payment plus 3 to 6 installments every 15 days. The next-installment coupon on the home page shows a live countdown (days, hours, minutes, seconds) refreshed every second. Installments can be paid in **fUSD**, **ADA** quoted at the live CoinGecko ADA/USD rate, or **fLP** pool shares (`frontend/src/components/PayCurrencyPicker.tsx`); paying in ADA or fLP is simulated in demo mode, while Preprod transactions settle in fUSD.
+- **QR level-based micro-loans** (`#/prestamos`, `frontend/src/pages/LoansPage.tsx`). A 3-step guide explains the flow. The loan limit follows the FundOra Club level (the level's main credit line: $100 at *Semilla* up to $5,000 at *Diamante*), every loan starts from a $50 minimum, and 3, 4 or 6 biweekly installments unlock by level. A loan can be used in your own app or shared as a QR voucher (valid 24 h) that another person scans or opens to claim it.
+- **Non-custodial wallet** (`#/wallet`, `frontend/src/pages/WalletPage.tsx`). When disconnected, a 3-step onboarding guided by the FundOra mascot (which changes pose and speech bubble at each step, with **Anterior** / **Siguiente** navigation) walks through connecting a CIP-30 wallet (Lace, Eternl or VESPR) on the 3D FundOra Vault card, the integrated Preprod faucet and the swap/pool preview (`frontend/src/pages/WalletDisconnectedOnboarding.tsx`). When connected: a 3D **FundOra Vault** card, an interactive portfolio chart, a live **ADA ↔ fUSD** swap at the CoinGecko rate, the **fLP** liquidity card showing **21.6% APR**, and the integrated Preprod fUSD faucet.
+- **Illustrated profile avatars** (`#/configuracion`, `frontend/src/components/AvatarPicker.tsx`). 13 illustrated [DiceBear](https://www.dicebear.com) styles (Caricatura, Ilustrado, Boceto, Pixel art, Robots, Cristal and more), 18 avatars per style with a **Más** button for more, **Subir foto** to upload a picture, and **Usar iniciales**. The choice applies across the top bar, home, profile and Club.
+- **Six languages**: Spanish, English, Portuguese, French, German and Simplified Chinese, auto-detected and switchable from the top bar or Settings.
+
+
 ## Team
 
 | Team | Member | Role | Country |
@@ -368,29 +399,80 @@ otherwise to `CARDANO_NETWORK` (preprod) through Blockfrost, Demeter or Koios.
 
 ## Tests
 
-- **Validators** (`on-chain/lib/fundora/tests.ak`, `aiken check`): 59 tests.
-  Every rule is tested by toggling one condition of a valid transaction:
+- **Validators** (`on-chain/lib/fundora/tests.ak`, `on-chain/lib/fundora/levels.ak`, `on-chain/validators/fusd.ak`; `aiken check`): **78 tests, all passing** (69 in `tests.ak`, 5 in `levels.ak`, 4 in `fusd.ak`). **48 of them are negative tests** (`fail`) that assert the validators reject an invalid transaction. Every rule is tested by toggling one condition of a valid transaction:
   wrong down payment, over-limit, merchant underpaid, pool overdrawn, inflated
   points, extra protocol input, ambiguous validity range, late payment without
   fee, last payment without burn, early write-off, over-minting fLP, deposits
   while paused, and more.
-- **Off-chain** (`vitest`): datum and redeemer codecs against the on-chain
-  layout, level table, quotes, schedules, settings round-trips.
-- **Frontend** (`vitest`, 83 tests): the zkPassport server (the query it
+- **Frontend** (`vitest`): **109 tests** across 13 files: the zkPassport server (the query it
   rebuilds, how it judges the disclosed results, invalid proofs, one document
   per wallet, the registry file, the routes), the Didit server (decision to
   tier and attestation, wallet binding, document-expiry cap, webhook
   signatures, the routes against a stand-in Didit API), KYC tiers, attestations and input checks, cashback rates, streaks and caps, the
   purchase projection and fee split, redemption rounding, payment-method
-  quotes, insurance pricing, the demo engine, language detection, and a check
+  quotes, insurance pricing, the demo engine, QR store orders, delivery, geo,
+  vision, **QR loans** (`frontend/src/lib/loans.test.ts`), language detection, and a check
   that every text in the app has a translation, with the same placeholders,
   in all six languages.
+- **Total highlighted for judges: 187 passing tests (78 Aiken + 109 frontend).**
+- **Off-chain** (`vitest`, 36 unit tests): datum and redeemer codecs against the on-chain
+  layout, level table, quotes, schedules, settings round-trips, the credit registry.
 - **End to end** (`off-chain/src/fundora.integration.test.ts`, on a Yaci
   devnet): deploy the protocol, open a profile, see the chain reject an
   under-sized down payment, buy, pay on time (level up), pay late (fee, level
   down), close the plan (NFT burned), check the LP's profit, pause (purchases
   and deposits stop, withdrawals don't). Passes on Yaci DevKit 0.12 (Docker
-  distribution on Windows): the full cycle takes about 7 minutes.
+  distribution on Windows): the full cycle takes about 7 minutes. Log: [`docs/e2e-run.log`](docs/e2e-run.log).
+
+### On-chain security: rejected-attack test matrix
+
+One Aiken script, [`on-chain/validators/fundora.ak`](on-chain/validators/fundora.ak), is both the minting policy and the spending validator; [`on-chain/validators/fusd.ak`](on-chain/validators/fusd.ak) is the test-fUSD faucet policy. Each row is a real `fail` test: the transaction is valid except for the one condition named, and the validator must reject it.
+
+| Attack / invalid action | Rejected by (Aiken test) | File |
+|---|---|---|
+| Buying while the protocol is paused | `purchase_fails_when_paused` | `on-chain/lib/fundora/tests.ak` |
+| Buying without the buyer's signature | `purchase_fails_without_buyer_signature` | `on-chain/lib/fundora/tests.ak` |
+| Buying with a frozen profile (after a write-off) | `purchase_fails_for_frozen_profile` | `on-chain/lib/fundora/tests.ak` |
+| Down payment below the level minimum | `purchase_fails_with_low_down_payment` | `on-chain/lib/fundora/tests.ak` |
+| Borrowing over the main / daily credit line | `purchase_fails_over_credit_line`, `purchase_fails_over_daily_line` | `on-chain/lib/fundora/tests.ak` |
+| Merchant paid less than price − fee | `purchase_fails_when_merchant_underpaid` | `on-chain/lib/fundora/tests.ak` |
+| Pool drained beyond the financed principal | `purchase_fails_when_pool_overdrawn` | `on-chain/lib/fundora/tests.ak` |
+| Extra tokens minted in the purchase | `purchase_fails_with_extra_mint` | `on-chain/lib/fundora/tests.ak` |
+| More installments or a later first due date than allowed | `purchase_fails_with_more_installments`, `purchase_fails_with_late_first_due_date` | `on-chain/lib/fundora/tests.ak` |
+| Inflated Club points on purchase or payment | `purchase_fails_with_inflated_points`, `inflated_points_fail` | `on-chain/lib/fundora/tests.ak` |
+| Late installment paid without the late fee | `late_installment_without_fee_fails` | `on-chain/lib/fundora/tests.ak` |
+| Validity range that hides whether a payment is late | `ambiguous_timing_fails` | `on-chain/lib/fundora/tests.ak` |
+| Pool underpaid by an installment | `pool_underpaid_fails` | `on-chain/lib/fundora/tests.ak` |
+| Closing the last installment without burning the plan NFT | `last_installment_must_burn` | `on-chain/lib/fundora/tests.ak` |
+| Smuggling an extra protocol input into a payment | `extra_protocol_input_fails` | `on-chain/lib/fundora/tests.ak` |
+| Paying with someone else's profile | `attack_pay_with_someone_elses_profile_fails` | `on-chain/lib/fundora/tests.ak` |
+| Payment that drives the used credit negative (erasing debt) | `attack_pay_driving_the_line_negative_fails` | `on-chain/lib/fundora/tests.ak` |
+| Settling two plans with one payment | `attack_two_plans_one_payment_fails` | `on-chain/lib/fundora/tests.ak` |
+| Writing off a plan before the default period / without burning it | `write_off_too_early_fails`, `write_off_must_burn_the_plan` | `on-chain/lib/fundora/tests.ak` |
+| Minting more fLP shares than the deposit is worth | `deposit_cannot_overmint_shares` | `on-chain/lib/fundora/tests.ak` |
+| Depositing while paused | `deposit_fails_when_paused` | `on-chain/lib/fundora/tests.ak` |
+| Withdrawing more than the shares are worth | `withdraw_more_than_share_fails` | `on-chain/lib/fundora/tests.ak` |
+| Creating the pool without its seed / without the registry head | `init_pool_without_seed_fails`, `init_pool_needs_registry_head` | `on-chain/lib/fundora/tests.ak` |
+| Registering a merchant without the admin / with a fee above the cap | `register_merchant_needs_admin`, `register_merchant_caps_fee` | `on-chain/lib/fundora/tests.ak` |
+| Opening a profile without the owner's signature / starting above level 1 | `open_profile_needs_owner_signature`, `open_profile_cannot_start_higher` | `on-chain/lib/fundora/tests.ak` |
+| Second profile for the same wallet (sybil credit line) | `attack_duplicate_profile_fails`, `attack_duplicate_profile_before_existing_fails` | `on-chain/lib/fundora/tests.ak` |
+| Breaking the ordered profile registry | `attack_insert_out_of_order_fails`, `attack_profile_without_registry_fails`, `attack_spending_two_nodes_fails`, `attack_node_dropping_its_successor_fails` | `on-chain/lib/fundora/tests.ak` |
+| Changing a merchant without the admin, fee above 10%, negative fee, NFT taken out, merchant id swapped | `attack_merchant_update_without_admin_fails`, `attack_merchant_fee_above_ten_percent_fails`, `attack_merchant_negative_fee_fails`, `attack_merchant_nft_taken_out_fails`, `attack_merchant_id_swapped_fails` | `on-chain/lib/fundora/tests.ak` |
+| Unauthorized minting of shares or burning of plans; admin burning non-merchant tokens | `shares_cannot_mint_without_pool`, `plan_burn_needs_plan_input`, `admin_burn_only_merchants` | `on-chain/lib/fundora/tests.ak` |
+| Faucet minting more fUSD than the cap / minting other token names | `faucet_rejects_more_than_the_cap`, `faucet_rejects_other_names` | `on-chain/validators/fusd.ak` |
+
+**Same attacks on the live Preprod network.** Eight malicious transactions were submitted to Preprod and all eight were rejected by the node with a Plutus V3 script failure (record: [`deployments/preprod-attacks.json`](deployments/preprod-attacks.json)):
+
+| Attack on Preprod | Result | Transaction |
+|---|---|---|
+| Open a second profile for a wallet that already has one | rejected | [`f2672800…f60b`](https://preprod.cardanoscan.io/transaction/f2672800611a283a566b0a06ad66c0989b6e7cf2b359374cf0c0e23d3f17f60b) |
+| Admin raises a merchant fee to 50% (cap 10%) | rejected | [`27389e99…636a`](https://preprod.cardanoscan.io/transaction/27389e994479a01d2aa47a5a343a6f8683d97dcd0f3a8e25e6289bdb311c636a) |
+| Admin moves a merchant registry NFT out of the protocol | rejected | [`7aeca2cc…6ee`](https://preprod.cardanoscan.io/transaction/7aeca2cc06fae28fbbc453fb68dc1d9b216a91b32a617291679226245b1d66ee) |
+| Pay an installment handing the pool half of what is due | rejected | [`fed85107…7285`](https://preprod.cardanoscan.io/transaction/fed851076b8dc26b39bc00506f4b1d686fb4902149527779c54d1f59afd47285) |
+| Settle two plans with a single installment | rejected | [`4fd5acba…25ab`](https://preprod.cardanoscan.io/transaction/4fd5acba81fecdfa1947b3ceac712e8b463abac42b2cba2fc8daa1ef990925ab) |
+| Take 100 fUSD from the pool without burning fLP | rejected | [`3205c84d…5015`](https://preprod.cardanoscan.io/transaction/3205c84d089140ac19ea7ea75be3bb265a0067254415d8a3ba263f6a6fe05015) |
+| Reset the profile's used credit without paying | rejected | [`3b576ee9…8b09`](https://preprod.cardanoscan.io/transaction/3b576ee9e9c2c56a5d575ab7ec9fc506f18405c8aaf3834b13ee024250ff8b09) |
+| Write off a plan long before default | rejected | [`e5f945ef…a5b1`](https://preprod.cardanoscan.io/transaction/e5f945ef2615ce684ad2766f7bd931157d99975bdfcc2be683e47b62ca7da5b1) |
 
 ## Repository layout
 
@@ -419,6 +501,13 @@ public-domain terms (each with its author and licence in
 the same licences) and `qrcode`. The demo stores and the insurer are fictional
 and not affiliated with any brand whose products appear in the catalogue. Everything in `on-chain/lib/fundora`, `on-chain/validators`,
 `off-chain/src` and `frontend/src` was written for Fundora.
+
+## Cardano DevX: `cardano-init` and `contracts-library`
+
+- **Scaffold.** The first commit, [`21eed9b`](https://github.com/NewtonSupreme/fundora/commit/21eed9b) (`chore: scaffold project with cardano-init`), is the `cardano-init` scaffold with `--contracts-library` (Aiken + MeshJS + Yaci DevKit). The root [`Justfile`](Justfile) still carries the generated layout (`build`, `test`, per-component `Justfile`s for `on-chain/`, `off-chain/`, `devnet/` and `frontend/`).
+- **contracts-library on-chain.** [`on-chain/aiken.toml`](on-chain/aiken.toml) declares the dependency `input-output-hk/contracts-library-aiken` `v0.1.0`. [`on-chain/lib/protocol_settings.ak`](on-chain/lib/protocol_settings.ak) imports `contracts_library/settings/utils.{get_settings_datum}` and reads the Settings UTxO as a reference input; [`on-chain/lib/fundora/logic.ak`](on-chain/lib/fundora/logic.ak) calls `protocol_settings.read(...)` so every action checks the governed configuration (including `paused`); the test fixtures build the Settings reference input in [`on-chain/lib/fundora/fixtures.ak`](on-chain/lib/fundora/fixtures.ak).
+- **contracts-library off-chain.** [`off-chain/src/settings.ts`](off-chain/src/settings.ts) drives the Settings instance through `@contracts-library/meshjs` (launch, propose, apply), with tests in [`off-chain/src/settings.test.ts`](off-chain/src/settings.test.ts). Parameter changes follow the Settings two-step propose → apply flow, so users get `applyDelay` of notice.
+- **Deployed Settings on Preprod.** Settings NFT policy id `d7c2824e1418ff304f9f9939268e1e983381ef3d01cdfd1d3e9c3dc4` and Settings address `addr_test1wrtu9qjwzsv07vz0n7vnjf5wr6vr8q0085qumlga86wrm3qn73f59` (see [Deployed on preprod](#deployed-on-preprod)).
 
 ## Security, privacy and compliance
 
