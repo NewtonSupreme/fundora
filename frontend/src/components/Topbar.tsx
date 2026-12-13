@@ -1,9 +1,9 @@
 import { LEVEL_NAMES, planStatus } from "fundora-off-chain";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Nav } from "../App";
 import { NETWORK_LABEL } from "../lib/chain";
-import { ada } from "../lib/format";
+import { ada, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
 import { LevelBadge } from "./Art";
 import { Avatar } from "./Avatar";
@@ -15,7 +15,25 @@ const pill = "flex h-11 items-center gap-2 rounded-full bg-white/80 px-3.5 text-
 
 /** The header over every screen: level, search, network, wallet and alerts. */
 export function Topbar({ nav }: { nav: Nav }) {
-  const { wallet, balance, plans, keyHash, profile } = useFundora();
+  const { wallet, balance, stableUnit, plans, keyHash, profile } = useFundora();
+  const fusd = balance[stableUnit] ?? 0n;
+  const lovelace = balance.lovelace ?? 0n;
+  const prevRef = useRef<{ fusd: bigint; lovelace: bigint } | null>(null);
+  const [balanceFlash, setBalanceFlash] = useState(false);
+
+  useEffect(() => {
+    if (!wallet) {
+      prevRef.current = null;
+      return;
+    }
+    if (prevRef.current && (prevRef.current.fusd !== fusd || prevRef.current.lovelace !== lovelace)) {
+      setBalanceFlash(true);
+      const t = window.setTimeout(() => setBalanceFlash(false), 1200);
+      prevRef.current = { fusd, lovelace };
+      return () => window.clearTimeout(t);
+    }
+    prevRef.current = { fusd, lovelace };
+  }, [wallet, fusd, lovelace]);
   const [q, setQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const now = Date.now();
@@ -90,9 +108,21 @@ export function Topbar({ nav }: { nav: Nav }) {
             {NETWORK_LABEL}
             <ChevronRight size={14} weight="bold" className="text-slate" />
           </button>
-          <button onClick={() => (wallet ? nav.go("wallet") : nav.openWallet())} aria-label={wallet ? tt("Wallet") : tt("Conectar wallet")} className={pill}>
-            <WalletCards size={20} />
-            <span className="tabular">{wallet ? ada(balance.lovelace ?? 0n) : tt("Conectar wallet")}</span>
+          <button
+            onClick={() => (wallet ? nav.go("wallet") : nav.openWallet())}
+            aria-label={wallet ? tt("Wallet") : tt("Conectar wallet")}
+            className={`${pill} transition-all duration-300 ${balanceFlash ? "!bg-neon/25 !ring-2 !ring-neon shadow-[0_0_16px_rgba(30,227,138,0.35)]" : ""}`}
+          >
+            <WalletCards size={20} className={balanceFlash ? "text-moss" : ""} />
+            {wallet ? (
+              <span className="tabular flex items-center gap-2">
+                <span>{usd(fusd)}</span>
+                <span className="h-3.5 w-px bg-ink/15" aria-hidden />
+                <span className="text-[13px] text-slate">{ada(lovelace)}</span>
+              </span>
+            ) : (
+              <span className="tabular">{tt("Conectar wallet")}</span>
+            )}
           </button>
           {bell}
           {levelPill}

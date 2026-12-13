@@ -1,9 +1,9 @@
-import { installments, levelInfo, LEVELS, lineLimit, minDownPayment, nextDueAmount, parseUnits, planStatus } from "fundora-off-chain";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { formatUnits, Fundora, installments, levelInfo, LEVELS, lineLimit, minDownPayment, nextDueAmount, parseUnits, planStatus } from "fundora-off-chain";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import type { Nav } from "../App";
 import { asset, CATEGORIES, MERCHANT_BRAND, MERCHANT_NAMES, photo, type Product, PRODUCTS } from "../lib/catalog";
-import { usd } from "../lib/format";
+import { ada, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
 import { CATEGORY_ICON, Doodle, type DoodleName, LevelBadge, MerchantLogo, ProductPhoto } from "./Art";
 import { Avatar } from "./Avatar";
@@ -247,15 +247,310 @@ export function ProductsPromo({ nav }: { nav: Nav }) {
 // ---------------------------------------------------------- profile card
 
 /** Desktop side card: who you are, your level and your wallet. */
+function decodeAssetLabel(unit: string): string {
+  if (unit.length <= 56) return unit.slice(0, 10).toUpperCase();
+  const hex = unit.slice(56);
+  try {
+    const bytes = new Uint8Array((hex.match(/.{1,2}/g) ?? []).map((b) => parseInt(b, 16)));
+    const text = new TextDecoder().decode(bytes).replace(/[^\x20-\x7E]/g, "").trim();
+    if (text.length >= 2) return text.slice(0, 14);
+  } catch {
+    // ignore malformed hex
+  }
+  return `${unit.slice(0, 6)}…${unit.slice(-4)}`;
+}
+
+function WalletBalanceCarousel({ nav }: { nav: Nav }) {
+  const { wallet, balance, stableUnit, lpUnit, pool, run } = useFundora();
+  const { rates } = useRates();
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [deltaLabel, setDeltaLabel] = useState<string | null>(null);
+  const dragStartX = useRef<number | null>(null);
+  const prevFusd = useRef<bigint | null>(null);
+
+  const fusd = balance[stableUnit] ?? 0n;
+  const lovelace = balance.lovelace ?? 0n;
+  const lp = balance[lpUnit] ?? 0n;
+  const lpFusd = pool && lp > 0n ? Fundora.redeemValue(pool, lp) : lp;
+
+  useEffect(() => {
+    if (!wallet) {
+      prevFusd.current = null;
+      return;
+    }
+    if (prevFusd.current !== null && prevFusd.current !== fusd) {
+      const diff = fusd - prevFusd.current;
+      const sign = diff > 0n ? "+" : "-";
+      const abs = diff > 0n ? diff : -diff;
+      setDeltaLabel(`${sign}${usd(abs)}`);
+      setIndex(0);
+      const t = window.setTimeout(() => setDeltaLabel(null), 3200);
+      prevFusd.current = fusd;
+      return () => window.clearTimeout(t);
+    }
+    prevFusd.current = fusd;
+  }, [wallet, fusd]);
+
+  const slides = useMemo(() => {
+    const fusdNum = Number(fusd) / 1_000_000;
+    const adaNum = Number(lovelace) / 1_000_000;
+    const lpUsdNum = Number(lpFusd) / 1_000_000;
+    const adaUsd = adaNum * rates.usdPerAda;
+    const totalUsd = fusdNum + lpUsdNum + adaUsd;
+    const fmtVes = (dollars: number) =>
+      `Bs. ${(dollars * rates.vesPerUsd).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+    const fmtUsd = (dollars: number) =>
+      `${dollars.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    const base: Array<{
+      id: string;
+      badge: string;
+      title: string;
+      amount: ReactNode;
+      sub: string;
+      color: string;
+      glow: string;
+      points: number[];
+      action: ReactNode;
+    }> = [
+      {
+        id: "fusd",
+        badge: "fUSD",
+        title: tt("Tu wallet · fUSD"),
+        amount: wallet ? <Money value={fusd} /> : "—",
+        sub: wallet ? `≈ ${fmtVes(fusdNum)} · ${tt("Saldo disponible")}` : tt("Conecta tu wallet para ver tus saldos"),
+        color: "#1ee38a",
+        glow: "from-neon/20 via-transparent to-transparent",
+        points: [3.2, 4.0, 3.7, 4.5, 4.3, 5.1, 4.9, 5.8, 5.5, 6.6, 6.4, 7.5, 8.1, Math.max(4, Math.min(10, 6.5 + fusdNum / 1000))],
+        action: wallet ? (
+          <TxButton
+            label={tt("Recargar")}
+            busyKey="faucet"
+            className="btn-neon h-8 px-3 text-[12.5px]"
+            onClick={() =>
+              void run("faucet", (c) => c.faucet(parseUnits("1000")), {
+                kind: "faucet",
+                title: tt("Recarga de fUSD de prueba"),
+                amount: "$1,000.00",
+                success: tt("fUSD en camino a tu wallet"),
+              })
+            }
+          />
+        ) : (
+          <button onClick={nav.openWallet} className="btn-neon h-8 px-3 text-[12.5px]">
+            {tt("Conectar")}
+          </button>
+        ),
+      },
+      {
+        id: "ada",
+        badge: "ADA",
+        title: tt("Tu wallet · ADA"),
+        amount: wallet ? <span className="tabular">{ada(lovelace)}</span> : "—",
+        sub: wallet ? `≈ ${fmtUsd(adaUsd)} · Cardano Preprod` : tt("Comisiones y saldo en Cardano"),
+        color: "#38bdf8",
+        glow: "from-sky-400/20 via-transparent to-transparent",
+        points: [5.4, 5.1, 5.6, 5.8, 5.5, 6.0, 6.3, 6.1, 6.5, 6.4, 6.8, 6.7, 7.1, 7.0],
+        action: (
+          <button
+            type="button"
+            onClick={() => (wallet ? nav.go("wallet") : nav.openWallet())}
+            className="rounded-full bg-white/12 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-white/20"
+          >
+            {tt("Wallet")}
+          </button>
+        ),
+      },
+      {
+        id: "flp",
+        badge: "fLP",
+        title: tt("Pool Earn · fLP"),
+        amount: wallet ? <span className="tabular">{formatUnits(lp, 2)} fLP</span> : "—",
+        sub: wallet ? `≈ ${fmtUsd(lpUsdNum)} · ${tt("Rendimiento activo")}` : tt("Participación en el pool de liquidez"),
+        color: "#a78bfa",
+        glow: "from-violet-400/20 via-transparent to-transparent",
+        points: [2.8, 3.0, 3.3, 3.5, 3.9, 4.2, 4.6, 5.0, 5.4, 5.9, 6.5, 7.0, 7.6, 8.3],
+        action: (
+          <button
+            type="button"
+            onClick={() => nav.go("invertir")}
+            className="rounded-full bg-white/12 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-white/20"
+          >
+            {tt("Invertir")}
+          </button>
+        ),
+      },
+      {
+        id: "portfolio",
+        badge: "TOTAL",
+        title: tt("Balance total"),
+        amount: wallet ? <span className="tabular">{fmtUsd(totalUsd)}</span> : "—",
+        sub: wallet ? `≈ ${fmtVes(totalUsd)} · fUSD + ADA + fLP` : tt("Todas tus monedas en un lugar"),
+        color: "#fbbf24",
+        glow: "from-amber-400/20 via-transparent to-transparent",
+        points: [4.2, 4.5, 4.4, 5.0, 5.3, 5.6, 6.1, 6.0, 6.7, 7.1, 7.4, 7.9, 8.4, 8.9],
+        action: (
+          <button
+            type="button"
+            onClick={() => nav.go("prestamos")}
+            className="rounded-full bg-white/12 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-white/20"
+          >
+            {tt("Préstamos QR")}
+          </button>
+        ),
+      },
+    ];
+
+    if (wallet) {
+      const extras = Object.entries(balance)
+        .filter(([u, v]) => u !== "lovelace" && u !== stableUnit && u !== lpUnit && v > 0n)
+        .slice(0, 4);
+      for (const [unit, qty] of extras) {
+        const label = decodeAssetLabel(unit);
+        base.push({
+          id: `asset-${unit.slice(0, 12)}`,
+          badge: label.slice(0, 6),
+          title: `${tt("Token")} · ${label}`,
+          amount: <span className="tabular">{qty.toLocaleString("en-US")}</span>,
+          sub: tt("Activo nativo en tu wallet Cardano"),
+          color: "#2dd4bf",
+          glow: "from-teal-400/20 via-transparent to-transparent",
+          points: [4, 4.3, 4.1, 4.8, 5.0, 4.9, 5.4, 5.7, 5.6, 6.1, 6.4, 6.8],
+          action: (
+            <button
+              type="button"
+              onClick={() => nav.go("wallet")}
+              className="rounded-full bg-white/12 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-white/20"
+            >
+              {tt("Ver")}
+            </button>
+          ),
+        });
+      }
+    }
+
+    return base;
+  }, [wallet, fusd, lovelace, lp, lpFusd, balance, stableUnit, lpUnit, rates.usdPerAda, rates.vesPerUsd, run, nav]);
+
+  const count = slides.length;
+  const safeIndex = index % count;
+
+  useEffect(() => {
+    if (paused || count <= 1) return;
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+    const t = window.setInterval(() => {
+      setIndex((i) => (i + 1) % count);
+    }, 5200);
+    return () => window.clearInterval(t);
+  }, [paused, count]);
+
+  const step = (dir: -1 | 1) => setIndex((i) => (i + dir + count) % count);
+
+  return (
+    <div
+      className="on-dark group relative overflow-hidden rounded-[1.15rem] bg-ink text-white select-none"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+      onPointerDown={(e) => {
+        dragStartX.current = e.clientX;
+        setPaused(true);
+      }}
+      onPointerUp={(e) => {
+        if (dragStartX.current !== null) {
+          const dx = e.clientX - dragStartX.current;
+          if (Math.abs(dx) > 36) step(dx < 0 ? 1 : -1);
+          dragStartX.current = null;
+        }
+        setPaused(false);
+      }}
+      aria-roledescription="carousel"
+      aria-label={tt("Balances de tu wallet")}
+    >
+      <div
+        className="flex transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+        style={{ transform: `translate3d(-${safeIndex * 100}%, 0, 0)` }}
+      >
+        {slides.map((slide) => (
+          <div key={slide.id} className={`relative w-full shrink-0 bg-gradient-to-br ${slide.glow} p-4 pb-3`}>
+            <div className="relative z-10 flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: slide.color }} />
+                  <p className="truncate text-[12.5px] font-medium text-white/70">{slide.title}</p>
+                  {slide.id === "fusd" && deltaLabel && (
+                    <span className="rounded-full bg-neon/20 px-1.5 py-0.5 text-[10.5px] font-bold text-neon">
+                      {deltaLabel}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 truncate font-display text-[23px] font-bold leading-none">{slide.amount}</p>
+                <p className="mt-1 truncate text-[11.5px] text-white/55">{slide.sub}</p>
+              </div>
+              <div className="shrink-0">{slide.action}</div>
+            </div>
+            <Sparkline points={slide.points} color={slide.color} gradId={`spark-${slide.id}`} className="mt-2.5 h-10 w-full" />
+          </div>
+        ))}
+      </div>
+
+      {/* Carousel navigation footer */}
+      <div className="flex items-center justify-between border-t border-white/10 bg-black/20 px-3.5 py-2">
+        <div className="flex items-center gap-1.5" role="tablist" aria-label={tt("Seleccionar moneda")}>
+          {slides.map((slide, i) => {
+            const active = i === safeIndex;
+            return (
+              <button
+                key={slide.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={slide.badge}
+                onClick={() => setIndex(i)}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  active ? "w-5 bg-neon" : "w-1.5 bg-white/30 hover:bg-white/55"
+                }`}
+              />
+            );
+          })}
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="mr-1 text-[10.5px] font-semibold uppercase tracking-wider text-white/50">
+            {slides[safeIndex]?.badge}
+          </span>
+          <button
+            type="button"
+            onClick={() => step(-1)}
+            aria-label={tt("Moneda anterior")}
+            className="grid h-6 w-6 place-items-center rounded-full bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
+          >
+            <ChevronLeft size={13} weight="bold" />
+          </button>
+          <button
+            type="button"
+            onClick={() => step(1)}
+            aria-label={tt("Siguiente moneda")}
+            className="grid h-6 w-6 place-items-center rounded-full bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
+          >
+            <ChevronRight size={13} weight="bold" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ProfileCard({ nav }: { nav: Nav }) {
-  const { wallet, profile, balance, stableUnit, keyHash, run, demo } = useFundora();
+  const { wallet, profile, keyHash, demo } = useFundora();
   const p = profile?.profile;
   const level = p?.level ?? 1;
   const info = levelInfo(level);
   const next = LEVELS.find((l) => l.level === level + 1);
   const points = Number(p?.points ?? 0n);
   const progress = next ? (points - info.threshold) / (next.threshold - info.threshold) : 1;
-  const fusd = balance[stableUnit] ?? 0n;
   return (
     <div className="card flex flex-col gap-4 p-5">
       <div className="flex items-center gap-3">
@@ -286,32 +581,7 @@ export function ProfileCard({ nav }: { nav: Nav }) {
           </>
         )}
       </div>
-      <div className="on-dark relative overflow-hidden rounded-[1.1rem] bg-ink p-4 text-white">
-        <div className="relative z-10 flex items-start justify-between gap-2">
-          <div>
-            <p className="text-[13px] text-white/65">{tt("Tu wallet · fUSD")}</p>
-            <p className="mt-1 font-display text-[24px] font-bold leading-none">{wallet ? <Money value={fusd} /> : "—"}</p>
-          </div>
-          {wallet ? (
-            <TxButton
-              label={tt("Recargar")}
-              busyKey="faucet"
-              className="btn-neon h-9 px-3.5 text-[13px]"
-              onClick={() =>
-                void run("faucet", (c) => c.faucet(parseUnits("1000")), {
-                  kind: "faucet",
-                  title: tt("Recarga de fUSD de prueba"),
-                  amount: "$1,000.00",
-                  success: tt("fUSD en camino a tu wallet"),
-                })
-              }
-            />
-          ) : (
-            <button onClick={nav.openWallet} className="btn-neon h-9 px-3.5 text-[13px]">{tt("Conectar")}</button>
-          )}
-        </div>
-        <Sparkline points={[3, 4, 3.6, 4.4, 4.1, 5.2, 4.8, 5.9, 5.4, 6.8, 6.3, 7.6, 8.1, 7.7, 9.2]} className="mt-3 h-12 w-full" />
-      </div>
+      <WalletBalanceCarousel nav={nav} />
     </div>
   );
 }

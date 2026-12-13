@@ -188,7 +188,17 @@ export function TxButton({
   );
 }
 
-export function Sparkline({ points, className = "" }: { points: number[]; className?: string }) {
+export function Sparkline({
+  points,
+  className = "",
+  color = "#1ee38a",
+  gradId = "spark",
+}: {
+  points: number[];
+  className?: string;
+  color?: string;
+  gradId?: string;
+}) {
   const w = 240;
   const h = 64;
   const max = Math.max(...points);
@@ -198,13 +208,13 @@ export function Sparkline({ points, className = "" }: { points: number[]; classN
   return (
     <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className={className} aria-hidden>
       <defs>
-        <linearGradient id="spark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1ee38a" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#1ee38a" stopOpacity="0" />
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity="0.42" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d={`${line} L${w},${h} L0,${h} Z`} fill="url(#spark)" />
-      <path d={line} fill="none" stroke="#1ee38a" strokeWidth="2.5" strokeLinecap="round" />
+      <path d={`${line} L${w},${h} L0,${h} Z`} fill={`url(#${gradId})`} />
+      <path d={line} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }

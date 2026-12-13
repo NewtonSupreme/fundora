@@ -1883,5 +1883,21 @@
   "De {0} · Ref. {1}": "De {0} · Réf. {1}",
   "¡Saldo acreditado en tu app!": "Solde crédité dans votre app !",
   "Ya tienes {0} fUSD disponibles en tu saldo FundOra.": "Vous disposez maintenant de {0} fUSD sur votre solde FundOra.",
-  "Brote": "Pousse"
+  "Brote": "Pousse",
+  "Conecta tu wallet para ver tus saldos": "Connectez votre wallet pour voir vos soldes",
+  "Tu wallet · ADA": "Votre wallet · ADA",
+  "Comisiones y saldo en Cardano": "Frais réseau et solde Cardano",
+  "Pool Earn · fLP": "Pool Earn · fLP",
+  "Rendimiento activo": "Rendement actif",
+  "Balance total": "Solde total",
+  "Todas tus monedas en un lugar": "Toutes vos devises au même endroit",
+  "Token": "Jeton",
+  "Activo nativo en tu wallet Cardano": "Actif natif dans votre wallet Cardano",
+  "Ver": "Voir",
+  "Balances de tu wallet": "Soldes de votre wallet",
+  "Seleccionar moneda": "Choisir la devise",
+  "Moneda anterior": "Devise précédente",
+  "Siguiente moneda": "Devise suivante",
+  "Saldo disponible": "Solde disponible",
+  "Préstamos QR": "Prêts QR"
 }

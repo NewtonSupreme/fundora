@@ -207,6 +207,10 @@ export class DemoLedger {
   private save() {
     localStorage.setItem(STORE, json.stringify(this.s));
   }
+  private chargeFee(lovelaceFee: bigint) {
+    this.s.lovelace = this.s.lovelace > lovelaceFee ? this.s.lovelace - lovelaceFee : 0n;
+  }
+
   private commit(mutate: () => void) {
     mutate();
     this.save();
@@ -372,6 +376,9 @@ export class DemoLedger {
   }
 
   async faucet(amount: bigint): Promise<BuiltTx> {
-    return fakeTx(() => this.commit(() => void (this.s.fusd += amount)));
+    return fakeTx(() => this.commit(() => {
+      this.s.fusd += amount;
+      this.chargeFee(180_000n);
+    }));
   }
 }

@@ -1883,5 +1883,21 @@
   "De {0} · Ref. {1}": "Von {0} · Ref. {1}",
   "¡Saldo acreditado en tu app!": "Guthaben in deiner App gutgeschrieben!",
   "Ya tienes {0} fUSD disponibles en tu saldo FundOra.": "Dir stehen jetzt {0} fUSD in deinem FundOra-Guthaben zur Verfügung.",
-  "Brote": "Keimling"
+  "Brote": "Keimling",
+  "Conecta tu wallet para ver tus saldos": "Verbinde deine Wallet, um deine Guthaben zu sehen",
+  "Tu wallet · ADA": "Deine Wallet · ADA",
+  "Comisiones y saldo en Cardano": "Cardano-Netzwerkgebühren und Guthaben",
+  "Pool Earn · fLP": "Earn-Pool · fLP",
+  "Rendimiento activo": "Aktive Rendite",
+  "Balance total": "Gesamtguthaben",
+  "Todas tus monedas en un lugar": "Alle deine Währungen an einem Ort",
+  "Token": "Token",
+  "Activo nativo en tu wallet Cardano": "Natives Asset in deiner Cardano-Wallet",
+  "Ver": "Ansehen",
+  "Balances de tu wallet": "Deine Wallet-Guthaben",
+  "Seleccionar moneda": "Währung wählen",
+  "Moneda anterior": "Vorherige Währung",
+  "Siguiente moneda": "Nächste Währung",
+  "Saldo disponible": "Verfügbares Guthaben",
+  "Préstamos QR": "QR-Kredite"
 }

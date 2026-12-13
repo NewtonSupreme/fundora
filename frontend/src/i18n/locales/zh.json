@@ -1883,5 +1883,21 @@
   "De {0} · Ref. {1}": "来自 {0} · 编号 {1}",
   "¡Saldo acreditado en tu app!": "余额已存入你的应用！",
   "Ya tienes {0} fUSD disponibles en tu saldo FundOra.": "你的 FundOra 余额中现已有 {0} fUSD 可用。",
-  "Brote": "萌芽"
+  "Brote": "萌芽",
+  "Conecta tu wallet para ver tus saldos": "连接钱包查看余额",
+  "Tu wallet · ADA": "你的钱包 · ADA",
+  "Comisiones y saldo en Cardano": "Cardano 网络费用与余额",
+  "Pool Earn · fLP": "Earn 流动性池 · fLP",
+  "Rendimiento activo": "活跃收益",
+  "Balance total": "总资产余额",
+  "Todas tus monedas en un lugar": "一站查看所有币种余额",
+  "Token": "代币",
+  "Activo nativo en tu wallet Cardano": "Cardano 钱包原生资产",
+  "Ver": "查看",
+  "Balances de tu wallet": "钱包余额",
+  "Seleccionar moneda": "选择币种",
+  "Moneda anterior": "上一个币种",
+  "Siguiente moneda": "下一个币种",
+  "Saldo disponible": "可用余额",
+  "Préstamos QR": "扫码借款"
 }

@@ -89,4 +89,12 @@ describe("demo ledger", () => {
     // Round trip at the same share price returns the deposit, less rounding.
     expect(parseUnits("100") - wd.amount).toBeLessThanOrEqual(2n);
   });
+
+  it("deducts realistic ADA network fees on committed transactions", async () => {
+    const beforeAda = ledger.snapshot().balance.lovelace!;
+    const tx = await ledger.faucet(parseUnits("100"));
+    await tx.submit();
+    const afterAda = ledger.snapshot().balance.lovelace!;
+    expect(afterAda).toBeLessThan(beforeAda);
+  });
 });
