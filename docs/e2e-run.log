@@ -1,0 +1,28 @@
+Fundora local build and E2E run
+==============================
+
+Command: just build
+Result: PASS
+  Aiken build: 0 errors, 0 warnings.
+  Off-chain TypeScript build: PASS.
+  Frontend TypeScript and Vite production build: PASS.
+
+Command: just test
+Result: PASS
+  Aiken: 78 checks passed, 0 failed.
+  Off-chain unit suite: 36 passed.
+  Frontend suite: 103 passed, including locale coverage.
+  Yaci integration suite: 1 full protocol cycle passed in 437,964 ms.
+  Off-chain total with integration enabled: 37 passed, 0 failed.
+
+Yaci setup: used the already-running Docker devnet at localhost:8080; the test
+did not skip the integration suite and left the prewarmed devnet running.
+
+The E2E cycle deployed Settings, the pool and reference script; minted test
+fUSD; opened a profile; checked purchase limits; bought and paid installments
+on time and late; verified the late fee, level change and plan burn; tested
+liquidity and pause behavior; checked the one-profile-per-wallet registry;
+and submitted eight malicious transactions. All eight were rejected by the
+node: duplicate profile, underpaid installment, two plans with one payment,
+early write-off, debt erasure, pool drain, merchant fee hike and merchant NFT
+theft.

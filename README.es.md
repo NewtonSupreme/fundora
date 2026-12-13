@@ -50,7 +50,7 @@ solo pueden aportar instituciones.
 **Fundora** lleva ese modelo a Cardano:
 
 - **Compradores**: pagan una inicial (60% en el primer nivel, hasta bajar a
-  20%) y el resto en 3 a 6 cuotas cada 14 días, con **0% de interés**.
+  20%) y el resto en 3 a 6 cuotas cada 15 días, con **0% de interés**.
 - **Comercios**: reciben el precio completo menos su comisión (3–6%), **en la
   misma transacción** de la venta, y no asumen riesgo de cobro.
 - **Cualquiera puede ser el banco**: un pool de liquidez financia cada compra.
@@ -76,7 +76,7 @@ solo pueden aportar instituciones.
 El ingreso es la **comisión del comercio (MDR)**, como en una red de tarjetas,
 más los recargos por mora; el comprador nunca paga intereses. Referencias del
 mercado venezolano: MDR de 3% (mercado, farmacias), 4% (comercio general), 5%
-(restaurantes) y 6% (online), cuotas cada 14 días y una mora de alrededor de
+(restaurantes) y 6% (online), cuotas cada 15 días y una mora de alrededor de
 2–2,5% cuando la inicial y los niveles limitan la exposición. En una compra de
 150 con un MDR de 4%, el pool adelanta 54 y cobra 60: **+11% sobre el capital
 en seis semanas**, antes de pérdidas. El protocolo puede quedarse con una
@@ -125,17 +125,23 @@ con invariantes y modelo de amenazas, está en
 
 | | |
 |---|---|
-| Hash del script Fundora / policy id | [`6705299d7449b541465fa2f8cdedf1c3f662cdcb21fceb39ce61c921`](https://preprod.cardanoscan.io/tokenPolicy/6705299d7449b541465fa2f8cdedf1c3f662cdcb21fceb39ce61c921) |
-| Dirección del protocolo | [`addr_test1wpns22vaw3ym2s2xt7303n0d78plvckdevsle6eeeesujgguyttg8`](https://preprod.cardanoscan.io/address/addr_test1wpns22vaw3ym2s2xt7303n0d78plvckdevsle6eeeesujgguyttg8) |
+| Hash del script Fundora / policy id | [`7645d3f0d20d8d39f0abfbfdb6732ee79dbda9f5d67c7a95b47bf902`](https://preprod.cardanoscan.io/tokenPolicy/7645d3f0d20d8d39f0abfbfdb6732ee79dbda9f5d67c7a95b47bf902) |
+| Dirección del protocolo | [`addr_test1wpmyt5ls6gxc6w0s40almdnn9mnem0df7ht8c754k3aljqsfj4m2s`](https://preprod.cardanoscan.io/address/addr_test1wpmyt5ls6gxc6w0s40almdnn9mnem0df7ht8c754k3aljqsfj4m2s) |
 | Policy id del NFT de Settings (contracts-library) | [`d7c2824e1418ff304f9f9939268e1e983381ef3d01cdfd1d3e9c3dc4`](https://preprod.cardanoscan.io/tokenPolicy/d7c2824e1418ff304f9f9939268e1e983381ef3d01cdfd1d3e9c3dc4) |
 | Dirección de Settings | [`addr_test1wrtu9qjwzsv07vz0n7vnjf5wr6vr8q0085qumlga86wrm3qn73f59`](https://preprod.cardanoscan.io/address/addr_test1wrtu9qjwzsv07vz0n7vnjf5wr6vr8q0085qumlga86wrm3qn73f59) |
 | Policy id de la stablecoin de prueba fUSD | `548efd1c49a211678880a081fa20bfc3668e3273864ab13c02b9aa2b` |
-| UTxO del script de referencia | [`f4769f1074ac568895ea7024517cc9e744468511e89731912a96b28f6bd4eb4b#0`](https://preprod.cardanoscan.io/transaction/f4769f1074ac568895ea7024517cc9e744468511e89731912a96b28f6bd4eb4b) |
+| UTxO del script de referencia | [`9ba77641b5d482b1ce7edc3dd9d4244e6e40deec8e9dfa9faf359005144fb10a#0`](https://preprod.cardanoscan.io/transaction/9ba77641b5d482b1ce7edc3dd9d4244e6e40deec8e9dfa9faf359005144fb10a) |
 
 El registro completo (semillas, key hash del administrador, script de
 referencia) está en [`deployments/preprod.json`](deployments/). El frontend lo lee.
 
 ## Cómo ejecutarlo
+
+**Compra en tienda.** En **QR**, abre un código de ejemplo y escanéalo desde otro teléfono o selecciona **Simular escaneo**. En **Comercios**, cada tienda puede mostrar su QR abierto o generar una orden con importe fijo y 20 minutos de validez. En Preprod, la compra se firma con una wallet CIP-30. El diálogo de wallet permite llevar la misma orden a otro dispositivo por QR o enlace.
+
+**Transferencia externa.** En **Wallet** puedes mostrar el QR de tu dirección para recibir ADA. Los comercios de Preprod también pueden mostrar su dirección registrada y un importe en tADA mediante [CIP-13](https://cips.cardano.org/cip/CIP-0013). Es una transferencia aparte del plan de cuotas. La referencia y el vencimiento de la orden viajan en el enlace, que se puede volver a abrir y sirve para iniciar el checkout.
+
+El QR se genera con [node-qrcode](https://github.com/soldair/node-qrcode) y se lee con [jsQR](https://github.com/cozmo/jsQR). La cámara requiere autorización y los cuadros se procesan en el dispositivo.
 
 Requisitos: [just](https://just.systems), [Aiken](https://aiken-lang.org) 1.1.x,
 Node.js 22 y, para la prueba de punta a punta, [Yaci DevKit](https://devkit.yaci.xyz)

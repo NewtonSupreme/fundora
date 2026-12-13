@@ -18,6 +18,18 @@ It is a development/testing tool, never deployed, which is why it fills the
 | `just clean` | Stop the devnet and clear the connection details from `../.env`. |
 | `just build` | No-op (a devnet has nothing to build). |
 
+## Prewarming Yaci on Windows
+
+When using the Docker distribution, start its Yaci node and Yaci Store first,
+then wait until `http://localhost:8080/api/v1/blocks/latest` returns a block.
+From the project root, run `just test`. The test script detects that running
+devnet, uses it for the full integration cycle, and leaves it running when the
+test finishes. This avoids starting the npm CLI distribution, which is not
+supported on Windows. The run log is kept at `docs/e2e-run.log`.
+
+To run the test without prewarming, use the self-contained `just test` path on
+a supported Yaci host; it starts a temporary node and tears it down afterward.
+
 `just test` drives the devnet lifecycle in `scripts/devnet-test.sh` (start →
 wait until the chain is advancing and the faucet can fund an address → run
 `integration.test.mjs` → always tear down). `just dev` is only for interactive

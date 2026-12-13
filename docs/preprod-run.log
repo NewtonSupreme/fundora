@@ -1,0 +1,68 @@
+Fundora Preprod deployment and flow evidence
+============================================
+
+Network: Cardano Preprod
+Protocol policy: 7645d3f0d20d8d39f0abfbfdb6732ee79dbda9f5d67c7a95b47bf902
+Protocol address: addr_test1wpmyt5ls6gxc6w0s40almdnn9mnem0df7ht8c754k3aljqsfj4m2s
+Explorer: https://preprod.cardanoscan.io/transaction/<tx-hash>
+Deployment record: deployments/preprod.json
+
+Deployment transactions
+------------------------
+Pool NFT: https://preprod.cardanoscan.io/transaction/d0efb07d80d10b1573c55bf30f6827f37ca4432089ead0dc3e149fa63db2362d
+Reference script: https://preprod.cardanoscan.io/transaction/9ba77641b5d482b1ce7edc3dd9d4244e6e40deec8e9dfa9faf359005144fb10a
+TechStore: https://preprod.cardanoscan.io/transaction/6e7847abd4f15d481848a916981cb54b62864f47f5d66f47b03c91d1779f364b
+Casa & Hogar: https://preprod.cardanoscan.io/transaction/c3ed081081280037f3d252478eb2bc485a164eb6b7c26ae969073633596b87f0
+Moda Urbana: https://preprod.cardanoscan.io/transaction/93679bb0e0ba1820311383b8632ba3553bdbe09c85218492843b1f7d9d5078dc
+Academia+: https://preprod.cardanoscan.io/transaction/8a5acae551cacaa15538c28e7185ced0f9b85b659c7d9d1fe5c532856596948d
+Deportes Ya: https://preprod.cardanoscan.io/transaction/10709fd350e3f23fe03d287b238a389309169c9c7760256079550426730a87f9
+Farmacia Salud: https://preprod.cardanoscan.io/transaction/ebd880af1e837da988a214452f87fb4c408bf79f429cd1e39a7968176bd6f388
+Mercado Central: https://preprod.cardanoscan.io/transaction/04226983f0308a4da41f20a4925a4e0957d23c45130697a60ce18df87b5396d7
+Sabor Criollo: https://preprod.cardanoscan.io/transaction/830a308d78ef98d262bd2d4e9d3a7ce8a139d55ba59c7c36b74012721e0e1727
+Escudo Seguros: https://preprod.cardanoscan.io/transaction/026ba2a627f463d602d0ece487ea1bbed3a3d0fd215ada363f6f40067d32a170
+Ceiba Seguros: https://preprod.cardanoscan.io/transaction/8b9bfd6f2cb906daee34ed6fa8a5ae7ba91552e674258202cf99d131ffb93bdb
+Brújula Seguros: https://preprod.cardanoscan.io/transaction/54b63361aa0a3e1e55b0ca6a654e3e09d90bc9f211076942fde830b19e039a64
+fUSD faucet: https://preprod.cardanoscan.io/transaction/b18ba52ecdd6005b5b10ef21af009e0907a8fbc9a6bcb2443e06c3280ac08562
+Initial pool liquidity (5,000 fUSD): https://preprod.cardanoscan.io/transaction/d9a15d4146063578f4219c152097ca80bc590a4f4e6b4914d69b130b1b1bb14f
+
+User flow transactions
+----------------------
+Open profile: https://preprod.cardanoscan.io/transaction/d59d420ee6ffa9ccb83a9022abc2702365aa23c1c0774ccfbdc8f514267cb2fa
+Main-line purchase ($20; $12 down): https://preprod.cardanoscan.io/transaction/b85356ca5c8c6f93ba6bc5c48730280c8134263a9cc0fc85a2145ea917c49bb3
+Daily-line purchase ($15; $9 down): https://preprod.cardanoscan.io/transaction/943541688396dd0682d082fef711497c0258e2231764743bad228550b488ac94
+Main-line installments, all on time: https://preprod.cardanoscan.io/transaction/4ec196b9cec4c85bbcc69ddaf6c583f321a3158b0655e2c6c968daee6affcd37
+https://preprod.cardanoscan.io/transaction/2d1271b50526e5b52c26e6f5f25ee15854087af9b992ef158c7a219ca1c1b71b
+https://preprod.cardanoscan.io/transaction/51ab1a16e4d6d2c434ecefc9697d1c86ab720a7e766a699c7edf3c4f7d5b3b17
+Daily-line installments, all on time: https://preprod.cardanoscan.io/transaction/536380a13338baf9f6da02604a362fc56ba44611416a152aec507a78bf723640
+https://preprod.cardanoscan.io/transaction/9bd4be1800354494c6da5ccb7ab64c1ee2d781add03ab1484c8edb803b017ecc
+https://preprod.cardanoscan.io/transaction/c1392b1efee27494c90ec59577ead3e1b9039ad19e04c4790d254fbbad616020
+Deposit 10 fUSD: https://preprod.cardanoscan.io/transaction/866ab224b37fa006a4e4e12f82cfbdc14ec18a403dd5fbbe3607c003ee9f17e8
+Withdraw 9.99 fLP: https://preprod.cardanoscan.io/transaction/a3ee7647911e5b2375eb56930f5f55b58b6802939dfeba4b98acf8e4f76b78ca
+
+Attack run and cleanup
+----------------------
+Two temporary plans were opened for attack coverage and closed afterward:
+Main-line test plan: https://preprod.cardanoscan.io/transaction/25b25e07d5d453df2cfa2574438727ea4313864d336d6f0d75db54793cb01b1d
+Daily-line test plan: https://preprod.cardanoscan.io/transaction/c8bfa45c880608359e5b12aa784220b95214922f8e7f93b6707d4fb18f756732
+Main-plan cleanup payments: https://preprod.cardanoscan.io/transaction/c712105864b93bf12adf5557bb772a0a31e868290f80f4535da0e9fe6a6965db
+https://preprod.cardanoscan.io/transaction/30cd73e5435cb2787daf0d54fbcafa1145e23be7bb293cc30e5eaf408c6e2e3b
+https://preprod.cardanoscan.io/transaction/6a09eb2cc0c6f6dcd33daab6836bce9287199c078c41561451546806a2898307
+Daily-plan cleanup payments: https://preprod.cardanoscan.io/transaction/b6350aeee130f06450dfae025f5e57cd18f51978738edb7f9376888bf073251a
+https://preprod.cardanoscan.io/transaction/fdacf8fdd2d4b524a486f236941c1cbf8cbdeef71a12a8f77631dd7c94291de7
+https://preprod.cardanoscan.io/transaction/31ad79a501fa85b1927df829cb99fe05dc0a29ea2381c8cdfced356b16db820e
+
+All eight malicious transactions were rejected by the Preprod node. Full
+machine-readable results, including the rejection reasons and transaction
+hashes, are in deployments/preprod-attacks.json:
+
+Duplicate profile: https://preprod.cardanoscan.io/transaction/f2672800611a283a566b0a06ad66c0989b6e7cf2b359374cf0c0e23d3f17f60b
+Merchant fee hike: https://preprod.cardanoscan.io/transaction/27389e994479a01d2aa47a5a343a6f8683d97dcd0f3a8e25e6289bdb311c636a
+Merchant NFT theft: https://preprod.cardanoscan.io/transaction/7aeca2cc06fae28fbbc453fb68dc1d9b216a91b32a617291679226245b1d66ee
+Underpaid installment: https://preprod.cardanoscan.io/transaction/fed851076b8dc26b39bc00506f4b1d686fb4902149527779c54d1f59afd47285
+Two plans, one payment: https://preprod.cardanoscan.io/transaction/4fd5acba81fecdfa1947b3ceac712e8b463abac42b2cba2fc8daa1ef990925ab
+Pool drain: https://preprod.cardanoscan.io/transaction/3205c84d089140ac19ea7ea75be3bb265a0067254415d8a3ba263f6a6fe05015
+Erase debt: https://preprod.cardanoscan.io/transaction/3b576ee9e9c2c56a5d575ab7ec9fc506f18405c8aaf3834b13ee024250ff8b09
+Early write-off: https://preprod.cardanoscan.io/transaction/e5f945ef2615ce684ad2766f7bd931157d99975bdfcc2be683e47b62ca7da5b1
+
+Final on-chain state: profile at level 2, no open plans, main and daily
+credit usage at zero, pool unpaused, and pool outstanding at 0 fUSD.

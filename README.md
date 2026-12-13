@@ -50,7 +50,7 @@ provide.
 **Fundora** brings that model to Cardano:
 
 - **Buyers** pay a down payment (60% at the first level, down to 20%) and the
-  rest in 3 to 6 installments every 14 days, with **0% interest**.
+  rest in 3 to 6 installments every 15 days, with **0% interest**.
 - **Merchants** are paid the full price minus a merchant discount rate
   (3–6%), **in the same transaction** as the sale, and carry no collection risk.
 - **Anyone can be the bank**: a liquidity pool funds every purchase. Liquidity
@@ -73,7 +73,7 @@ provide.
 Revenue is the **merchant discount rate**, as with a card network, plus late
 fees; buyers never pay interest. Reference points from the Venezuelan market:
 MDR of 3% (groceries, pharmacies), 4% (general retail), 5% (restaurants), 6%
-(online), installments every 14 days, and loss rates around 2–2.5% when down
+(online), installments every 15 days, and loss rates around 2–2.5% when down
 payments and levels gate exposure. In a purchase of 150 at a 4% MDR, the pool
 advances 54 and collects 60: **+11% on capital in six weeks**, before losses.
 The protocol can take a share of the MDR as its fee; LP yield is the rest.
@@ -119,12 +119,12 @@ specification, with invariants and threat model, is in
 
 | | |
 |---|---|
-| Fundora script hash / policy id | [`6705299d7449b541465fa2f8cdedf1c3f662cdcb21fceb39ce61c921`](https://preprod.cardanoscan.io/tokenPolicy/6705299d7449b541465fa2f8cdedf1c3f662cdcb21fceb39ce61c921) |
-| Protocol address | [`addr_test1wpns22vaw3ym2s2xt7303n0d78plvckdevsle6eeeesujgguyttg8`](https://preprod.cardanoscan.io/address/addr_test1wpns22vaw3ym2s2xt7303n0d78plvckdevsle6eeeesujgguyttg8) |
+| Fundora script hash / policy id | [`7645d3f0d20d8d39f0abfbfdb6732ee79dbda9f5d67c7a95b47bf902`](https://preprod.cardanoscan.io/tokenPolicy/7645d3f0d20d8d39f0abfbfdb6732ee79dbda9f5d67c7a95b47bf902) |
+| Protocol address | [`addr_test1wpmyt5ls6gxc6w0s40almdnn9mnem0df7ht8c754k3aljqsfj4m2s`](https://preprod.cardanoscan.io/address/addr_test1wpmyt5ls6gxc6w0s40almdnn9mnem0df7ht8c754k3aljqsfj4m2s) |
 | Settings NFT policy id (contracts-library) | [`d7c2824e1418ff304f9f9939268e1e983381ef3d01cdfd1d3e9c3dc4`](https://preprod.cardanoscan.io/tokenPolicy/d7c2824e1418ff304f9f9939268e1e983381ef3d01cdfd1d3e9c3dc4) |
 | Settings address | [`addr_test1wrtu9qjwzsv07vz0n7vnjf5wr6vr8q0085qumlga86wrm3qn73f59`](https://preprod.cardanoscan.io/address/addr_test1wrtu9qjwzsv07vz0n7vnjf5wr6vr8q0085qumlga86wrm3qn73f59) |
 | fUSD test stablecoin policy id | `548efd1c49a211678880a081fa20bfc3668e3273864ab13c02b9aa2b` |
-| Reference script UTxO | [`f4769f1074ac568895ea7024517cc9e744468511e89731912a96b28f6bd4eb4b#0`](https://preprod.cardanoscan.io/transaction/f4769f1074ac568895ea7024517cc9e744468511e89731912a96b28f6bd4eb4b) |
+| Reference script UTxO | [`9ba77641b5d482b1ce7edc3dd9d4244e6e40deec8e9dfa9faf359005144fb10a#0`](https://preprod.cardanoscan.io/transaction/9ba77641b5d482b1ce7edc3dd9d4244e6e40deec8e9dfa9faf359005144fb10a) |
 
 The full record (seeds, admin key hash, reference script) is in
 [`deployments/preprod.json`](deployments/). The frontend reads it.
@@ -152,6 +152,12 @@ Blockfrost port key, `blockfrost1…`). Connect any CIP-30 wallet (Lace,
 Eternl…) on preprod with some test ADA from the
 [faucet](https://docs.cardano.org/cardano-testnets/tools/faucet), then press
 **Recargar** to mint test fUSD, open your profile, and finance a purchase.
+
+**Try a store order.** From **QR**, choose **Show an example QR** and scan it with a second phone, or select **Simulate scan** on the same device. The TechStore order opens in demo mode after you confirm it. In **Merchants**, each registered demo or Preprod store can display a reusable checkout QR or generate a fixed amount order with a 20 minute expiry. Live checkout uses CIP-30 and signs the FundOra transaction in your wallet. You can open the same order on another device using the link or QR in the wallet dialog.
+
+**Transfer ADA from an external wallet.** The connected wallet’s receive screen and the merchant’s Preprod QR dialog can display a [CIP-13](https://cips.cardano.org/cip/CIP-0013) transfer request. Use a wallet on the indicated network or copy the address. This transfers ADA separately from a FundOra purchase. An order link is a checkout request. Its reference and expiry are held in the URL, so it does not act as a signed invoice or enforce single use.
+
+The QR flows use [node-qrcode](https://github.com/soldair/node-qrcode) to encode links and [jsQR](https://github.com/cozmo/jsQR) to read them in the browser. Scanning starts only after you select the scanner and grant camera permission. It processes video frames on the device.
 
 **Identity verification.** With no setup, verification runs inside Fundora:
 document photos and a selfie liveness check on the device, simulated on

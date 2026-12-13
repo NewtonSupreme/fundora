@@ -27,9 +27,10 @@ p { font-size: 26px; line-height: 1.5; }
 .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
 .foot { position: absolute; left: 120px; right: 120px; bottom: 46px; display: flex; justify-content: space-between; align-items: center; font-size: 19px; color: var(--slate); }
 .dark .foot { color: rgba(255,255,255,.55); }
-.brand { display: flex; align-items: center; gap: 14px; font-family: "Poppins"; font-weight: 800; letter-spacing: .06em; color: var(--ink); font-size: 22px; }
-.dark .brand { color: #fff; }
-.mark { width: 48px; height: 32px; -webkit-mask: url(assets/mark.png) center/contain no-repeat; mask: url(assets/mark.png) center/contain no-repeat; background: linear-gradient(135deg,#5bffb7 0%,#1ee38a 45%,#0e9f5f 100%); }
+.brand { display: inline-flex; align-items: center; width: fit-content; padding: 8px 12px; border-radius: 7px; background: #10271e; }
+.brand img { display: block; width: auto; height: 22px; }
+.brand.cover { padding: 0; background: transparent; }
+.brand.cover img { height: 54px; }
 .hl { background: linear-gradient(transparent 60%, var(--neon) 60%, var(--neon) 90%, transparent 90%); padding: 0 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .dark .hl { background: none; color: var(--neon); padding: 0; }
 .card { background: #fff; border: 1.5px solid var(--mist); border-radius: 30px; padding: 40px; }
@@ -84,8 +85,8 @@ const lang = new URLSearchParams(location.search).get("lang") === "es" ? "es" : 
 document.documentElement.lang = lang;
 const t = (en, es) => (lang === "es" ? es : en);
 const D = (name, style) => `<img class="doodle" src="assets/doodles/${name}.svg" style="${style}" alt="">`;
-const TOTAL = 13;
-const foot = (n, label) => `<div class="foot"><div class="brand"><span class="mark"></span>FUNDORA</div><div>${label}</div><div class="mono">${String(n).padStart(2, "0")} / ${TOTAL}</div></div>`;
+const brand = (variant = "") => `<span class="brand ${variant}"><img src="assets/fundora-lockup.png" alt="FundOra" /></span>`;
+const foot = (n, label) => `<div class="foot">${brand()}<div>${label}</div><div class="mono">${String(n).padStart(2, "0")} / <span data-slide-total></span></div></div>`;
 const money = (n) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 
 const slides = [];
@@ -93,7 +94,7 @@ const slides = [];
 // 1 · cover
 slides.push(`
 <section class="slide dark">
-  <div class="brand" style="font-size:30px"><span class="mark" style="width:72px;height:48px"></span>FUNDORA</div>
+  ${brand("cover")}
   <div style="position:absolute;left:120px;top:250px;width:1100px">
     <p class="eyebrow">${t("Cardano DevX Hackathon 2026", "Cardano DevX Hackathon 2026")}</p>
     <h1 class="big" style="font-size:${lang === "es" ? 118 : 150}px">${t("Buy now.<br><span class='hl'>Pay smart.</span>", "Compra ahora.<br><span class='hl'>Paga inteligente.</span>")}</h1>
@@ -112,9 +113,7 @@ slides.push(`
       <div class="row" style="color:var(--slate);font-size:17px"><span>${t("Level 3 · Silver", "Nivel 3 · Plata")}</span><span>${t("Down 50%", "Inicial 50%")}</span></div>
       <div class="rule"></div>
       <div class="row" style="font-weight:700"><span><span class="n on">✓</span>${t("TODAY · down", "HOY · inicial")}</span><span>$349.50</span></div>
-      <div class="perf"></div><div class="row"><span><span class="n">1</span>${t("+14 DAYS", "+14 DÍAS")}</span><span>$116.50</span></div>
-      <div class="perf"></div><div class="row"><span><span class="n">2</span>${t("+28 DAYS", "+28 DÍAS")}</span><span>$116.50</span></div>
-      <div class="perf"></div><div class="row"><span><span class="n">3</span>${t("+42 DAYS", "+42 DÍAS")}</span><span>$116.50</span></div>
+      ${[15, 30, 45].map((days, index) => `<div class="perf"></div><div class="row"><span><span class="n">${index + 1}</span>${t(`+${days} DAYS`, `+${days} DÍAS`)}</span><span>$116.50</span></div>`).join("")}
       <div class="rule"></div>
       <div class="row"><span>${t("Interest", "Intereses")}</span><span>$0.00</span></div>
       <div class="row" style="font-weight:700;font-size:24px"><span>Total</span><span>$699.00</span></div>
@@ -145,7 +144,7 @@ slides.push(`
   <p class="eyebrow">${t("The solution", "La solución")}</p>
   <h2 style="font-size:70px;max-width:1600px">${t("Fundora: the installment model people already use, <span class='hl'>open and on-chain.</span>", "Fundora: el modelo de cuotas que la gente ya usa, <span class='hl'>abierto y on-chain.</span>")}</h2>
   <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:64px">
-    ${party("0%", t("Buyers", "Compradores"), t("Pay a down payment (60% down to 20% by level) and the rest in 3 to 6 installments every 14 days. Paying on time raises the line and earns cashback.", "Pagan una inicial (de 60% a 20% según el nivel) y el resto en 3 a 6 cuotas cada 14 días. Pagar a tiempo sube la línea y da cashback."))}
+    ${party("0%", t("Buyers", "Compradores"), t("Pay a down payment (60% down to 20% by level) and the rest in 3 to 6 installments every 15 days. Paying on time raises the line and earns cashback.", "Pagan una inicial (de 60% a 20% según el nivel) y el resto en 3 a 6 cuotas cada 15 días. Pagar a tiempo sube la línea y da cashback."))}
     ${party(t("Instant", "Al instante"), t("Merchants", "Comercios"), t("Receive the full price minus a 3–6% fee in the same transaction as the sale, and carry no collection risk.", "Reciben el precio completo menos una comisión de 3–6% en la misma transacción de la venta, sin riesgo de cobro."))}
     ${party(t("Real yield", "Rendimiento real"), t("Liquidity providers", "Proveedores de liquidez"), t("Fund a shared pool and earn from merchant fees and late fees through fLP shares. No lock-up.", "Financian un pool común y ganan con las comisiones y los recargos por mora a través de participaciones fLP. Sin bloqueo."))}
   </div>
@@ -382,7 +381,26 @@ slides.push(`
   ${foot(12, t("Roadmap", "Hoja de ruta"))}
 </section>`);
 
-// 13 · team and ask
+// 13 · LATAM
+slides.push(`
+<section class="slide dark">
+  <p class="eyebrow">LATAM</p>
+  <h2 style="font-size:82px">${t("The future of FundOra", "El futuro de FundOra")}</h2>
+  <div style="display:grid;grid-template-columns:1.65fr 1fr;gap:70px;margin-top:42px;align-items:center">
+    <figure style="overflow:hidden;border:1px solid #426456;border-radius:28px;background:#102129">
+      <img src="assets/latam-vision.svg" alt="${t("Latin American map with FundOra pins at reference cities", "Mapa de América Latina con pines FundOra en las ciudades de referencia")}" style="display:block;width:100%;height:570px;object-fit:contain"/>
+      <figcaption style="padding:16px 24px;border-top:1px solid #426456;color:#b4cdc0;font-size:19px">${t("Reference cities for a future expansion · Geography: Natural Earth", "Ciudades de referencia para una futura expansión · Cartografía: Natural Earth")}</figcaption>
+    </figure>
+    <div style="border-left:3px solid var(--neon);padding-left:38px">
+      <p class="big" style="font-size:104px;color:var(--neon)">347</p>
+      <h3>${t("brands listed by Cashea", "marcas en el directorio de Cashea")}</h3>
+      <p class="muted" style="font-size:25px;margin-top:22px">${t("The Venezuelan market shows how widely installment purchases can spread. FundOra envisions bringing on-chain installment plans to more of Latin America.", "El mercado venezolano muestra el alcance que pueden tener las compras en cuotas. FundOra propone llevar planes de pago en Cardano a más ciudades de América Latina.")}</p>
+      <a href="https://www.cashea.app/tiendas" style="display:inline-block;margin-top:22px;font-size:19px;color:#9cf6c1">${t("Cashea’s public directory", "Directorio público de Cashea")}</a>
+    </div>
+  </div>
+  ${foot(13, t("LATAM vision", "Visión LATAM"))}
+</section>`);
+
 slides.push(`
 <section class="slide dark">
   <p class="eyebrow">${t("Team and ask", "Equipo y lo que buscamos")}</p>
@@ -402,10 +420,11 @@ slides.push(`
   </div>
   <p class="mono" style="margin-top:56px;font-size:28px;color:var(--neon)">github.com/NewtonSupreme/fundora</p>
   ${D("dancing", "right:120px;bottom:80px;width:430px;filter:invert(1) hue-rotate(180deg)")}
-  ${foot(13, t("Thank you", "Gracias"))}
+  ${foot(14, t("Thank you", "Gracias"))}
 </section>`);
 
 document.getElementById("deck").innerHTML = slides.join("");
+document.querySelectorAll("[data-slide-total]").forEach((node) => { node.textContent = String(slides.length); });
 document.title = t("Fundora · Pitch", "Fundora · Pitch");
 </script>
 </body>
