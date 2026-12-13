@@ -4,14 +4,14 @@ use cardano/assets.{AssetName, Assets, PolicyId}
 use cardano/transaction.{OutputReference, Transaction, find_input}
 use fundora/levels
 use fundora/types.{
-  Daily, Line, Main, MerchantDatum, Plan, PlanDatum, PoolDatum, PoolState,
-  Profile, ProfileDatum,
+  Daily, Line, Main, Merchant, MerchantDatum, Node, NodeDatum, Plan, PlanDatum,
+  PoolDatum, PoolState, Profile, ProfileDatum,
 }
 use fundora/utils.{
   datum_of, holds, is_plan_name, is_protocol_output, lower_bound, lp_token,
-  merchant_name, merchant_prefix, minted, only_token, paid_to, plan_name,
-  pool_token, profile_name, protocol_address, script_inputs, signed_by,
-  the_input, the_output, value_continues,
+  merchant_name, merchant_prefix, minted, node_name, node_prefix, only_token,
+  paid_to, plan_name, pool_token, profile_name, protocol_address, script_inputs,
+  signed_by, the_input, the_output, value_continues,
 }
 use protocol_settings.{FundoraConfig}
 
@@ -202,8 +202,9 @@ pub fn pay(
     let demoted = levels.demote(profile.level)
     (levels.points_threshold(demoted), demoted)
   }
+  let used_after = used_on(profile, plan.line) - due
   let expected_profile = Profile {
-    ..with_used(profile, plan.line, used_on(profile, plan.line) - due),
+    ..with_used(profile, plan.line, used_after),
     points,
     level,
     active_plans: if is_last {
@@ -222,6 +223,11 @@ pub fn pay(
 
   and {
     holds(own.output.value, policy, plan.plan_id),
+    // The profile freed is the plan's buyer's, and its line never goes
+    // below zero.
+    profile.owner == plan.buyer,
+    due > 0,
+    used_after >= 0,
     // Either clearly on time or clearly late; never ambiguous.
     on_time || late,
     // The pool collects the installment (and any late fee).
@@ -274,12 +280,9 @@ pub fn write_off(
   let profile_in = the_input(tx.inputs, policy, profile_name(plan.buyer))
   expect PoolDatum(pool) = datum_of(pool_in.output)
   expect ProfileDatum(profile) = datum_of(profile_in.output)
+  let used_after = used_on(profile, plan.line) - plan.remaining
   let expected_profile = Profile {
-    ..with_used(
-      profile,
-      plan.line,
-      used_on(profile, plan.line) - plan.remaining,
-    ),
+    ..with_used(profile, plan.line, used_after),
     level: 1,
     points: 0,
     active_plans: profile.active_plans - 1,
@@ -291,6 +294,8 @@ pub fn write_off(
 
   and {
     holds(own.output.value, policy, plan.plan_id),
+    profile.owner == plan.buyer,
+    used_after >= 0,
     utils.starts_after(
       tx.validity_range,
       plan.next_due + levels.default_after_ms,
@@ -387,21 +392,27 @@ pub fn withdraw(
 
 // --------------------------------------------------------------- creation
 
-/// Mint the one pool NFT. One-shot: the `seed` UTxO must be spent.
+/// Mint the one pool NFT and the head of the profile registry. One-shot: the
+/// `seed` UTxO must be spent.
 pub fn init_pool(
   seed: OutputReference,
   policy: PolicyId,
   tx: Transaction,
 ) -> Bool {
   let pool_out = the_output(tx.outputs, policy, pool_token)
+  let head_out = the_output(tx.outputs, policy, node_prefix)
   and {
     list.any(tx.inputs, fn(input) { input.output_reference == seed }),
-    minted(tx, policy) == [Pair(pool_token, 1)],
+    // "POOL" sorts before "R".
+    minted(tx, policy) == [Pair(pool_token, 1), Pair(node_prefix, 1)],
     is_protocol_output(pool_out, policy),
     only_token(pool_out.value, policy, pool_token),
     datum_of(pool_out) == PoolDatum(
       PoolState { total_shares: 0, outstanding: 0 },
     ),
+    is_protocol_output(head_out, policy),
+    only_token(head_out.value, policy, node_prefix),
+    datum_of(head_out) == NodeDatum(Node { key: #"", next: None }),
   }
 }
 
@@ -429,7 +440,11 @@ pub fn register_merchant(
   }
 }
 
-/// A buyer opens their credit profile, at level 1 with nothing used.
+/// A buyer opens their credit profile, at level 1 with nothing used, and
+/// joins the registry. The one protocol input is the registry node that
+/// precedes the owner: its key sorts below the owner and its successor (if
+/// any) above, so no node, and therefore no profile, exists for that owner
+/// yet. One wallet, one profile.
 pub fn open_profile(
   params: Params,
   policy: PolicyId,
@@ -439,11 +454,30 @@ pub fn open_profile(
   let cfg = config(params, tx)
   let name = profile_name(owner)
   let profile_out = the_output(tx.outputs, policy, name)
+  expect [node_in] = script_inputs(tx, policy)
+  expect NodeDatum(node) = datum_of(node_in.output)
+  let node_out = the_output(tx.outputs, policy, node_name(node.key))
+  let new_node_out = the_output(tx.outputs, policy, node_name(owner))
   and {
     !cfg.paused,
     bytearray.length(owner) == 28,
     signed_by(tx, owner),
-    minted(tx, policy) == [Pair(name, 1)],
+    // "P" ++ owner sorts before "R" ++ owner.
+    minted(tx, policy) == [Pair(name, 1), Pair(node_name(owner), 1)],
+    // The owner fits strictly between the node and its successor.
+    holds(node_in.output.value, policy, node_name(node.key)),
+    bytearray.compare(node.key, owner) == Less,
+    when node.next is {
+      None -> True
+      Some(next) -> bytearray.compare(owner, next) == Less
+    },
+    // The node now points at the owner, who points at the old successor.
+    is_protocol_output(node_out, policy),
+    value_continues(node_out.value, node_in.output.value),
+    datum_of(node_out) == NodeDatum(Node { ..node, next: Some(owner) }),
+    is_protocol_output(new_node_out, policy),
+    only_token(new_node_out.value, policy, node_name(owner)),
+    datum_of(new_node_out) == NodeDatum(Node { key: owner, next: node.next }),
     is_protocol_output(profile_out, policy),
     only_token(profile_out.value, policy, name),
     datum_of(profile_out) == ProfileDatum(
@@ -535,7 +569,45 @@ pub fn admin_burn(params: Params, policy: PolicyId, tx: Transaction) -> Bool {
   }
 }
 
-/// Merchant registry entries change only with the admin's signature.
-pub fn admin_signed(params: Params, tx: Transaction) -> Bool {
-  signed_by(tx, config(params, tx).admin)
+/// A registry node is spent only to insert a profile after it: the
+/// OpenProfile mint validates the insertion.
+pub fn profile_opened(tx: Transaction, policy: PolicyId) -> Bool {
+  list.any(
+    minted(tx, policy),
+    fn(pair) {
+      let Pair(name, quantity) = pair
+      quantity == 1 && bytearray.starts_with(name, node_prefix) && bytearray.length(
+        name,
+      ) == 29
+    },
+  )
+}
+
+/// The admin updates or removes a merchant. Removing burns its NFT; updating
+/// keeps the NFT alone at the protocol address, with the same merchant id
+/// and a fee of at most 10%.
+pub fn admin_update(
+  params: Params,
+  policy: PolicyId,
+  merchant: Merchant,
+  tx: Transaction,
+) -> Bool {
+  let name = merchant_name(merchant.merchant_id)
+  let removed = list.has(minted(tx, policy), Pair(name, -1))
+  and {
+    signed_by(tx, config(params, tx).admin),
+    if removed {
+      True
+    } else {
+      let merchant_out = the_output(tx.outputs, policy, name)
+      expect MerchantDatum(updated) = datum_of(merchant_out)
+      and {
+        is_protocol_output(merchant_out, policy),
+        only_token(merchant_out.value, policy, name),
+        updated.merchant_id == merchant.merchant_id,
+        updated.fee_bps >= 0,
+        updated.fee_bps <= 1_000,
+      }
+    },
+  }
 }

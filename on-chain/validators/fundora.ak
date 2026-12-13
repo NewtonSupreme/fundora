@@ -3,16 +3,16 @@ use cardano/assets.{AssetName, PolicyId}
 use cardano/transaction.{OutputReference, Transaction, find_input}
 use fundora/logic.{Params}
 use fundora/types.{
-  AdminBurn, AdminUpdate, BurnPlan, Deposit, FundoraDatum, InitPool,
-  MerchantDatum, MintAction, MintShares, OpenPlan, OpenProfile, Pay, PlanDatum,
-  PoolDatum, ProfileDatum, RegisterMerchant, SpendAction, ViaPlan, ViaPurchase,
-  Withdraw, WriteOff,
+  AdminBurn, AdminUpdate, BurnPlan, Deposit, FundoraDatum, InitPool, Link,
+  MerchantDatum, MintAction, MintShares, NodeDatum, OpenPlan, OpenProfile, Pay,
+  PlanDatum, PoolDatum, ProfileDatum, RegisterMerchant, SpendAction, ViaPlan,
+  ViaPurchase, Withdraw, WriteOff,
 }
 
 // Fundora: buy now, pay later on Cardano.
 //
 // One script, two purposes sharing one hash: its minting policy issues the
-// protocol NFTs (pool, merchants, profiles, plans) and the fLP liquidity
+// protocol NFTs (pool, merchants, profiles, plans, registry nodes) and the fLP liquidity
 // share; its spending validator guards the UTxOs those NFTs authenticate.
 // The rules live in lib/fundora/logic.ak; this file only dispatches.
 //
@@ -85,9 +85,14 @@ validator fundora(
           WriteOff -> logic.write_off(policy, own_ref, plan, tx)
           _ -> False
         }
-      MerchantDatum(_) ->
+      MerchantDatum(merchant) ->
         when redeemer is {
-          AdminUpdate -> logic.admin_signed(params, tx)
+          AdminUpdate -> logic.admin_update(params, policy, merchant, tx)
+          _ -> False
+        }
+      NodeDatum(_) ->
+        when redeemer is {
+          Link -> logic.profile_opened(tx, policy)
           _ -> False
         }
     }

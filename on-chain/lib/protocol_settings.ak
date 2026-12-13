@@ -27,7 +27,7 @@ pub type FundoraConfig {
   paused: Bool,
   /// Key that approves merchants (KYB) and manages the merchant registry.
   admin: VerificationKeyHash,
-  /// Time between installments, in milliseconds (14 days on preprod).
+  /// Time between installments, in milliseconds (15 days on preprod).
   interval_ms: Int,
   /// Extra time after a due date before a payment counts as late.
   grace_ms: Int,

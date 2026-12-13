@@ -36,3 +36,5 @@ frontend/.data/
 .wrangler/
 frontend/.wrangler/
 frontend/.dev.vars
+
+.agents/

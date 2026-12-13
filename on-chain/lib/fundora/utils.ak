@@ -22,6 +22,9 @@ pub const plan_prefix: ByteArray = "L"
 
 pub const merchant_prefix: ByteArray = "M"
 
+/// Registry nodes: "R" ++ owner key hash; the head is "R" alone.
+pub const node_prefix: ByteArray = "R"
+
 /// All protocol UTxOs live at the script's enterprise address (no stake part),
 /// so continuing outputs can be pinned to one exact address.
 pub fn protocol_address(policy: PolicyId) -> Address {
@@ -30,6 +33,10 @@ pub fn protocol_address(policy: PolicyId) -> Address {
 
 pub fn profile_name(owner: ByteArray) -> AssetName {
   bytearray.concat(profile_prefix, owner)
+}
+
+pub fn node_name(key: ByteArray) -> AssetName {
+  bytearray.concat(node_prefix, key)
 }
 
 pub fn merchant_name(merchant_id: ByteArray) -> AssetName {

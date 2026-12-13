@@ -110,6 +110,11 @@ pub fn the_plan_id() -> ByteArray {
   plan_name(profile_ref())
 }
 
+/// Another plan NFT name, from a different seed.
+pub fn plan_name_of(byte: ByteArray) -> ByteArray {
+  plan_name(oref(byte, 0))
+}
+
 pub fn merchant_address() -> Address {
   address.from_verification_key(merchant_owner)
 }

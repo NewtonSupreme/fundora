@@ -63,6 +63,15 @@ pub type Plan {
   late_fee_bps: Int,
 }
 
+/// A node of the profile registry: an on-chain linked list of every profile
+/// owner, sorted by key hash. The head (empty key) is created with the pool;
+/// opening a profile inserts its owner after the node that precedes it, which
+/// proves no profile exists yet for that wallet.
+pub type Node {
+  key: ByteArray,
+  next: Option<ByteArray>,
+}
+
 /// Every UTxO at the Fundora script address carries one of these, next to the
 /// protocol NFT that authenticates it.
 pub type FundoraDatum {
@@ -70,15 +79,17 @@ pub type FundoraDatum {
   MerchantDatum(Merchant)
   ProfileDatum(Profile)
   PlanDatum(Plan)
+  NodeDatum(Node)
 }
 
 /// Redeemer of the Fundora minting policy.
 pub type MintAction {
-  /// Mint the unique pool NFT (one-shot: spends the `pool_seed` UTxO).
+  /// Mint the unique pool NFT and the head of the profile registry
+  /// (one-shot: spends the `pool_seed` UTxO).
   InitPool
   /// Admin approves a merchant and mints its registry NFT.
   RegisterMerchant { merchant_id: ByteArray }
-  /// A buyer opens their credit profile at level 1.
+  /// A buyer opens their credit profile at level 1 and joins the registry.
   OpenProfile { owner: VerificationKeyHash }
   /// A purchase: mint the plan NFT, pay the merchant from the pool.
   OpenPlan
@@ -106,4 +117,7 @@ pub type SpendAction {
   WriteOff
   /// Merchant: update or remove, admin only.
   AdminUpdate
+  /// Registry node: spent to insert a new owner after it (validated by the
+  /// OpenProfile mint).
+  Link
 }

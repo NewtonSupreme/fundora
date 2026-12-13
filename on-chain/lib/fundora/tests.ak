@@ -1,5 +1,6 @@
+use aiken/collection/list
 use cardano/assets.{add, from_asset, zero}
-use cardano/transaction.{Transaction, placeholder}
+use cardano/transaction.{Input, Transaction, placeholder}
 use fundora/fixtures.{
   admin, buyer, buyer_address, day, fresh_profile, from, grace_ms, interval_ms,
   lp_value, merchant, merchant_address, merchant_id, merchant_input, now, params,
@@ -10,9 +11,12 @@ use fundora/fixtures.{
 use fundora/levels.{unit}
 use fundora/logic
 use fundora/types.{
-  Daily, Main, Merchant, MerchantDatum, Plan, PoolState, Profile, ProfileDatum,
+  Daily, Main, Merchant, MerchantDatum, Node, NodeDatum, Plan, PoolState,
+  Profile, ProfileDatum,
 }
-use fundora/utils.{lp_token, merchant_name, pool_token, profile_name}
+use fundora/utils.{
+  lp_token, merchant_name, node_name, node_prefix, pool_token, profile_name,
+}
 
 // Every action has one test where all conditions hold, then one `fail` test
 // per guard, each breaking exactly one condition: proof that every guard
@@ -252,6 +256,9 @@ type Payment {
   inflate_points: Int,
   keep_plan_open: Bool,
   second_profile: Bool,
+  foreign_profile: Bool,
+  negative_line: Bool,
+  second_plan: Bool,
 }
 
 fn on_time(paid_before: Int) -> Payment {
@@ -264,6 +271,9 @@ fn on_time(paid_before: Int) -> Payment {
     inflate_points: 0,
     keep_plan_open: False,
     second_profile: False,
+    foreign_profile: False,
+    negative_line: False,
+    second_plan: False,
   }
 }
 
@@ -300,8 +310,17 @@ fn pay_tx(p: Payment) -> Transaction {
   }
   let profile = Profile {
     ..fresh_profile(1),
+    owner: if p.foreign_profile {
+      fixtures.merchant_owner
+    } else {
+      buyer
+    },
     points: 60,
-    used_main: plan.remaining,
+    used_main: if p.negative_line {
+      due - 1
+    } else {
+      plan.remaining
+    },
     active_plans: 1,
   }
   let (points, level) = if p.late {
@@ -312,7 +331,7 @@ fn pay_tx(p: Payment) -> Transaction {
   }
   let new_profile = Profile {
     ..profile,
-    used_main: plan.remaining - due,
+    used_main: profile.used_main - due,
     points,
     level,
     active_plans: if is_last {
@@ -351,15 +370,32 @@ fn pay_tx(p: Payment) -> Transaction {
         ),
       },
     ]
+  } else if p.second_plan {
+    // A second plan of the same buyer, hoping one pool output settles both.
+    let other = Plan { ..plan, plan_id: fixtures.plan_name_of(#"0a") }
+    [
+      Input {
+        output_reference: fixtures.oref(#"0a", 0),
+        output: protocol_output(
+          fixtures.nft_value(other.plan_id),
+          types.PlanDatum(other),
+        ),
+      },
+    ]
   } else {
     []
   }
+  // The profile NFT is the buyer's; a foreign profile only changes the datum.
+  let profile_nft = fixtures.nft_value(profile_name(buyer))
   Transaction {
     ..placeholder,
     inputs: [
       plan_input(plan),
       pool_input(500 * unit, pool_state),
-      profile_input(profile),
+      Input {
+        output_reference: fixtures.profile_ref(),
+        output: protocol_output(profile_nft, ProfileDatum(profile)),
+      },
       wallet_input(due + fee),
       ..extra_inputs
     ],
@@ -368,7 +404,7 @@ fn pay_tx(p: Payment) -> Transaction {
         500 * unit + due + fee - p.pool_short,
         PoolState { ..pool_state, outstanding: pool_state.outstanding - due },
       ),
-      profile_output(new_profile),
+      protocol_output(profile_nft, ProfileDatum(new_profile)),
       ..plan_outputs
     ],
     mint: if is_last && !p.keep_plan_open {
@@ -422,6 +458,20 @@ test last_installment_must_burn() fail {
 
 test extra_protocol_input_fails() fail {
   pay(Payment { ..on_time(0), second_profile: True })
+}
+
+// --------------------------------------------------- attacks on payments
+
+test attack_pay_with_someone_elses_profile_fails() fail {
+  pay(Payment { ..on_time(0), foreign_profile: True })
+}
+
+test attack_pay_driving_the_line_negative_fails() fail {
+  pay(Payment { ..on_time(0), negative_line: True })
+}
+
+test attack_two_plans_one_payment_fails() fail {
+  pay(Payment { ..on_time(0), second_plan: True })
 }
 
 test points_lift_level_after_good_history() {
@@ -612,7 +662,17 @@ test withdraw_works_while_paused() {
 
 // ============================================================== creation
 
-fn init_tx(with_seed: Bool) -> Transaction {
+fn init_tx(with_seed: Bool, head: Bool) -> Transaction {
+  let head_outputs = if head {
+    [
+      protocol_output(
+        fixtures.nft_value(node_prefix),
+        NodeDatum(Node { key: #"", next: None }),
+      ),
+    ]
+  } else {
+    []
+  }
   Transaction {
     ..placeholder,
     inputs: if with_seed {
@@ -620,17 +680,28 @@ fn init_tx(with_seed: Bool) -> Transaction {
     } else {
       []
     },
-    outputs: [pool_output(0, PoolState { total_shares: 0, outstanding: 0 })],
-    mint: from_asset(policy, pool_token, 1),
+    outputs: [
+      pool_output(0, PoolState { total_shares: 0, outstanding: 0 }),
+      ..head_outputs
+    ],
+    mint: if head {
+      from_asset(policy, pool_token, 1) |> add(policy, node_prefix, 1)
+    } else {
+      from_asset(policy, pool_token, 1)
+    },
   }
 }
 
 test init_pool_with_seed() {
-  logic.init_pool(fixtures.wallet_ref(), policy, init_tx(True))
+  logic.init_pool(fixtures.wallet_ref(), policy, init_tx(True, True))
 }
 
 test init_pool_without_seed_fails() fail {
-  logic.init_pool(fixtures.wallet_ref(), policy, init_tx(False))
+  logic.init_pool(fixtures.wallet_ref(), policy, init_tx(False, True))
+}
+
+test init_pool_needs_registry_head() fail {
+  logic.init_pool(fixtures.wallet_ref(), policy, init_tx(True, False))
 }
 
 fn register_tx(signed: Bool, fee_bps: Int) -> Transaction {
@@ -675,19 +746,78 @@ test register_merchant_caps_fee() fail {
   )
 }
 
-fn profile_tx(signed: Bool, level: Int) -> Transaction {
+/// Knobs for opening the buyer's profile. The honest case inserts the buyer
+/// right after the registry head, into an empty registry.
+type Join {
+  signed: Bool,
+  level: Int,
+  // The node spent: its key and successor.
+  key: ByteArray,
+  next: Option<ByteArray>,
+  // What the spent node points at afterwards (None: the buyer, as it should).
+  relink: Option<Option<ByteArray>>,
+  with_node: Bool,
+  extra_node: Bool,
+}
+
+fn good_join() -> Join {
+  Join {
+    signed: True,
+    level: 1,
+    key: #"",
+    next: None,
+    relink: None,
+    with_node: True,
+    extra_node: False,
+  }
+}
+
+fn node_input(key: ByteArray, next: Option<ByteArray>, byte: ByteArray) -> Input {
+  Input {
+    output_reference: fixtures.oref(byte, 0),
+    output: protocol_output(
+      fixtures.nft_value(node_name(key)),
+      NodeDatum(Node { key, next }),
+    ),
+  }
+}
+
+fn profile_tx(j: Join) -> Transaction {
   let name = profile_name(buyer)
+  let relinked = when j.relink is {
+    Some(next) -> next
+    None -> Some(buyer)
+  }
+  let spent = if j.with_node {
+    [node_input(j.key, j.next, #"0b")]
+  } else {
+    []
+  }
+  let extra = if j.extra_node {
+    [node_input(admin, None, #"0c")]
+  } else {
+    []
+  }
   Transaction {
     ..placeholder,
+    inputs: [wallet_input(0), ..list.concat(spent, extra)],
     reference_inputs: [settings_input(False)],
     outputs: [
       protocol_output(
         fixtures.nft_value(name),
-        ProfileDatum(Profile { ..fresh_profile(1), level }),
+        ProfileDatum(Profile { ..fresh_profile(1), level: j.level }),
+      ),
+      protocol_output(
+        fixtures.nft_value(node_name(j.key)),
+        NodeDatum(Node { key: j.key, next: relinked }),
+      ),
+      protocol_output(
+        fixtures.nft_value(node_name(buyer)),
+        NodeDatum(Node { key: buyer, next: j.next }),
       ),
     ],
-    mint: from_asset(policy, name, 1),
-    extra_signatories: if signed {
+    mint: from_asset(policy, name, 1) |> add(policy, node_name(buyer), 1),
+    extra_signatories: if j.signed {
       [buyer]
     } else {
       []
@@ -695,16 +825,142 @@ fn profile_tx(signed: Bool, level: Int) -> Transaction {
   }
 }
 
+fn join(j: Join) -> Bool {
+  logic.open_profile(params(), policy, buyer, profile_tx(j))
+}
+
 test open_profile_at_level_one() {
-  logic.open_profile(params(), policy, buyer, profile_tx(True, 1))
+  join(good_join())
+}
+
+test open_profile_between_two_owners() {
+  // admin (ad..) < buyer (b0..) < merchant owner (c0..)
+  join(Join { ..good_join(), key: admin, next: Some(fixtures.merchant_owner) })
 }
 
 test open_profile_needs_owner_signature() fail {
-  logic.open_profile(params(), policy, buyer, profile_tx(False, 1))
+  join(Join { ..good_join(), signed: False })
 }
 
 test open_profile_cannot_start_higher() fail {
-  logic.open_profile(params(), policy, buyer, profile_tx(True, 6))
+  join(Join { ..good_join(), level: 6 })
+}
+
+// --------------------------------------------- attacks on the registry
+
+test attack_duplicate_profile_fails() fail {
+  // The buyer is already registered: inserting after the node that holds the
+  // buyer's own key is the only place left, and the key is not below.
+  join(Join { ..good_join(), key: buyer, next: None })
+}
+
+test attack_duplicate_profile_before_existing_fails() fail {
+  // ...nor right before it: the successor would be the buyer itself.
+  join(Join { ..good_join(), key: admin, next: Some(buyer) })
+}
+
+test attack_insert_out_of_order_fails() fail {
+  // The successor sorts below the buyer: the list would lose its order.
+  join(Join { ..good_join(), key: #"", next: Some(admin) })
+}
+
+test attack_profile_without_registry_fails() fail {
+  join(Join { ..good_join(), with_node: False })
+}
+
+test attack_spending_two_nodes_fails() fail {
+  join(Join { ..good_join(), extra_node: True })
+}
+
+test attack_node_dropping_its_successor_fails() fail {
+  // The spent node must point at the new owner, not skip or cut the list.
+  join(
+    Join {
+      ..good_join(),
+      key: admin,
+      next: Some(fixtures.merchant_owner),
+      relink: Some(None),
+    },
+  )
+}
+
+test node_spend_needs_a_new_profile() {
+  !logic.profile_opened(
+    Transaction { ..placeholder, mint: from_asset(policy, the_plan_id(), 1) },
+    policy,
+  ) && logic.profile_opened(profile_tx(good_join()), policy)
+}
+
+// -------------------------------------------- attacks on merchant updates
+
+fn update_tx(
+  fee_bps: Int,
+  id: ByteArray,
+  to_wallet: Bool,
+  signed: Bool,
+) -> Transaction {
+  let name = merchant_name(merchant_id)
+  let updated = Merchant { ..merchant(), fee_bps, merchant_id: id }
+  Transaction {
+    ..placeholder,
+    inputs: [merchant_input(merchant())],
+    reference_inputs: [settings_input(False)],
+    outputs: [
+      if to_wallet {
+        transaction.Output {
+          ..wallet_output(fixtures.merchant_address(), 0),
+          value: fixtures.nft_value(name),
+        }
+      } else {
+        protocol_output(fixtures.nft_value(name), MerchantDatum(updated))
+      },
+    ],
+    extra_signatories: if signed {
+      [admin]
+    } else {
+      []
+    },
+  }
+}
+
+fn update(tx: Transaction) -> Bool {
+  logic.admin_update(params(), policy, merchant(), tx)
+}
+
+test admin_updates_merchant_fee() {
+  update(update_tx(250, merchant_id, False, True))
+}
+
+test admin_removes_merchant() {
+  update(
+    Transaction {
+      ..placeholder,
+      inputs: [merchant_input(merchant())],
+      reference_inputs: [settings_input(False)],
+      mint: from_asset(policy, merchant_name(merchant_id), -1),
+      extra_signatories: [admin],
+    },
+  )
+}
+
+test attack_merchant_update_without_admin_fails() fail {
+  update(update_tx(250, merchant_id, False, False))
+}
+
+test attack_merchant_fee_above_ten_percent_fails() fail {
+  update(update_tx(1_001, merchant_id, False, True))
+}
+
+test attack_merchant_negative_fee_fails() fail {
+  update(update_tx(-1, merchant_id, False, True))
+}
+
+test attack_merchant_nft_taken_out_fails() fail {
+  update(update_tx(400, merchant_id, True, True))
+}
+
+test attack_merchant_id_swapped_fails() fail {
+  update(update_tx(400, "otherstore", False, True))
 }
 
 // ============================================================ delegation
