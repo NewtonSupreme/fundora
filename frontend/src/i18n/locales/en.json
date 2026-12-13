@@ -2030,5 +2030,7 @@
   "Rendimiento 21.6% APR y custodia propia": "21.6% APR yield & self-custody",
   "Aporta liquidez al pool sin bloqueos cuando quieras. Tus claves privadas nunca abandonan tu wallet CIP-30.": "Supply liquidity to the pool with no lock-ups anytime. Your private keys never leave your CIP-30 wallet.",
   "¡Entendido!": "Got it!",
-  "Dirección de tu Wallet": "Your Wallet Address"
+  "Dirección de tu Wallet": "Your Wallet Address",
+  "Estimado mensual": "Est. monthly",
+  "Proyección anual": "Yearly projection"
 }

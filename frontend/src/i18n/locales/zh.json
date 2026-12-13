@@ -2030,5 +2030,7 @@
   "Rendimiento 21.6% APR y custodia propia": "21.6% 年化收益与自主托管",
   "Aporta liquidez al pool sin bloqueos cuando quieras. Tus claves privadas nunca abandonan tu wallet CIP-30.": "随时向流动性池提供无锁仓资金，你的私钥永不离开 CIP-30 钱包。",
   "¡Entendido!": "知道了！",
-  "Dirección de tu Wallet": "你的钱包地址"
+  "Dirección de tu Wallet": "你的钱包地址",
+  "Estimado mensual": "预计月收益",
+  "Proyección anual": "预计年收益"
 }
