@@ -7,6 +7,7 @@ import { ada, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
 import { CATEGORY_ICON, Doodle, type DoodleName, LevelBadge, MerchantLogo, ProductPhoto } from "./Art";
 import { Avatar } from "./Avatar";
+import { useUserAvatar } from "../lib/userAvatar";
 import {
   type AppIcon,
   ArrowRight,
@@ -546,6 +547,7 @@ function WalletBalanceCarousel({ nav }: { nav: Nav }) {
 
 export function ProfileCard({ nav }: { nav: Nav }) {
   const { wallet, profile, keyHash, demo } = useFundora();
+  const { displayName } = useUserAvatar();
   const p = profile?.profile;
   const level = p?.level ?? 1;
   const info = levelInfo(level);
@@ -555,10 +557,12 @@ export function ProfileCard({ nav }: { nav: Nav }) {
   return (
     <div className="card flex flex-col gap-4 p-5">
       <div className="flex items-center gap-3">
-        <Avatar seed={keyHash} size={52} />
+        <button onClick={() => nav.go("configuracion")} aria-label={tt("Cambiar foto de perfil")} className="shrink-0 rounded-full transition hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neon/40">
+          <Avatar seed={keyHash} size={52} />
+        </button>
         <div className="min-w-0">
           <p className="text-[13px] text-slate">{tt("Hola")}</p>
-          <p className="truncate font-display text-[19px] font-bold leading-tight">{wallet ? (demo ? "Carlos" : wallet.name) : tt("Bienvenido")}</p>
+          <p className="truncate font-display text-[19px] font-bold leading-tight">{displayName || (wallet ? (demo ? "Carlos" : wallet.name) : tt("Bienvenido"))}</p>
         </div>
       </div>
       <div className="rounded-[1.1rem] border border-mist p-4">

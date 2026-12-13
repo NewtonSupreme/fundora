@@ -1,6 +1,7 @@
 import { ExternalLink } from "../components/icons";
 
 import { PageHeader, Panel, SectionTitle } from "../components/ui";
+import { AvatarPicker } from "../components/AvatarPicker";
 import { DEPLOYMENT, explorerAddress, explorerPolicy, explorerTx, NETWORK } from "../lib/chain";
 import { useFundora } from "../lib/store";
 import { locale, LOCALES, setLocale, tt } from "../i18n";
@@ -30,6 +31,7 @@ export function SettingsPage() {
     <>
       <PageHeader doodle="plant" title={tt("Configuración")} subtitle={tt("La red, el proveedor y los contratos que usa esta app. Todo es público y verificable.")} />
       <Panel>
+        <AvatarPicker />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <Info label={tt("Red")} value={NETWORK} />
           <Info label={tt("Proveedor de datos")} value={providerName} />

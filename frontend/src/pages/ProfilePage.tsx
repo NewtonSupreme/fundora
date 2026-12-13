@@ -29,10 +29,12 @@ import { NETWORK_LABEL } from "../lib/chain";
 import { shortHash } from "../lib/format";
 import { useFundora } from "../lib/store";
 import { tt } from "../i18n";
+import { useUserAvatar } from "../lib/userAvatar";
 
 /** "Perfil": the phone's home for everything that is not shopping or paying. */
 export function ProfilePage({ nav }: { nav: Nav }) {
   const { wallet, profile, keyHash, address, disconnect, demo } = useFundora();
+  const { displayName } = useUserAvatar();
   const p = profile?.profile;
   const level = p?.level ?? 1;
   const info = levelInfo(level);
@@ -63,10 +65,12 @@ export function ProfilePage({ nav }: { nav: Nav }) {
       <div className="flex items-center justify-between gap-4 pt-1">
         <div className="min-w-0">
           <p className="text-[19px] text-slate">{tt("Hola")}</p>
-          <h1 className="truncate font-display text-[34px] font-bold leading-tight tracking-tight">{wallet ? (demo ? "Carlos" : wallet.name) : tt("Bienvenido")}</h1>
+          <h1 className="truncate font-display text-[34px] font-bold leading-tight tracking-tight">{displayName || (wallet ? (demo ? "Carlos" : wallet.name) : tt("Bienvenido"))}</h1>
           {address && <p className="mt-0.5 truncate text-[13px] text-slate">{address.startsWith("addr") ? shortHash(address, 12, 6) : address}</p>}
         </div>
-        <Avatar seed={keyHash} size={64} />
+        <button onClick={() => nav.go("configuracion")} aria-label={tt("Cambiar foto de perfil")} className="shrink-0 rounded-full transition hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neon/40">
+          <Avatar seed={keyHash} size={64} />
+        </button>
       </div>
 
       <div className="grid grid-cols-3 gap-3">

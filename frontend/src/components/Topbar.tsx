@@ -5,7 +5,6 @@ import type { Nav } from "../App";
 import { NETWORK_LABEL } from "../lib/chain";
 import { ada, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
-import { LevelBadge } from "./Art";
 import { Avatar } from "./Avatar";
 import { Bell, ChevronRight, HelpCircle, Search, WalletCards } from "./icons";
 import { tt } from "../i18n";
@@ -66,8 +65,8 @@ export function Topbar({ nav }: { nav: Nav }) {
   );
 
   const levelPill = (
-    <button onClick={() => (wallet ? nav.go("club") : nav.openWallet())} className={`${pill} pl-1.5`} aria-label={level ? tt("Nivel {0}, ver Fundora Club", level) : tt("Conectar wallet")}>
-      {level ? <LevelBadge level={level} size={34} /> : <Avatar seed={keyHash} size={34} />}
+    <button onClick={() => (wallet ? nav.go("configuracion") : nav.openWallet())} className={`${pill} pl-1.5`} aria-label={wallet ? (level ? tt("Nivel {0}, cambiar foto de perfil", level) : tt("Cambiar foto de perfil")) : tt("Conectar wallet")}>
+      <Avatar seed={keyHash} size={34} />
       <span className="whitespace-nowrap">{level ? tt("Nivel {0}", level) : wallet ? tt("Mi perfil") : tt("Ingresar")}</span>
       {level && <span className="hidden text-slate xl:inline">· {LEVEL_NAMES[level - 1]}</span>}
     </button>

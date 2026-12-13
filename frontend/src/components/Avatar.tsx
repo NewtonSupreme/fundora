@@ -1,21 +1,38 @@
-import { asset } from "../lib/catalog";
-/** A photo for the demo persona when no wallet is connected; a key-derived avatar otherwise. */
-import { DEMO_KEY } from "../lib/demo";
+import { useState } from "react";
 
-export function Avatar({ seed, size = 48 }: { seed: string | null; size?: number }) {
-  if (!seed || seed === DEMO_KEY) {
-    return <img src={asset("img/avatar.jpg")} alt="" style={{ width: size, height: size }} className="rounded-full object-cover ring-2 ring-white" />;
+import { dicebearUrl, initialsOf, useUserAvatar } from "../lib/userAvatar";
+
+/**
+ * The visitor's profile picture: the illustrated avatar they picked in
+ * Configuración, an uploaded photo, or their initials. Before any choice it is
+ * a crisp illustrated DiceBear avatar (never the old demo photo), and if the
+ * image cannot load it falls back to emerald initials instead of a broken image.
+ */
+export function Avatar({ seed: _seed, size = 48 }: { seed: string | null; size?: number }) {
+  const { avatar, displayName } = useUserAvatar();
+  const [failed, setFailed] = useState<string | null>(null);
+  const src =
+    avatar.mode === "upload" ? avatar.dataUrl! : avatar.mode === "dicebear" ? dicebearUrl(avatar.style!, avatar.seed!) : null;
+
+  if (src && failed !== src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        onError={() => setFailed(src)}
+        style={{ width: size, height: size }}
+        className="shrink-0 rounded-full bg-mint object-cover ring-2 ring-white"
+      />
+    );
   }
-  const hue = parseInt(seed.slice(0, 4), 16) % 360;
-  const cells = Array.from({ length: 25 }, (_, i) => {
-    const col = i % 5;
-    const row = Math.floor(i / 5);
-    const mirror = col > 2 ? 4 - col : col;
-    return parseInt(seed[(row * 3 + mirror) % seed.length]!, 16) % 2 === 0;
-  });
   return (
-    <svg width={size} height={size} viewBox="0 0 5 5" className="rounded-full ring-2 ring-white" style={{ background: `hsl(${hue} 45% 14%)` }} aria-hidden>
-      {cells.map((on, i) => on && <rect key={i} x={i % 5} y={Math.floor(i / 5)} width="1.02" height="1.02" fill={`hsl(${(hue + 140) % 360} 80% 55%)`} />)}
-    </svg>
+    <span
+      aria-hidden
+      style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.36)) }}
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#1ee38a_0%,#0b7a47_100%)] font-display font-bold leading-none text-white ring-2 ring-white"
+    >
+      {initialsOf(displayName || "Fundora")}
+    </span>
   );
 }
