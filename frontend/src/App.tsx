@@ -24,6 +24,7 @@ import { FinancingPage } from "./pages/FinancingPage";
 import { HomePage } from "./pages/HomePage";
 import { InstallmentsPage } from "./pages/InstallmentsPage";
 import { InvestPage } from "./pages/InvestPage";
+import { LoansPage } from "./pages/LoansPage";
 import { MerchantsPage } from "./pages/MerchantsPage";
 import { ModalitiesPage } from "./pages/ModalitiesPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
@@ -46,6 +47,7 @@ export type Page =
   | "comercios"
   | "club"
   | "invertir"
+  | "prestamos"
   | "actividad"
   | "wallet"
   | "configuracion"
@@ -82,7 +84,7 @@ const readHash = (): { page: Page; query: string } => {
   const page = (q < 0 ? raw : raw.slice(0, q)) || "inicio";
   const query = q < 0 ? "" : raw.slice(q + 1);
   try {
-    return { page: page as Page, query: page === "pagar" ? query : decodeURIComponent(query) };
+    return { page: page as Page, query: page === "pagar" || page === "prestamos" ? query : decodeURIComponent(query) };
   } catch {
     return { page: page as Page, query: "" };
   }
@@ -152,6 +154,7 @@ export function App() {
     comercios: <MerchantsPage nav={nav} />,
     club: <ClubPage nav={nav} />,
     invertir: <InvestPage nav={nav} />,
+    prestamos: <LoansPage nav={nav} query={route.query} />,
     actividad: <ActivityPage nav={nav} />,
     wallet: <WalletPage nav={nav} />,
     configuracion: <SettingsPage />,

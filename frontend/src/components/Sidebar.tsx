@@ -55,6 +55,7 @@ const GROUPS: { title?: string; items: Item[]; small?: boolean }[] = [
       { id: "club", label: "Fundora Club", icon: Crown },
       { id: "recompensas", label: tt("Recompensas"), icon: IconGift },
       { id: "invertir", label: tt("Invertir"), icon: PiggyBank },
+      { id: "prestamos", label: tt("Préstamos"), icon: QrCode },
     ],
   },
   {
