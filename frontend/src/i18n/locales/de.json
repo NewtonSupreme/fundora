@@ -2057,5 +2057,16 @@
   "Aventurero": "Abenteurer",
   "Gran sonrisa": "Großes Lächeln",
   "Plano": "Flach",
-  "Cristal": "Glas"
+  "Cristal": "Glas",
+  "Compras y cuotas BNPL": "BNPL-Käufe und Raten",
+  "Elige un monto": "Betrag wählen",
+  "Invertir dirección del swap": "Swap-Richtung umkehren",
+  "Listo para acuñar": "Bereit zum Prägen",
+  "Préstamos QR y comisiones": "QR-Kredite und Gebühren",
+  "Simular recarga en 1 clic": "Aufladung mit 1 Klick simulieren",
+  "Tu guía FundOra": "Dein FundOra-Guide",
+  "Wallets compatibles": "Kompatible Wallets",
+  "¡Hola! Soy tu guía FundOra. Conecta tu wallet Cardano o entra en modo demo y te enseño tu bóveda.": "Hallo! Ich bin dein FundOra-Guide. Verbinde deine Cardano-Wallet oder starte den Demo-Modus, und ich zeige dir deinen Tresor.",
+  "¡Y lo mejor! Cambia ADA ↔ fUSD al instante y pon tu fUSD a crecer en el pool fLP al 21.6% APR.": "Und das Beste: Tausche ADA ↔ fUSD sofort und lass deine fUSD im fLP-Pool mit 21,6 % APR wachsen.",
+  "¿Sin fondos de prueba? Elige un monto y recibe hasta 10,000 fUSD y tADA en un clic, listos para compras y préstamos QR.": "Noch kein Testguthaben? Wähle einen Betrag und erhalte bis zu 10.000 fUSD und tADA mit einem Klick, bereit für Käufe und QR-Kredite."
 }

@@ -23,6 +23,7 @@ import { ada, usd } from "../lib/format";
 import { useRates } from "../lib/rates";
 import { useFundora } from "../lib/store";
 import { tt } from "../i18n";
+import { WalletDisconnectedOnboarding } from "./WalletDisconnectedOnboarding";
 
 type RangeKey = "24H" | "7D" | "30D" | "1A";
 
@@ -372,195 +373,6 @@ function OrbitalSecurityCore({ verifiedPulse }: { verifiedPulse: boolean }) {
   );
 }
 
-function DisconnectedOnboarding({
-  onConnect,
-  onDemo,
-  usdPerAda,
-}: {
-  onConnect: () => void;
-  onDemo: () => void;
-  usdPerAda: number;
-}) {
-  const [step, setStep] = useState<0 | 1 | 2>(0);
-
-  const steps = [
-    {
-      num: "01",
-      title: tt("Conecta tu wallet Cardano o entra en demo"),
-      desc: tt("Compatible con Lace, Eternl y VESPR en Preprod, o prueba todo al instante sin extensión."),
-    },
-    {
-      num: "02",
-      title: tt("Recibe fUSD y tADA de prueba en 1 clic"),
-      desc: tt("Acuña hasta 10,000 fUSD desde el faucet integrado para simular compras, cuotas y préstamos."),
-    },
-    {
-      num: "03",
-      title: tt("Intercambia ADA ↔ fUSD y gana 21.6% APR"),
-      desc: tt("Swaps con tasa CoinGecko en vivo y liquidez sin bloqueos respaldada por Plutus V3."),
-    },
-  ];
-
-  return (
-    <div className="px-4 py-4 sm:px-6 lg:px-8">
-      <div className="rounded-[2rem] border border-mist bg-white p-6 shadow-[0_18px_48px_-30px_rgba(14,19,17,0.18)] lg:p-8">
-        <div className="grid items-center gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-moss/20 bg-mint px-3 py-1 text-[11.5px] font-extrabold text-moss">
-              <Sparkles className="h-3.5 w-3.5" />
-              {tt("Onboarding · Bóveda Cardano CIP-30")}
-            </div>
-
-            <h1 className="mt-4 font-display text-[30px] font-extrabold leading-[1.08] tracking-tight text-ink sm:text-[38px]">
-              {tt("Tu wallet Cardano diseñada para moverte sin fricción.")}
-            </h1>
-            <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-slate">
-              {tt("Controla fUSD, ADA y rendimiento fLP desde un solo centro de mando no custodial. Sigue estos 3 pasos o prueba el entorno interactivo ahora mismo.")}
-            </p>
-
-            <div className="mt-5 space-y-2.5">
-              {steps.map((s, idx) => {
-                const active = step === idx;
-                return (
-                  <button
-                    key={s.num}
-                    type="button"
-                    onClick={() => setStep(idx as 0 | 1 | 2)}
-                    className={`flex w-full items-start gap-3.5 rounded-2xl border p-3.5 text-left transition-all ${
-                      active
-                        ? "border-moss/40 bg-mint/60 shadow-sm"
-                        : "border-mist bg-[#f9fbfa] hover:border-moss/25 hover:bg-mint/25"
-                    }`}
-                  >
-                    <span
-                      className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl font-mono text-[12px] font-extrabold ${
-                        active ? "bg-ink text-neon" : "bg-white text-slate ring-1 ring-mist"
-                      }`}
-                    >
-                      {s.num}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[13.5px] font-extrabold text-ink">{s.title}</p>
-                      <p className="mt-0.5 text-[12px] leading-relaxed text-slate">{s.desc}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={onConnect}
-                className="inline-flex h-12 items-center gap-2 rounded-full bg-neon px-6 text-[13.5px] font-extrabold text-ink shadow-[0_12px_26px_-10px_rgba(30,227,138,0.85)] transition hover:brightness-105"
-              >
-                {tt("Conectar wallet Cardano")}
-                <ArrowRight className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={onDemo}
-                className="inline-flex h-12 items-center gap-2 rounded-full border border-mist bg-white px-5 text-[13.5px] font-bold text-ink transition hover:border-moss/40 hover:bg-mint/40"
-              >
-                <Sparkles className="h-4 w-4 text-moss" />
-                {tt("Probar en modo demo al instante")}
-              </button>
-            </div>
-          </div>
-
-          <div className="lg:col-span-5">
-            <LightBentoCard className="bg-[#f7faf8] p-5">
-              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.14em] text-slate">
-                <span>{tt("Vista previa interactiva")}</span>
-                <span className="rounded-full bg-mint px-2 py-0.5 text-moss">0{step + 1} / 03</span>
-              </div>
-
-              {step === 0 && (
-                <div className="mt-4 space-y-4">
-                  <div className="wallet-float">
-                    <TiltVaultCard
-                      totalUsd={2480.5}
-                      networkLabel={NETWORK_LABEL}
-                      demo={false}
-                      address="addr_test1qz9v2k8fundoravaultpreprod7x4m"
-                      copied={false}
-                      onCopy={onConnect}
-                      onQr={onConnect}
-                    />
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {["Lace", "Eternl", "VESPR"].map((w) => (
-                      <div
-                        key={w}
-                        className="flex items-center justify-center gap-1.5 rounded-xl border border-mist bg-white py-2 text-[12px] font-extrabold text-ink"
-                      >
-                        <span className="h-2 w-2 rounded-full bg-neon" />
-                        {w}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {step === 1 && (
-                <div className="mt-4 space-y-3.5">
-                  <div className="rounded-2xl border border-moss/25 bg-mint/70 p-4">
-                    <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-moss">
-                      {tt("Faucet Preprod integrado")}
-                    </p>
-                    <p className="mt-1 font-display text-[28px] font-extrabold text-ink tabular-nums">
-                      +10,000 fUSD
-                    </p>
-                    <p className="mt-1 text-[12px] text-slate">
-                      {tt("Sin registros ni aprobaciones. Acuña fUSD de prueba y paga cuotas en segundos.")}
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    {["+100", "+1,000", "+10,000"].map((amt) => (
-                      <div key={amt} className="rounded-xl border border-mist bg-white py-2.5 text-[12px] font-extrabold text-moss">
-                        {amt} fUSD
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {step === 2 && (
-                <div className="mt-4 space-y-3.5">
-                  <div className="rounded-2xl border border-mist bg-white p-4">
-                    <div className="flex items-center justify-between text-[11.5px]">
-                      <span className="font-extrabold text-ink">{tt("Swap en Cardano")}</span>
-                      <span className="rounded-full bg-mint px-2 py-0.5 text-[10.5px] font-extrabold text-moss">
-                        1 ADA ≈ ${usdPerAda.toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="mt-3 flex items-center justify-between rounded-xl border border-mist bg-[#f7faf8] px-3 py-2.5">
-                      <span className="flex items-center gap-1.5 text-[13px] font-extrabold text-ink">
-                        <TokenEmblem symbol="ADA" size="sm" /> 500 ADA
-                      </span>
-                      <ArrowRight className="h-4 w-4 text-moss" />
-                      <span className="flex items-center gap-1.5 text-[13px] font-extrabold text-moss">
-                        <TokenEmblem symbol="fUSD" size="sm" /> ${(500 * usdPerAda).toFixed(2)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="rounded-2xl border border-moss/25 bg-gradient-to-r from-[#dcfbec] to-[#ecfdf5] p-4">
-                    <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-moss">
-                      {tt("Pool de liquidez FundOra")}
-                    </p>
-                    <p className="mt-0.5 font-display text-[30px] font-extrabold text-ink">21.6% APR</p>
-                    <p className="text-[12px] text-slate">{tt("Sin bloqueos · Retiro instantáneo")}</p>
-                  </div>
-                </div>
-              )}
-            </LightBentoCard>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function WalletPage({ nav }: { nav: Nav }) {
   const { wallet, address, balance, stableUnit, lpUnit, pool, run, disconnect, notify, demo, enterDemo } = useFundora();
   const { rates } = useRates();
@@ -613,7 +425,7 @@ export function WalletPage({ nav }: { nav: Nav }) {
 
   if (!wallet) {
     return (
-      <DisconnectedOnboarding
+      <WalletDisconnectedOnboarding
         onConnect={nav.openWallet}
         onDemo={enterDemo}
         usdPerAda={rates.usdPerAda}

@@ -1,0 +1,232 @@
+/* Disconnected Wallet onboarding (#/wallet without a wallet): the FundOra
+   mascot as the guide. Scoped to .wo-root so nothing else in the app changes. */
+
+.wo-root {
+  position: relative;
+}
+
+.wo-shell {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2rem;
+  border: 1px solid #e4e9e6;
+  background:
+    radial-gradient(120% 80% at 0% 0%, #f1fdf7 0%, #ffffff 46%),
+    #ffffff;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 30px 70px -42px rgba(11, 122, 71, 0.38);
+}
+
+.wo-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(11, 122, 71, 0.09) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(60% 70% at 18% 60%, #000 0%, transparent 75%);
+  -webkit-mask-image: radial-gradient(60% 70% at 18% 60%, #000 0%, transparent 75%);
+}
+
+/* ---------- Mascot stage ---------- */
+.wo-stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 330px;
+  padding: 1.1rem 1rem 0;
+  border-radius: 1.6rem;
+  border: 1px solid rgba(11, 122, 71, 0.14);
+  background:
+    radial-gradient(90% 70% at 50% 78%, rgba(30, 227, 138, 0.34) 0%, rgba(220, 251, 236, 0.75) 42%, rgba(255, 255, 255, 0.2) 78%),
+    linear-gradient(180deg, #ffffff 0%, #f3fdf8 100%);
+  overflow: hidden;
+}
+
+.wo-stage-ring {
+  position: absolute;
+  left: 50%;
+  bottom: -34%;
+  width: 118%;
+  aspect-ratio: 1 / 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 1.5px dashed rgba(11, 122, 71, 0.22);
+  z-index: -1;
+}
+.wo-stage-ring-2 {
+  width: 86%;
+  bottom: -22%;
+  border-style: solid;
+  border-color: rgba(30, 227, 138, 0.38);
+}
+
+.wo-satellites { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.wo-sat {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 12px 22px -12px rgba(11, 122, 71, 0.6), 0 0 0 1px rgba(11, 122, 71, 0.12);
+  animation: woBob 4.6s ease-in-out infinite;
+}
+.wo-sat-1 { left: 7%; bottom: 30%; }
+.wo-sat-2 { right: 7%; bottom: 40%; animation-delay: 1.2s; }
+.wo-sat-3 { right: 16%; bottom: 8%; animation-delay: 2.1s; }
+@keyframes woBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+/* ---------- Speech bubble ---------- */
+.wo-bubble {
+  position: relative;
+  z-index: 3;
+  width: min(100%, 360px);
+  margin-bottom: 14px;
+  border-radius: 1.15rem;
+  border: 1px solid rgba(11, 122, 71, 0.18);
+  background: #ffffff;
+  padding: 0.8rem 0.95rem 0.85rem;
+  box-shadow: 0 16px 34px -22px rgba(14, 19, 17, 0.35);
+  animation: woBubble 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.wo-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 16px;
+  height: 16px;
+  transform: translateX(-50%) rotate(45deg);
+  background: #ffffff;
+  border-right: 1px solid rgba(11, 122, 71, 0.18);
+  border-bottom: 1px solid rgba(11, 122, 71, 0.18);
+  border-bottom-right-radius: 3px;
+}
+@keyframes woBubble {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---------- Steps ---------- */
+.wo-step {
+  position: relative;
+  transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.wo-step:hover { transform: translateY(-1px); }
+.wo-step[aria-selected="true"] {
+  box-shadow: 0 14px 28px -22px rgba(11, 122, 71, 0.7);
+}
+.wo-step:focus-visible,
+.wo-chip:focus-visible,
+.wo-amount:focus-visible,
+.wo-nav:focus-visible {
+  outline: 2.5px solid #0b7a47;
+  outline-offset: 2px;
+}
+
+.wo-progress {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: #e4e9e6;
+  overflow: hidden;
+}
+.wo-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0b7a47, #1ee38a);
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wo-panel { animation: woPanel 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes woPanel {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* ---------- Previews ---------- */
+.wo-vault {
+  transform-style: preserve-3d;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wo-vault-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.26), transparent);
+  transform: translateX(-150%) skewX(-22deg);
+  animation: woSheen 5.5s ease-in-out infinite;
+}
+@keyframes woSheen {
+  0%, 62% { transform: translateX(-150%) skewX(-22deg); }
+  86%, 100% { transform: translateX(260%) skewX(-22deg); }
+}
+
+.wo-chip { transition: border-color 0.18s, background-color 0.18s, transform 0.18s, box-shadow 0.18s; }
+.wo-chip:hover { transform: translateY(-1px); }
+.wo-chip[aria-pressed="true"] {
+  border-color: #0b7a47;
+  background: #dcfbec;
+  box-shadow: 0 0 0 3px rgba(30, 227, 138, 0.28);
+}
+
+.wo-amount { transition: border-color 0.18s, background-color 0.18s, color 0.18s; }
+.wo-amount[aria-pressed="true"] {
+  border-color: #0e1311;
+  background: #0e1311;
+  color: #1ee38a;
+}
+
+.wo-mint-pop { animation: woMint 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes woMint {
+  0% { opacity: 0; transform: translateY(8px) scale(0.9); }
+  60% { transform: translateY(-3px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.wo-coin-drop { animation: woDrop 1.8s ease-in-out infinite; }
+.wo-coin-drop-2 { animation-delay: 0.6s; }
+@keyframes woDrop {
+  0% { opacity: 0; transform: translateY(-10px); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(16px); }
+}
+
+.wo-draw {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: woDraw 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+}
+@keyframes woDraw { to { stroke-dashoffset: 0; } }
+
+.wo-nav { transition: background-color 0.18s, border-color 0.18s, opacity 0.18s; }
+
+@media (max-width: 640px) {
+  .wo-shell { border-radius: 1.5rem; }
+  .wo-stage { min-height: 300px; }
+  .wo-mascot { height: 180px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wo-mascot,
+  .wo-mascot > div,
+  .wo-bubble,
+  .wo-panel,
+  .wo-sat,
+  .wo-vault-sheen::after,
+  .wo-mint-pop,
+  .wo-coin-drop { animation: none !important; }
+  .wo-draw { animation: none; stroke-dashoffset: 0; }
+  .wo-step:hover, .wo-chip:hover { transform: none; }
+}
