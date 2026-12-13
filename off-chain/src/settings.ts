@@ -63,9 +63,9 @@ export type FundoraConfig = {
   lateFeeBps: number;
 };
 
-/** Cashea-like defaults: installments every 14 days, 3 days grace, 5% late fee. */
+/** Fundora defaults: installments every 15 days, 3 days grace, 5% late fee. */
 export function defaultConfig(admin: string): FundoraConfig {
-  return { paused: false, admin, intervalMs: 14 * DAY_MS, graceMs: 3 * DAY_MS, lateFeeBps: 500 };
+  return { paused: false, admin, intervalMs: 15 * DAY_MS, graceMs: 3 * DAY_MS, lateFeeBps: 500 };
 }
 
 /** The chain's "now": the latest block's time (POSIX ms). */

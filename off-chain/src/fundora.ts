@@ -6,6 +6,7 @@ import {
   deserializeAddress,
   guard,
   mConStr0,
+  metadata,
   mint,
   networkConfig,
   type NetworkInput,
@@ -33,6 +34,11 @@ import {
   merchantData,
   merchantTokenName,
   MintRedeemer,
+  NODE_PREFIX,
+  nodeData,
+  nodeTokenName,
+  type RegistryNode,
+  registryPredecessor,
   type Plan,
   planData,
   planTokenName,
@@ -57,6 +63,7 @@ import {
   toPoints,
   BPS,
 } from "./levels.js";
+import { planMetadata, profileMetadata } from "./nft.js";
 import {
   type ChainIO,
   chainTime,
@@ -84,6 +91,7 @@ export const TX_TTL_MS = 10 * 60_000;
 export const POOL_LOVELACE = 3_000_000n;
 export const PROFILE_LOVELACE = 2_500_000n;
 export const PLAN_LOVELACE = 2_500_000n;
+export const NODE_LOVELACE = 1_500_000n;
 
 /** The most fUSD the test faucet mints per transaction. */
 export const FAUCET_MAX = 10_000_000_000n;
@@ -319,7 +327,8 @@ export class Fundora {
   }
 
   /** The script, attached or (once published) by reference. */
-  private script() {
+  /** The Fundora script for a spend or mint: by reference once published. */
+  script() {
     const ref = this.deployment.referenceScript;
     if (ref) {
       return {
@@ -359,7 +368,8 @@ export class Fundora {
     return decodeSettings(utxo.output.plutusData!).state.config;
   }
 
-  private async settingsUtxo(): Promise<UTxO> {
+  /** The Settings UTxO, read as a reference input by most actions. */
+  async settingsUtxo(): Promise<UTxO> {
     const utxo = await findSettingsUtxo(this.provider, this.scripts.settings);
     if (!utxo) throw new Error(`Settings UTxO not found at ${this.scripts.settings.address}`);
     return utxo;
@@ -429,6 +439,18 @@ export class Fundora {
     return { merchants, plans };
   }
 
+  /** Every node of the profile registry (the head has the empty key). */
+  async registry(): Promise<Located<{ node: RegistryNode }>[]> {
+    const nodes: Located<{ node: RegistryNode }>[] = [];
+    for (const utxo of await this.all()) {
+      const datum = this.decode(utxo);
+      if (datum?.kind !== "node") continue;
+      if (quantityOf(utxo, this.unit(nodeTokenName(datum.node.key))) !== 1n) continue;
+      nodes.push({ utxo, node: datum.node });
+    }
+    return nodes;
+  }
+
   async plans(buyer?: string) {
     return (await this.snapshot(buyer)).plans;
   }
@@ -451,13 +473,19 @@ export class Fundora {
       mint.plutus({
         script: { code: this.scripts.code, version: LANGUAGE_VERSION },
         redeemer: { data: MintRedeemer.InitPool },
-        assets: { [POOL_TOKEN]: 1n },
+        assets: { [POOL_TOKEN]: 1n, [NODE_PREFIX]: 1n },
       }),
       output({
         address: this.address,
         value: { lovelace: POOL_LOVELACE, [this.unit(POOL_TOKEN)]: 1n },
         datum: { type: "inline", data: poolData({ totalShares: 0n, outstanding: 0n }) },
         label: "pool",
+      }),
+      output({
+        address: this.address,
+        value: { lovelace: NODE_LOVELACE, [this.unit(NODE_PREFIX)]: 1n },
+        datum: { type: "inline", data: nodeData({ key: "", next: null }) },
+        label: "registry head",
       }),
     ]);
   }
@@ -518,17 +546,30 @@ export class Fundora {
 
   // --------------------------------------------------------------- buyers
 
-  /** Open the connected wallet's credit profile, at level 1. */
+  /**
+   * Open the connected wallet's credit profile, at level 1, and insert the
+   * wallet into the profile registry after the node that precedes it. The
+   * contract checks the order, so a wallet can only ever hold one profile.
+   */
   async openProfile(): Promise<BuiltTx> {
     const { keyHash } = await this.walletKey();
     if (await this.profile(keyHash)) throw new Error("This wallet already has a Fundora profile");
+    const prev = registryPredecessor(await this.registry(), keyHash);
+    if (!prev) throw new Error("This wallet is already in the profile registry");
     const name = profileTokenName(keyHash);
+    const node = nodeTokenName(keyHash);
     return this.build([
+      spend.plutus({
+        utxo: prev.utxo,
+        script: this.script(),
+        redeemer: { data: SpendRedeemer.Link },
+        label: "registry node",
+      }),
       mint.plutus({
         script: this.script(),
         policyId: this.policyId,
         redeemer: { data: MintRedeemer.OpenProfile(keyHash) },
-        assets: { [name]: 1n },
+        assets: { [name]: 1n, [node]: 1n },
       }),
       output({
         address: this.address,
@@ -536,8 +577,21 @@ export class Fundora {
         datum: { type: "inline", data: profileData(freshProfile(keyHash)) },
         label: "profile",
       }),
+      output({
+        address: this.address,
+        value: valueOf(prev.utxo),
+        datum: { type: "inline", data: nodeData({ ...prev.node, next: keyHash }) },
+        label: "registry node",
+      }),
+      output({
+        address: this.address,
+        value: { lovelace: NODE_LOVELACE, [this.unit(node)]: 1n },
+        datum: { type: "inline", data: nodeData({ key: keyHash, next: prev.node.next }) },
+        label: "new registry node",
+      }),
       referenceInput({ utxo: await this.settingsUtxo(), label: "settings" }),
       guard.pubKey({ keyHash }),
+      metadata({ metadataLabel: 721, value: profileMetadata(this.policyId, name, keyHash) }),
     ]);
   }
 
@@ -671,6 +725,15 @@ export class Fundora {
       referenceInput({ utxo: settingsUtxo, label: "settings" }),
       guard.pubKey({ keyHash }),
       validity({ from, until: from + this.ttl }),
+      metadata({
+        metadataLabel: 721,
+        value: planMetadata(this.policyId, planName, {
+          price: q.price,
+          principal: q.principal,
+          installmentsTotal: q.installments,
+          merchantName: merchant.name,
+        }),
+      }),
     ]);
     return { built, plan };
   }

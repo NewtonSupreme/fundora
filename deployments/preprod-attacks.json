@@ -1,0 +1,70 @@
+{
+  "network": "preprod",
+  "policyId": "7645d3f0d20d8d39f0abfbfdb6732ee79dbda9f5d67c7a95b47bf902",
+  "results": [
+    {
+      "name": "duplicate-profile",
+      "description": "Open a second credit profile for a wallet that already has one",
+      "outcome": "rejected",
+      "txHash": "f2672800611a283a566b0a06ad66c0989b6e7cf2b359374cf0c0e23d3f17f60b",
+      "reason": "contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True) (FailedUnexpectedly (PlutusFailure \\\\\\\"\\\\\\\\nThe PlutusV3 script failed:\\\\\\\\nBase64-encoded script bytes:\\\\\\\\n\\\\\\\\\\\\\\\"WSsSAQEAMzMyIiIpgAq6Sroquhq6Cqufqrnqq52rmpuuAGm64AWbrgBJuuADSIiIiIiIlmADMAEwBzdUAbIwCzAMMAwwDDAMABkRkZGYAIAIAhEswAQAYAcTIyWYAJm5EAYAGKzABM3HgDAAxN1ZgHABQBUAxEzAEAEMBIANAMG64wDAATAPABQDQpet72xgkYBZgGGAYYBhgGGAYYBhgGGAYADIwCzAMMAwAGRgFmAYADNw6QAk3D",
+      "at": "2026-12-13T01:13:55.894Z"
+    },
+    {
+      "name": "merchant-fee-hike",
+      "description": "Admin raises a merchant's fee to 50% (cap is 10%)",
+      "outcome": "rejected",
+      "txHash": "27389e994479a01d2aa47a5a343a6f8683d97dcd0f3a8e25e6289bdb311c636a",
+      "reason": "contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True) (FailedUnexpectedly (PlutusFailure \\\\\\\"\\\\\\\\nThe PlutusV3 script failed:\\\\\\\\nBase64-encoded script bytes:\\\\\\\\n\\\\\\\\\\\\\\\"WSsSAQEAMzMyIiIpgAq6Sroquhq6Cqufqrnqq52rmpuuAGm64AWbrgBJuuADSIiIiIiIlmADMAEwBzdUAbIwCzAMMAwwDDAMABkRkZGYAIAIAhEswAQAYAcTIyWYAJm5EAYAGKzABM3HgDAAxN1ZgHABQBUAxEzAEAEMBIANAMG64wDAATAPABQDQpet72xgkYBZgGGAYYBhgGGAYYBhgGGAYADIwCzAMMAwAGRgFmAYADNw6QAk3D",
+      "at": "2026-12-13T01:14:00.644Z"
+    },
+    {
+      "name": "merchant-nft-theft",
+      "description": "Admin moves a merchant's registry NFT out of the protocol",
+      "outcome": "rejected",
+      "txHash": "7aeca2cc06fae28fbbc453fb68dc1d9b216a91b32a617291679226245b1d66ee",
+      "reason": "contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True) (FailedUnexpectedly (PlutusFailure \\\\\\\"\\\\\\\\nThe PlutusV3 script failed:\\\\\\\\nBase64-encoded script bytes:\\\\\\\\n\\\\\\\\\\\\\\\"WSsSAQEAMzMyIiIpgAq6Sroquhq6Cqufqrnqq52rmpuuAGm64AWbrgBJuuADSIiIiIiIlmADMAEwBzdUAbIwCzAMMAwwDDAMABkRkZGYAIAIAhEswAQAYAcTIyWYAJm5EAYAGKzABM3HgDAAxN1ZgHABQBUAxEzAEAEMBIANAMG64wDAATAPABQDQpet72xgkYBZgGGAYYBhgGGAYYBhgGGAYADIwCzAMMAwAGRgFmAYADNw6QAk3D",
+      "at": "2026-12-13T01:14:04.775Z"
+    },
+    {
+      "name": "underpaid-installment",
+      "description": "Pay an installment while handing the pool half of what is due",
+      "outcome": "rejected",
+      "txHash": "fed851076b8dc26b39bc00506f4b1d686fb4902149527779c54d1f59afd47285",
+      "reason": "contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True) (FailedUnexpectedly (PlutusFailure \\\\\\\"\\\\\\\\nThe PlutusV3 script failed:\\\\\\\\nBase64-encoded script bytes:\\\\\\\\n\\\\\\\\\\\\\\\"WSsSAQEAMzMyIiIpgAq6Sroquhq6Cqufqrnqq52rmpuuAGm64AWbrgBJuuADSIiIiIiIlmADMAEwBzdUAbIwCzAMMAwwDDAMABkRkZGYAIAIAhEswAQAYAcTIyWYAJm5EAYAGKzABM3HgDAAxN1ZgHABQBUAxEzAEAEMBIANAMG64wDAATAPABQDQpet72xgkYBZgGGAYYBhgGGAYYBhgGGAYADIwCzAMMAwAGRgFmAYADNw6QAk3D",
+      "at": "2026-12-13T01:14:09.113Z"
+    },
+    {
+      "name": "two-plans-one-payment",
+      "description": "Settle two plans with a single installment to the pool",
+      "outcome": "rejected",
+      "txHash": "4fd5acba81fecdfa1947b3ceac712e8b463abac42b2cba2fc8daa1ef990925ab",
+      "reason": "contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True) (FailedUnexpectedly (PlutusFailure \\\\\\\"\\\\\\\\nThe PlutusV3 script failed:\\\\\\\\nBase64-encoded script bytes:\\\\\\\\n\\\\\\\\\\\\\\\"WSsSAQEAMzMyIiIpgAq6Sroquhq6Cqufqrnqq52rmpuuAGm64AWbrgBJuuADSIiIiIiIlmADMAEwBzdUAbIwCzAMMAwwDDAMABkRkZGYAIAIAhEswAQAYAcTIyWYAJm5EAYAGKzABM3HgDAAxN1ZgHABQBUAxEzAEAEMBIANAMG64wDAATAPABQDQpet72xgkYBZgGGAYYBhgGGAYYBhgGGAYADIwCzAMMAwAGRgFmAYADNw6QAk3D",
+      "at": "2026-12-13T01:14:13.704Z"
+    },
+    {
+      "name": "pool-drain",
+      "description": "Take 100 fUSD out of the pool without burning fLP shares",
+      "outcome": "rejected",
+      "txHash": "3205c84d089140ac19ea7ea75be3bb265a0067254415d8a3ba263f6a6fe05015",
+      "reason": "contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True) (FailedUnexpectedly (PlutusFailure \\\\\\\"\\\\\\\\nThe PlutusV3 script failed:\\\\\\\\nBase64-encoded script bytes:\\\\\\\\n\\\\\\\\\\\\\\\"WSsSAQEAMzMyIiIpgAq6Sroquhq6Cqufqrnqq52rmpuuAGm64AWbrgBJuuADSIiIiIiIlmADMAEwBzdUAbIwCzAMMAwwDDAMABkRkZGYAIAIAhEswAQAYAcTIyWYAJm5EAYAGKzABM3HgDAAxN1ZgHABQBUAxEzAEAEMBIANAMG64wDAATAPABQDQpet72xgkYBZgGGAYYBhgGGAYYBhgGGAYADIwCzAMMAwAGRgFmAYADNw6QAk3D",
+      "at": "2026-12-13T01:14:16.253Z"
+    },
+    {
+      "name": "erase-debt",
+      "description": "Reset the profile's used credit to zero without paying",
+      "outcome": "rejected",
+      "txHash": "3b576ee9e9c2c56a5d575ab7ec9fc506f18405c8aaf3834b13ee024250ff8b09",
+      "reason": "contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True) (FailedUnexpectedly (PlutusFailure \\\\\\\"\\\\\\\\nThe PlutusV3 script failed:\\\\\\\\nBase64-encoded script bytes:\\\\\\\\n\\\\\\\\\\\\\\\"WSsSAQEAMzMyIiIpgAq6Sroquhq6Cqufqrnqq52rmpuuAGm64AWbrgBJuuADSIiIiIiIlmADMAEwBzdUAbIwCzAMMAwwDDAMABkRkZGYAIAIAhEswAQAYAcTIyWYAJm5EAYAGKzABM3HgDAAxN1ZgHABQBUAxEzAEAEMBIANAMG64wDAATAPABQDQpet72xgkYBZgGGAYYBhgGGAYYBhgGGAYADIwCzAMMAwAGRgFmAYADNw6QAk3D",
+      "at": "2026-12-13T01:14:18.882Z"
+    },
+    {
+      "name": "early-write-off",
+      "description": "Write off a plan (and its debt) long before it defaults",
+      "outcome": "rejected",
+      "txHash": "e5f945ef2615ce684ad2766f7bd931157d99975bdfcc2be683e47b62ca7da5b1",
+      "reason": "contents\\\":{\\\"contents\\\":{\\\"era\\\":\\\"ShelleyBasedEraConway\\\",\\\"error\\\":[\\\"ConwayUtxowFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True) (FailedUnexpectedly (PlutusFailure \\\\\\\"\\\\\\\\nThe PlutusV3 script failed:\\\\\\\\nBase64-encoded script bytes:\\\\\\\\n\\\\\\\\\\\\\\\"WSsSAQEAMzMyIiIpgAq6Sroquhq6Cqufqrnqq52rmpuuAGm64AWbrgBJuuADSIiIiIiIlmADMAEwBzdUAbIwCzAMMAwwDDAMABkRkZGYAIAIAhEswAQAYAcTIyWYAJm5EAYAGKzABM3HgDAAxN1ZgHABQBUAxEzAEAEMBIANAMG64wDAATAPABQDQpet72xgkYBZgGGAYYBhgGGAYYBhgGGAYADIwCzAMMAwAGRgFmAYADNw6QAk3D",
+      "at": "2026-12-13T01:14:24.065Z"
+    }
+  ]
+}

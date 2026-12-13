@@ -24,9 +24,12 @@ export const FUSD_TOKEN = stringToHex("fUSD");
 const PROFILE_PREFIX = stringToHex("P");
 const PLAN_PREFIX = stringToHex("L");
 const MERCHANT_PREFIX = stringToHex("M");
+/** Registry nodes: "R" ++ owner key hash; the head is "R" alone. */
+export const NODE_PREFIX = stringToHex("R");
 
 export const profileTokenName = (ownerKeyHash: string) => PROFILE_PREFIX + ownerKeyHash;
 export const merchantTokenName = (merchantIdHex: string) => MERCHANT_PREFIX + merchantIdHex;
+export const nodeTokenName = (keyHex: string) => NODE_PREFIX + keyHex;
 
 /**
  * The plan NFT a purchase mints, named after the profile UTxO it consumes:
@@ -82,11 +85,15 @@ export type Plan = {
   lateFeeBps: bigint;
 };
 
+/** A node of the profile registry: owners sorted by key hash ("" is the head). */
+export type RegistryNode = { key: string; next: string | null };
+
 export type FundoraDatum =
   | { kind: "pool"; pool: PoolState }
   | { kind: "merchant"; merchant: Merchant }
   | { kind: "profile"; profile: Profile }
-  | { kind: "plan"; plan: Plan };
+  | { kind: "plan"; plan: Plan }
+  | { kind: "node"; node: RegistryNode };
 
 // --------------------------------------------------------------- encoding
 
@@ -147,6 +154,20 @@ export const planData = (p: Plan): Data =>
     ]),
   ]);
 
+export const nodeData = (n: RegistryNode): Data =>
+  mConStr(4, [mConStr0([n.key, n.next === null ? mConStr1([]) : mConStr0([n.next])])]);
+
+/**
+ * Where a new owner goes in the registry: the node whose key sorts below the
+ * owner and whose successor (if any) sorts above. Null when the owner is
+ * already registered or the registry has no head.
+ */
+export function registryPredecessor<T extends { node: RegistryNode }>(nodes: T[], owner: string): T | null {
+  const key = owner.toLowerCase();
+  if (nodes.some((n) => n.node.key === key)) return null;
+  return nodes.find((n) => n.node.key < key && (n.node.next === null || key < n.node.next)) ?? null;
+}
+
 export function datumToData(d: FundoraDatum): Data {
   switch (d.kind) {
     case "pool":
@@ -157,6 +178,8 @@ export function datumToData(d: FundoraDatum): Data {
       return profileData(d.profile);
     case "plan":
       return planData(d.plan);
+    case "node":
+      return nodeData(d.node);
   }
 }
 
@@ -184,6 +207,7 @@ export const SpendRedeemer = {
   Pay: mConStr(4, []),
   WriteOff: mConStr(5, []),
   AdminUpdate: mConStr(6, []),
+  Link: mConStr(7, []),
 } as const;
 
 /** Minting-policy redeemers (MintAction). */
@@ -287,6 +311,13 @@ export function decodeDatumJson(json: PJ, networkId: number): FundoraDatum {
           lateFeeBps: int(f[14]),
         },
       };
+    case 4: {
+      const next = f[1];
+      return {
+        kind: "node",
+        node: { key: bytes(f[0]), next: constr(next) === 0 ? bytes(fields(next)[0]) : null },
+      };
+    }
     default:
       throw new Error("not a Fundora datum");
   }

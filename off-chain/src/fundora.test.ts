@@ -35,7 +35,7 @@ const plan = (over: Partial<Plan> = {}): Plan => ({
   installment: 13_333_333n,
   installmentsTotal: 3,
   installmentsPaid: 0,
-  intervalMs: BigInt(14 * DAY),
+  intervalMs: BigInt(15 * DAY),
   nextDue: 1_000n * BigInt(DAY),
   graceMs: BigInt(3 * DAY),
   lateFeeBps: 500n,
@@ -65,7 +65,7 @@ describe("plan schedule", () => {
   it("lists every installment, the last taking the rest", () => {
     const rows = planSchedule(plan());
     expect(rows.map((r) => r.amount)).toEqual([13_333_333n, 13_333_333n, 13_333_334n]);
-    expect(rows[1]!.dueAt - rows[0]!.dueAt).toBe(14 * DAY);
+    expect(rows[1]!.dueAt - rows[0]!.dueAt).toBe(15 * DAY);
     expect(nextDueAmount(plan({ installmentsPaid: 2, remaining: 13_333_334n }))).toBe(13_333_334n);
   });
 

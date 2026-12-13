@@ -1,5 +1,8 @@
 import { type BuiltTx, stringToHex, type UTxO } from "@meshsdk/core";
 
+import { writeFileSync } from "node:fs";
+
+import { ATTACKS, type AttackName, Attacks } from "./attacks.js";
 import { FUSD_TOKEN } from "./data.js";
 import { Fundora, type FundoraDeployment, fusdScript, hasBundledBlueprint, planStatus } from "./fundora.js";
 import { formatUnits, type Line, levelInfo, parseUnits } from "./levels.js";
@@ -25,6 +28,7 @@ import { chainTime, DAY_MS, launchSettings } from "./settings.js";
 //
 //   npm start                      status
 //   npx tsx src/cli.ts deploy      settings + pool + reference script + demo merchants + liquidity
+//   npx tsx src/cli.ts set-interval <days>
 //   npx tsx src/cli.ts faucet [fUSD]
 //   npx tsx src/cli.ts deposit <fUSD> | withdraw <fLP>
 //   npx tsx src/cli.ts register-merchant <id> <name> <daily|main> <feeBps> [payout]
@@ -33,6 +37,7 @@ import { chainTime, DAY_MS, launchSettings } from "./settings.js";
 //   npx tsx src/cli.ts pay [planId]
 //   npx tsx src/cli.ts plans
 //   npx tsx src/cli.ts pause | unpause
+//   npx tsx src/cli.ts attacks [name…]   malicious transactions the chain must refuse
 
 /** Demo merchants, with Cashea-like discount rates (MDR) per category. */
 export const DEMO_MERCHANTS: { id: string; name: string; line: Line; feeBps: number }[] = [
@@ -148,10 +153,10 @@ async function deploy(): Promise<void> {
   let deployment = loadDeployment(name);
   if (!deployment) {
     console.log(`Deploying Fundora to ${name}…`);
-    // Short terms on a devnet so tests can reach due dates; Cashea's 14 days elsewhere.
+    // Short terms on a devnet so tests can reach due dates; Fundora uses 15 days elsewhere.
     const devnet = name === "devnet";
     const config = {
-      intervalMs: Number(process.env.FUNDORA_INTERVAL_MS ?? (devnet ? 120_000 : 14 * DAY_MS)),
+      intervalMs: Number(process.env.FUNDORA_INTERVAL_MS ?? (devnet ? 120_000 : 15 * DAY_MS)),
       graceMs: Number(process.env.FUNDORA_GRACE_MS ?? (devnet ? 30_000 : 3 * DAY_MS)),
     };
     const launch = await launchSettings({ provider, wallet, network, config, applyDelay: devnet ? 0 : 60_000 });
@@ -170,6 +175,25 @@ async function deploy(): Promise<void> {
   }
 
   const txTtlMs = env.provider.kind === "yaci" ? 120_000 : undefined;
+  // A corrected validator has a new policy id. The old pool seed and
+  // reference script are bound to the previous policy, so keep the governed
+  // Settings instance but select a fresh ADA-only seed and publish a new ref.
+  const recordedFundora = new Fundora({ provider, network, wallet, deployment, txTtlMs });
+  if (deployment.scriptHash && deployment.scriptHash !== recordedFundora.policyId) {
+    console.log(`Contract policy changed on ${name}; preparing a fresh pool seed and reference script.`);
+    const utxos = await wallet.getUtxos();
+    const seed = utxos.find((u: UTxO) => u.output.amount.length === 1 && u.output.amount[0]?.unit === "lovelace")
+      ?? utxos.find((u: UTxO) => u.output.amount.some((asset) => asset.unit === "lovelace"));
+    if (!seed) throw new Error("The contract changed, but this wallet has no UTxO with ADA for a new pool seed.");
+    deployment = {
+      ...deployment,
+      poolSeed: { txHash: seed.input.txHash, outputIndex: seed.input.outputIndex },
+      referenceScript: undefined,
+      scriptHash: undefined,
+      address: undefined,
+    };
+    saveDeployment(name, deployment);
+  }
   let fundora = new Fundora({ provider, network, wallet, deployment, txTtlMs });
   const hasPool = await fundora.pool().then(() => true, () => false);
   if (!hasPool) await submit(provider, await fundora.initPool(), address, "Pool NFT minted");
@@ -235,6 +259,29 @@ async function setPaused(paused: boolean): Promise<void> {
   });
 }
 
+async function setIntervalDays(days: number): Promise<void> {
+  if (!Number.isInteger(days) || days < 1 || days > 60) throw new Error("interval must be a whole number from 1 to 60 days");
+  await withFundora(async ({ fundora, provider, address }) => {
+    const settings = fundora.settings();
+    const state = await settings.read();
+    const intervalMs = days * DAY_MS;
+    if (state.config.intervalMs === intervalMs && !state.pending) {
+      console.log(`Installment interval is already ${days} days.`);
+      return;
+    }
+    let applyAfter: number;
+    if (state.pending?.config.intervalMs === intervalMs) applyAfter = state.pending.applyAfter;
+    else {
+      const proposal = await settings.propose({ ...state.config, intervalMs });
+      await submit(provider, proposal.built, address, `Proposed installment interval = ${days} days`);
+      applyAfter = proposal.applyAfter;
+    }
+    console.log(`Waiting until ${new Date(applyAfter).toISOString()} to apply the new installment interval…`);
+    await waitUntil(provider, applyAfter);
+    await submit(provider, await settings.apply(), address, `Applied installment interval = ${days} days`);
+  });
+}
+
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
   const need = (n: number, usage: string) => {
@@ -250,6 +297,9 @@ async function main(): Promise<void> {
       return setPaused(true);
     case "unpause":
       return setPaused(false);
+    case "set-interval":
+      need(1, "set-interval <days>");
+      return setIntervalDays(Number(args[0]));
     case "faucet":
       return withFundora(async ({ fundora, provider, address }) => {
         const amount = args[0] ? parseUnits(args[0]) : undefined;
@@ -311,9 +361,27 @@ async function main(): Promise<void> {
         const { built, onTime, amount } = await fundora.pay(target.utxo);
         await submit(provider, built, address, `Paid ${fusd(amount)} ${onTime ? "on time" : "late"}`);
       });
+    case "attacks":
+      return withFundora(async ({ fundora, provider, wallet, network, env }) => {
+        const names = (args.length ? args : Object.keys(ATTACKS)) as AttackName[];
+        const attacks = new Attacks(fundora, wallet, network, provider);
+        const results = [];
+        for (const name of names) {
+          if (!(name in ATTACKS)) throw new Error(`Unknown attack "${name}". One of: ${Object.keys(ATTACKS).join(", ")}`);
+          const r = await attacks.run(name);
+          results.push({ ...r, at: new Date().toISOString() });
+          const mark = r.outcome === "rejected" ? "✓ rejected" : r.outcome === "accepted" ? "✗ ACCEPTED" : `• ${r.outcome}`;
+          console.log(`${mark}  ${name}: ${r.description}`);
+          console.log(`    ${r.reason.slice(0, 300)}`);
+        }
+        const file = deploymentPath(env.deploymentName).replace(/\.json$/, "-attacks.json");
+        writeFileSync(file, JSON.stringify({ network: env.deploymentName, policyId: fundora.policyId, results }, null, 2) + "\n");
+        console.log(`Evidence written to ${file}`);
+        if (results.some((r) => r.outcome === "accepted")) process.exit(2);
+      });
     default:
       throw new Error(
-        `Unknown command "${command}". Use: status | deploy | faucet | deposit | withdraw | register-merchant | open-profile | buy | plans | pay | pause | unpause`,
+        `Unknown command "${command}". Use: status | deploy | faucet | deposit | withdraw | register-merchant | open-profile | buy | plans | pay | pause | unpause | attacks`,
       );
   }
 }

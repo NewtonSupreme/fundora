@@ -32,7 +32,7 @@ describe("Fundora settings (contracts-library)", () => {
 
   it("defaults to Cashea-like terms", () => {
     const c = defaultConfig("ad".repeat(28));
-    expect(c).toMatchObject({ paused: false, intervalMs: 14 * 86_400_000, graceMs: 3 * 86_400_000, lateFeeBps: 500 });
+    expect(c).toMatchObject({ paused: false, intervalMs: 15 * 86_400_000, graceMs: 3 * 86_400_000, lateFeeBps: 500 });
   });
 
   it.each([false, true])("round-trips the config (paused = %s) and a pending change", (paused) => {
