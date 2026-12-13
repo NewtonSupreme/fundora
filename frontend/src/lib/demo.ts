@@ -389,6 +389,32 @@ export class DemoLedger {
     };
   }
 
+  async swap(from: "ada" | "fusd", amount: bigint, usdPerAda: number): Promise<BuiltTx> {
+    if (amount <= 0n) throw new Error(tt("Monto inválido"));
+    const rate = usdPerAda > 0 ? usdPerAda : 0.65;
+    if (from === "ada") {
+      if (this.s.lovelace < amount + 250_000n) throw new Error(tt("Saldo ADA insuficiente"));
+      const outFusd = BigInt(Math.max(1, Math.floor((Number(amount) / 1_000_000) * rate * 1_000_000)));
+      return fakeTx(() =>
+        this.commit(() => {
+          this.s.lovelace -= amount;
+          this.s.fusd += outFusd;
+          this.chargeFee(220_000n);
+        }),
+      );
+    } else {
+      if (this.s.fusd < amount) throw new Error(tt("Saldo fUSD insuficiente"));
+      const outAda = BigInt(Math.max(1, Math.floor(((Number(amount) / 1_000_000) / rate) * 1_000_000)));
+      return fakeTx(() =>
+        this.commit(() => {
+          this.s.fusd -= amount;
+          this.s.lovelace += outAda;
+          this.chargeFee(220_000n);
+        }),
+      );
+    }
+  }
+
   async faucet(amount: bigint): Promise<BuiltTx> {
     return fakeTx(() => this.commit(() => {
       this.s.fusd += amount;
