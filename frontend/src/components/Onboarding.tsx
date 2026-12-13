@@ -21,6 +21,9 @@ import { QrTile } from "./QrTile";
 
 const TOUR_KEY = "fundora.onboarded.v1";
 const TOUR_EVENT = "fundora:tour";
+const RELOAD_KEY = "fundora.reloads.v1";
+const RELOAD_WINDOW_MS = 2 * 60 * 1000;
+const RELOAD_THRESHOLD = 3;
 
 export const tourSeen = () => {
   try {
@@ -36,23 +39,45 @@ const markSeen = () => {
     /* private mode: show again next time */
   }
 };
+const checkRepeatedReloads = () => {
+  try {
+    const now = Date.now();
+    const raw = sessionStorage.getItem(RELOAD_KEY);
+    const prev: number[] = raw ? JSON.parse(raw) : [];
+    const recent = prev.filter((t) => typeof t === "number" && now - t <= RELOAD_WINDOW_MS);
+    recent.push(now);
+    if (recent.length >= RELOAD_THRESHOLD) {
+      sessionStorage.removeItem(RELOAD_KEY);
+      return true;
+    }
+    sessionStorage.setItem(RELOAD_KEY, JSON.stringify(recent));
+    return false;
+  } catch {
+    return false;
+  }
+};
 /** Reopens the tour from anywhere (settings, profile). */
 export const openTour = () => window.dispatchEvent(new Event(TOUR_EVENT));
 
-/** Shows the tour on the first visit, and whenever openTour() is called. */
+/** Shows the tour on the first visit, after repeated reloads, and whenever openTour() is called. */
 export function useTour(showOnFirstVisit = true) {
-  const [open, setOpen] = useState(() => showOnFirstVisit && !tourSeen());
+  const [state, setState] = useState<{ open: boolean; lostHint: boolean }>(() => {
+    if (!showOnFirstVisit) return { open: false, lostHint: false };
+    if (!tourSeen()) return { open: true, lostHint: false };
+    if (checkRepeatedReloads()) return { open: true, lostHint: true };
+    return { open: false, lostHint: false };
+  });
   useEffect(() => {
-    const show = () => setOpen(true);
+    const show = () => setState({ open: true, lostHint: false });
     window.addEventListener(TOUR_EVENT, show);
     return () => window.removeEventListener(TOUR_EVENT, show);
   }, []);
-  return { open, close: () => (markSeen(), setOpen(false)) };
+  return { open: state.open, lostHint: state.lostHint, close: () => (markSeen(), setState({ open: false, lostHint: false })) };
 }
 
 type Slide = { id: string; doodle: DoodleName; kicker: ReactNode; title: string; body: string; visual: ReactNode; tint: string };
 
-export function WelcomeTour({ nav, onClose }: { nav: Nav; onClose: () => void }) {
+export function WelcomeTour({ nav, onClose, lostHint = false }: { nav: Nav; onClose: () => void; lostHint?: boolean }) {
   const { enterDemo } = useFundora();
   const [i, setI] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
@@ -149,6 +174,11 @@ export function WelcomeTour({ nav, onClose }: { nav: Nav; onClose: () => void })
           </button>
         </div>
 
+        {lostHint && (
+          <div className="mx-5 mt-3 rounded-2xl border border-moss/25 bg-[#dcfbec] px-4 py-2.5 text-[13px] font-semibold text-ink sm:mx-7">
+            {tt("¿Estás perdido? Te mostramos el recorrido de nuevo para que ubiques todo rápido.")}
+          </div>
+        )}
         <div key={i} className={`${dir > 0 ? "tour-in-right" : "tour-in-left"} scroll-thin flex flex-1 flex-col overflow-y-auto`}>
           {s ? (
             <div className="grid flex-1 grid-cols-1 items-center gap-6 px-5 pb-4 pt-5 sm:px-10 md:grid-cols-[1.05fr_1fr] md:gap-10 md:py-8">

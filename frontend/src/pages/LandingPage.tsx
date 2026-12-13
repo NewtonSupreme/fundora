@@ -409,10 +409,23 @@ const STEPS: { doodle: DoodleName; label: string; title: string; body: string; t
 
 function Steps({ tryDemo }: { tryDemo: () => void }) {
   const [stepIndex, setStepIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
   const step = STEPS[stepIndex]!;
+  useEffect(() => {
+    if (paused) return;
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setStepIndex((i) => (i + 1) % STEPS.length), 5000);
+    return () => window.clearInterval(id);
+  }, [paused]);
   return (
     <Section id="como" eyebrow={tt("Cómo funciona")} title={tt("Tres pasos, cero intereses.")}>
-      <div className="journey mt-7 sm:mt-9">
+      <div
+        className="journey mt-7 sm:mt-9"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false); }}
+      >
         <ol className="journey-steps" aria-label={tt("Cómo funciona")}>
           {STEPS.map((item, index) => (
             <li key={item.doodle}>

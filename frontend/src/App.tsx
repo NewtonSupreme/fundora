@@ -217,7 +217,7 @@ export function App() {
           </div>
         </Modal>
       )}
-      {tour.open && route.page !== "legal" && route.page !== "verificacion" && <WelcomeTour nav={nav} onClose={tour.close} />}
+      {tour.open && route.page !== "legal" && route.page !== "verificacion" && <WelcomeTour nav={nav} onClose={tour.close} lostHint={tour.lostHint} />}
       <Toasts />
     </div>
   );
