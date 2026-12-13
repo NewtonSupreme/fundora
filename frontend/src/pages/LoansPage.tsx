@@ -84,12 +84,13 @@ export function LoansPage({ nav, query = "" }: { nav: Nav; query?: string }) {
     try {
       const units = parseUnits(validAmount);
       let txHash: string | undefined;
-      if (client) {
-        const res = await run(() => client.faucet(units), {
+      if (client || demo) {
+        const res = await run("loan-self", async (c) => c.faucet(units), {
           kind: "faucet",
           title: tt("Préstamo acreditado en saldo fUSD"),
           detail: tt("{0} cuotas quincenales · 0% interés", installments),
-          amount: `$${validAmount}`,
+          amount: `${validAmount}`,
+          success: tt("Préstamo acreditado en saldo fUSD"),
         });
         txHash = res ?? undefined;
       }
@@ -174,12 +175,13 @@ export function LoansPage({ nav, query = "" }: { nav: Nav; query?: string }) {
     try {
       const units = parseUnits(voucher.amount);
       let txHash: string | undefined;
-      if (client) {
-        const res = await run(() => client.faucet(units), {
+      if (client || demo) {
+        const res = await run("loan-qr-claim", async (c) => c.faucet(units), {
           kind: "faucet",
           title: tt("Préstamo por QR acreditado"),
           detail: tt("De {0} · Ref. {1}", voucher.sender, voucher.reference),
-          amount: `$${voucher.amount}`,
+          amount: `${voucher.amount}`,
+          success: tt("Préstamo por QR acreditado"),
         });
         txHash = res ?? undefined;
       }
