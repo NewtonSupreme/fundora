@@ -73,7 +73,7 @@ export function SimulatorModal({ onClose, nav }: { onClose: () => void; nav: Nav
             </div>
             <p className="mt-3 text-[14px] text-white/70">{tt("Hoy pagas")}</p>
             <p className="tabular font-display text-[38px] font-bold leading-none">{usd(mine.downPayment)}</p>
-            <p className="mt-2 text-[15px]">{tt("y luego")}{" "}<b className="text-neon">{tt("{0} cuotas de {1}", mine.installments, usd(mine.installment))}</b>{" "}{tt("cada 14 días")}</p>
+            <p className="mt-2 text-[15px]">{tt("y luego")}{" "}<b className="text-neon">{tt("{0} cuotas de {1}", mine.installments, usd(mine.installment))}</b>{" "}{tt("cada 15 días")}</p>
             <p className="mt-3 flex items-center gap-1.5 text-[12.5px] text-white/60">
               {fits ? (
                 <>

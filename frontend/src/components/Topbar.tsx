@@ -17,6 +17,7 @@ const pill = "flex h-11 items-center gap-2 rounded-full bg-white/80 px-3.5 text-
 export function Topbar({ nav }: { nav: Nav }) {
   const { wallet, balance, plans, keyHash, profile } = useFundora();
   const [q, setQ] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const now = Date.now();
   const alerts = plans.filter(({ plan }) => {
     const s = planStatus(plan, now);
@@ -24,22 +25,24 @@ export function Topbar({ nav }: { nav: Nav }) {
   }).length;
   const level = profile?.profile.level ?? null;
 
-  const search = (
+  const search = (compact = false) => (
     <form
       role="search"
-      className="flex h-[52px] min-w-0 flex-1 items-center gap-3 rounded-full bg-white px-5 shadow-[0_6px_18px_-12px_rgba(14,19,17,0.35)] ring-1 ring-black/[0.05] focus-within:ring-2 focus-within:ring-ink md:max-w-[560px]"
+      className={`flex h-[46px] min-w-0 flex-1 items-center gap-3 rounded-full bg-white px-4 shadow-[0_6px_18px_-12px_rgba(14,19,17,0.35)] ring-1 ring-black/[0.05] focus-within:ring-2 focus-within:ring-ink md:h-[52px] md:px-5 ${compact ? "" : "md:max-w-[560px]"}`}
       onSubmit={(e) => {
         e.preventDefault();
         nav.go("explorar", q.trim());
+        setSearchOpen(false);
       }}
     >
-      <Search size={22} className="text-ink/70" />
+      <Search size={20} className="text-ink/70" />
       <input
+        autoFocus={compact}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={tt("¿Qué quieres comprar hoy?")}
         aria-label={tt("Buscar productos o comercios")}
-        className="w-full min-w-0 bg-transparent text-[15.5px] text-ink outline-none placeholder:text-ink/55"
+        className="w-full min-w-0 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink/55 md:text-[15.5px]"
       />
     </form>
   );
@@ -60,11 +63,14 @@ export function Topbar({ nav }: { nav: Nav }) {
   );
 
   return (
-    <header className="relative px-4 pb-5 pt-4 md:px-7 md:pt-6">
-      {/* phone: level + actions, then search (as in a shopping app) */}
-      <div className="flex items-center gap-2 md:hidden">
+    <header className="relative px-4 pb-3 pt-3 md:px-7 md:pb-5 md:pt-6">
+      {/* Keep the mobile header to one compact row; reveal search only on request. */}
+      <div className="flex items-center gap-1.5 md:hidden">
         {levelPill}
         <div className="ml-auto flex items-center gap-2">
+          <button onClick={() => setSearchOpen((open) => !open)} aria-label={tt("Buscar productos o comercios")} aria-expanded={searchOpen} className={`${pill} w-10 justify-center px-0`}>
+            <Search size={20} />
+          </button>
           <LanguagePicker compact />
           <button onClick={() => nav.go("soporte")} aria-label={tt("Ayuda")} className={`${pill} w-11 justify-center px-0`}>
             <HelpCircle size={22} />
@@ -72,11 +78,11 @@ export function Topbar({ nav }: { nav: Nav }) {
           {bell}
         </div>
       </div>
-      <div className="mt-3.5 md:hidden">{search}</div>
+      {searchOpen && <div className="mt-2.5 md:hidden">{search(true)}</div>}
 
       {/* tablet & desktop: one row */}
       <div className="hidden items-center gap-3 md:flex">
-        {search}
+        {search()}
         <div className="ml-auto flex shrink-0 items-center gap-2.5">
           <LanguagePicker />
           <button onClick={() => nav.go("configuracion")} className={pill}>

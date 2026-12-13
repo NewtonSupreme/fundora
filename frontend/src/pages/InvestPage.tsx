@@ -9,7 +9,7 @@ import { pct, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
 import { tt } from "../i18n";
 
-// Average plan: half the price financed, paid over 3 installments 14 days
+// Average plan: half the price financed, paid over 3 installments 15 days
 // apart, so a financed dollar is out for ~28 days on average. Loss rate as in
 // mature BNPL books (~2.5% of credit outstanding a year).
 const FINANCED_SHARE = 0.5;

@@ -1,4 +1,4 @@
-// First-run onboarding: a five-screen welcome tour, then a "first steps"
+// First-run onboarding: a welcome tour, then a "first steps"
 // checklist on the home page that follows the person to their first on-time
 // installment. Both are local only (localStorage), and both can be reopened.
 
@@ -11,11 +11,13 @@ import { intlLocale, LOCALES, locale, tt } from "../i18n";
 import { usd } from "../lib/format";
 import { CASHBACK_BPS } from "../lib/rewards";
 import { useFundora } from "../lib/store";
+import { orderLink } from "../lib/storeOrders";
 import { useKyc } from "../lib/useKyc";
 import { Doodle, type DoodleName, LevelBadge } from "./Art";
 import { Lockup, WithLockup } from "./Logo";
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, IconCoins, Lock, ShieldCheck, Sparkles, Wallet, X } from "./icons";
 import { LanguagePicker } from "./LanguagePicker";
+import { QrTile } from "./QrTile";
 
 const TOUR_KEY = "fundora.onboarded.v1";
 const TOUR_EVENT = "fundora:tour";
@@ -38,8 +40,8 @@ const markSeen = () => {
 export const openTour = () => window.dispatchEvent(new Event(TOUR_EVENT));
 
 /** Shows the tour on the first visit, and whenever openTour() is called. */
-export function useTour() {
-  const [open, setOpen] = useState(() => !tourSeen());
+export function useTour(showOnFirstVisit = true) {
+  const [open, setOpen] = useState(() => showOnFirstVisit && !tourSeen());
   useEffect(() => {
     const show = () => setOpen(true);
     window.addEventListener(TOUR_EVENT, show);
@@ -59,7 +61,8 @@ export function WelcomeTour({ nav, onClose }: { nav: Nav; onClose: () => void })
 
   const slides: Slide[] = useMemo(
     () => [
-      { id: "cuotas", doodle: "unboxing", tint: "#dcfbec", kicker: <WelcomeKicker />, title: tt("Lo quieres hoy. Lo pagas en cuotas."), body: tt("Pagas una inicial y el resto cada 14 días. Sin intereses, sin tarjeta y sin papeleo."), visual: <SplitReceipt /> },
+      { id: "cuotas", doodle: "unboxing", tint: "#dcfbec", kicker: <WelcomeKicker />, title: tt("Lo quieres hoy. Lo pagas en cuotas."), body: tt("Pagas una inicial y el resto cada 15 días. Sin intereses, sin tarjeta y sin papeleo."), visual: <SplitReceipt /> },
+      { id: "qr", doodle: "strolling", tint: "#dcfbec", kicker: tt("En la caja"), title: tt("Escanea y abre tu compra."), body: tt("Usa el QR del comercio para revisar el importe y el plan. En Cardano Preprod confirmas con una wallet CIP-30. Puedes empezar con esta orden de demo."), visual: <OnboardingOrderQR /> },
       { id: "niveles", doodle: "levitate", tint: "#fff4c2", kicker: tt("Tu línea crece contigo"), title: tt("Cada pago a tiempo te sube de nivel."), body: tt("Empiezas en Semilla con {0}. En Diamante llegas a {1}, con menos inicial y más cuotas.", usd(LEVELS[0]!.mainLimit, 0), usd(LEVELS[5]!.mainLimit, 0)), visual: <LevelStairs /> },
       { id: "cashback", doodle: "dancing", tint: "#e6edff", kicker: tt("Fundora Rewards"), title: tt("Pagar a tiempo te devuelve dinero."), body: tt("Ganas de {0}% a {1}% de cada cuota en cashback, y el doble con una racha de 12 pagos.", (CASHBACK_BPS[0]! / 100).toLocaleString(intlLocale), (CASHBACK_BPS[5]! / 100).toLocaleString(intlLocale)), visual: <CashbackCoins /> },
       { id: "confianza", doodle: "meditating", tint: "#f1ecff", kicker: tt("Seguro por diseño"), title: tt("Tu dinero no sale de tu wallet."), body: tt("Cada regla es un contrato en Cardano que puedes leer. Te verificas una vez y tus documentos nunca llegan a la blockchain."), visual: <TrustTiles /> },
@@ -237,11 +240,25 @@ function WelcomeKicker() {
 
 // ---- the animated scenes, one per screen ----
 
+function OnboardingOrderQR() {
+  const url = useMemo(() => orderLink("techstore", { amount: "120.00", note: tt("Compra de accesorios"), demo: true }), []);
+  return (
+    <div className="mx-auto w-full max-w-[16rem] rounded-3xl border border-mist bg-white p-4 text-center shadow-lg">
+      <Lockup className="mx-auto mb-4 h-[20px]" />
+      <QrTile value={url} label={tt("QR escaneable de la orden demo")} />
+      <p className="my-3 text-xs font-bold text-moss">{tt("Demo · TechStore · $120.00")}</p>
+      <a href={url} target="_blank" rel="noreferrer" className="btn-ink inline-flex min-h-11 items-center gap-2 px-4 text-sm">
+        {tt("Abrir orden demo")}<ArrowRight size={15} aria-hidden />
+      </a>
+    </div>
+  );
+}
+
 function SplitReceipt() {
   const q = quote(1, 300_000_000n, 400);
   const stubs = [
     { label: tt("HOY · inicial"), amount: q.downPayment, on: true },
-    ...Array.from({ length: q.installments }, (_, n) => ({ label: tt("Día {0}", 14 * (n + 1)), amount: n === q.installments - 1 ? q.lastInstallment : q.installment, on: false })),
+    ...Array.from({ length: q.installments }, (_, n) => ({ label: tt("Día {0}", 15 * (n + 1)), amount: n === q.installments - 1 ? q.lastInstallment : q.installment, on: false })),
   ];
   return (
     <div className="absolute inset-0 flex items-center px-5 sm:px-7">
@@ -325,7 +342,7 @@ function CashbackCoins() {
 function TrustTiles() {
   const tiles = [
     { icon: <Wallet size={20} />, t: tt("Sin custodia") },
-    { icon: <ShieldCheck size={20} />, t: tt("59 pruebas del contrato") },
+    { icon: <ShieldCheck size={20} />, t: tt("78 pruebas del contrato") },
     { icon: <BadgeCheck size={20} />, t: tt("Verificación una vez") },
     { icon: <Lock size={20} />, t: tt("Sin datos personales on-chain") },
   ];

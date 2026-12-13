@@ -1,0 +1,114 @@
+.journey {
+  overflow: hidden;
+  border: 1px solid #c9d9d0;
+  border-radius: 24px;
+}
+
+.journey-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  border-bottom: 1px solid #c9d9d0;
+  background: #c9d9d0;
+}
+
+.journey-steps button {
+  display: flex;
+  min-height: 58px;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #fff;
+  padding: 8px 6px;
+  color: #23382d;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.journey-steps button:hover { background: #f1faf5; }
+.journey-steps button[aria-pressed="true"] { background: #10271e; color: #f6fff9; }
+.journey-steps button:focus-visible { outline: 2px solid #00804c; outline-offset: -4px; }
+.journey-steps button[aria-pressed="true"]:focus-visible { outline-color: #83ffbd; }
+
+.journey-step-number {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font: 700 11px/1 ui-monospace, monospace;
+}
+
+.journey-steps button[aria-pressed="true"] .journey-step-number {
+  border-color: #1ee38a;
+  background: #1ee38a;
+  color: #10271e;
+}
+
+.journey-scene {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--scene);
+}
+
+.journey-mint { --scene: #d6f5e5; --halo: #abeac9; }
+.journey-lemon { --scene: #fff0c7; --halo: #f9db8c; }
+.journey-lilac { --scene: #f1e9ff; --halo: #ded0ff; }
+.journey-copy { padding: clamp(22px, 4.6vw, 64px); }
+.journey-art {
+  position: relative;
+  display: grid;
+  min-height: clamp(160px, 28vw, 325px);
+  place-items: center;
+  overflow: hidden;
+}
+
+.journey-halo {
+  position: absolute;
+  width: min(70%, 300px);
+  aspect-ratio: 1;
+  border: 1px solid #10271e18;
+  border-radius: 50%;
+  background: var(--halo);
+}
+
+.journey-mark {
+  position: absolute;
+  width: min(55%, 215px);
+  aspect-ratio: 1.15;
+  background: #10271e;
+  opacity: .11;
+}
+
+.journey-mascot { position: relative; width: clamp(185px, 32vw, 350px); height: clamp(140px, 24vw, 260px); }
+.closing-mascots { position: relative; height: 184px; margin-top: 10px; }
+.closing-mark { position: absolute; inset: 2% 0 0; background: #0b7a47; opacity: .17; }
+.closing-dance { position: absolute; inset: 4px 20% 4px 0; }
+.closing-love { position: absolute; right: 0; bottom: 5px; width: 48%; height: 64%; transform: rotate(10deg); }
+
+@media (min-width: 740px) {
+  .journey-scene { grid-template-columns: 1.15fr .85fr; align-items: center; min-height: 335px; }
+  .journey-steps button { gap: 10px; font-size: 15px; }
+}
+
+@media (min-width: 768px) {
+  .closing-mascots { position: absolute; z-index: -1; inset: 8% 2% 0 auto; width: 34%; height: auto; }
+  .closing-dance { inset: 0 4% 6% 0; }
+  .closing-love { right: -2%; bottom: 2%; width: 46%; height: 51%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .journey-enter { animation: journey-enter 250ms ease-out both; }
+  .journey-steps button { transition: background-color 150ms ease; }
+  .receipt-mascot { animation: journey-enter 420ms ease-out 220ms both; }
+}
+
+@keyframes journey-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

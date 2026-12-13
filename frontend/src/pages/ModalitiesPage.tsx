@@ -31,7 +31,7 @@ const MODALITIES: Modality[] = [
     title: tt("Compra en cuotas"),
     tag: tt("Línea principal"),
     body: tt("Tecnología, hogar, moda, educación, deportes y seguros. Pagas una inicial y el resto en cuotas."),
-    facts: [tt("Inicial desde 20%"), tt("3 a 6 cuotas"), tt("Cada 14 días"), tt("0% de interés")],
+    facts: [tt("Inicial desde 20%"), tt("3 a 6 cuotas"), tt("Cada 15 días"), tt("0% de interés")],
     cta: tt("Explorar ofertas"),
     go: (nav) => nav.go("explorar"),
   },
@@ -88,7 +88,7 @@ const MODALITIES: Modality[] = [
 ];
 
 const RULES: [string, string][] = [
-  [tt("Calendario"), tt("Las cuotas vencen cada 14 días desde la compra. Tienes 3 días de gracia después de cada fecha.")],
+  [tt("Calendario"), tt("Las cuotas vencen cada 15 días desde la compra. Tienes 3 días de gracia después de cada fecha.")],
   [tt("Pago tardío"), tt("Fuera de la gracia la cuota lleva un recargo del 5%, bajas un nivel y tus puntos vuelven al mínimo de ese nivel.")],
   [tt("Mora de 28 días"), tt("El plan pasa a pérdida: el pool absorbe lo pendiente, tu perfil queda congelado en nivel 1 y no puedes hacer nuevas compras.")],
   [tt("Puntos y niveles"), tt("1 punto por dólar de inicial y 2 por dólar de cuota pagada a tiempo. Con más puntos subes de nivel: menos inicial, más cuotas y más línea.")],
@@ -204,7 +204,7 @@ export function ModalitiesPage({ nav }: { nav: Nav }) {
             </div>
 
             <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-[1fr_auto_1fr_auto_1fr] lg:items-stretch">
-              <Flow icon={IconHandCoins} title={tt("Tú")} tone="bg-mint" lines={[[tt("Hoy (inicial)"), usd(q.downPayment)], [tt("{0} cuotas cada 14 días", q.installments), usd(q.installment)], [tt("Intereses"), "$0.00"]]} total={[tt("Pagas en total"), usd(q.price)]} />
+              <Flow icon={IconHandCoins} title={tt("Tú")} tone="bg-mint" lines={[[tt("Hoy (inicial)"), usd(q.downPayment)], [tt("{0} cuotas cada 15 días", q.installments), usd(q.installment)], [tt("Intereses"), "$0.00"]]} total={[tt("Pagas en total"), usd(q.price)]} />
               <Arrow />
               <Flow icon={IconStore} title={tt("Comercio")} tone="bg-sky-soft" lines={[[tt("Precio"), usd(q.price)], [tt("Comisión ({0}%)", fee / 100), `−${usd(q.merchantFee)}`]]} total={[tt("Recibe hoy"), usd(q.price - q.merchantFee)]} />
               <Arrow />

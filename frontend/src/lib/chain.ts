@@ -37,4 +37,6 @@ const EXPLORER = NETWORK === "mainnet" ? "https://cardanoscan.io" : `https://${N
 export const explorerTx = (hash: string) => `${EXPLORER}/transaction/${hash}`;
 export const explorerAddress = (address: string) => `${EXPLORER}/address/${address}`;
 export const explorerPolicy = (policy: string) => `${EXPLORER}/tokenPolicy/${policy}`;
+/** Cardanoscan's token route takes the policy id followed by the asset-name hex. */
+export const explorerAsset = (unit: string) => `${EXPLORER}/token/${unit}`;
 export const FAUCET_URL = "https://docs.cardano.org/cardano-testnets/tools/faucet";

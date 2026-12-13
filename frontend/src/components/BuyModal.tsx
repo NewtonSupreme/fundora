@@ -13,7 +13,7 @@ import {
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
 import type { Nav } from "../App";
-import { rememberPlanLabel, rememberPlanProduct } from "../lib/activity";
+import { rememberPlanLabel, rememberPlanProduct, type PlanSnapshot } from "../lib/activity";
 import { issuePolicy, type Policy, savePolicy } from "../lib/insurance";
 import {
   createShipment,
@@ -127,7 +127,7 @@ export function BuyModal({
     () => quote(level, product.price, Number(merchant?.feeBps ?? 0n), down),
     [level, product.price, merchant, down],
   );
-  const interval = config?.intervalMs ?? 14 * DAY;
+  const interval = config?.intervalMs ?? 15 * DAY;
   const schedule = Array.from({ length: q.installments }, (_, i) => ({
     at: Date.now() + (i + 1) * interval,
     amount: i + 1 === q.installments ? q.lastInstallment : q.installment,
@@ -203,11 +203,24 @@ export function BuyModal({
       },
   ].filter(Boolean) as { text: string; at: "plan" | "pay"; line?: boolean }[];
   const [step, setStep] = useState(0);
+  const purchaseActivity = {
+    kind: "purchase" as const,
+    title: tt("Nuevo acuerdo creado"),
+    detail: product.name,
+    amount: usd(product.price),
+    method: methodLabel,
+    success: tt("¡Compra financiada!"),
+    planId: undefined as string | undefined,
+    planSnapshot: undefined as PlanSnapshot | undefined,
+  };
 
   const buy = () =>
     run(
       "buy",
       async (c) => {
+        if (product.storeOrder?.expiresAt !== undefined && product.storeOrder.expiresAt <= Date.now()) {
+          throw new Error(tt("La orden venció. Solicita un código nuevo."));
+        }
         // Demo: the on-ramp or swap credits the down payment in fUSD first; the contract always collects fUSD.
         if (demo && payMethod !== "fusd") await (await c.faucet(down)).submit();
         const { built, plan } = await c.purchase({
@@ -215,6 +228,22 @@ export function BuyModal({
           price: product.price,
           downPayment: down,
         });
+        purchaseActivity.planId = plan.planId;
+        purchaseActivity.planSnapshot = {
+          planId: plan.planId,
+          productId: product.id,
+          title: product.name,
+          merchantId: plan.merchantId,
+          price: plan.price.toString(),
+          downPayment: plan.downPayment.toString(),
+          principal: plan.principal.toString(),
+          installment: plan.installment.toString(),
+          installmentsTotal: plan.installmentsTotal,
+          intervalMs: plan.intervalMs.toString(),
+          firstDue: Number(plan.nextDue),
+          graceMs: plan.graceMs.toString(),
+          lateFeeBps: plan.lateFeeBps.toString(),
+        };
         rememberPlanProduct(plan.planId, product.id);
         if (!PRODUCTS.some((p) => p.id === product.id))
           rememberPlanLabel(plan.planId, {
@@ -233,14 +262,7 @@ export function BuyModal({
         }
         return built;
       },
-      {
-        kind: "purchase",
-        title: tt("Nuevo acuerdo creado"),
-        detail: product.name,
-        amount: usd(product.price),
-        method: methodLabel,
-        success: tt("¡Compra financiada!"),
-      },
+      purchaseActivity,
     ).then((hash) => {
       if (!hash) return;
       setDone({
@@ -856,7 +878,7 @@ export function BuyModal({
               </button>
             ) : !wallet ? (
               <button
-                onClick={nav.openWallet}
+                onClick={() => product.storeOrder ? nav.openWalletFor(product.storeOrder.url) : nav.openWallet()}
                 className="btn-ink inline-flex h-12 shrink-0 items-center justify-center gap-2 px-5 text-[14.5px]"
               >
                 {tt("Conectar wallet")} <ArrowRight size={17} />

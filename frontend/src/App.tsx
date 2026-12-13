@@ -4,11 +4,15 @@ import { BuyModal } from "./components/BuyModal";
 import { useTour, WelcomeTour } from "./components/Onboarding";
 import { BottomNav, Sidebar } from "./components/Sidebar";
 import { SimulatorModal } from "./components/SimulatorModal";
-import { readPaymentLink, StoreModal } from "./components/StoreModal";
+import { StoreModal } from "./components/StoreModal";
+import { readOrderLink, type StoreOrder } from "./lib/storeOrders";
 import { Toasts } from "./components/Toasts";
 import { Topbar } from "./components/Topbar";
-import { DemoBar, NotDeployed } from "./components/ui";
+import { DemoBar, Modal, NotDeployed } from "./components/ui";
 import { WalletModal } from "./components/WalletModal";
+import { PaymentReceipt, type PaymentReceiptData } from "./components/PaymentReceipt";
+import { ProductDetailsModal } from "./components/ProductDetailsModal";
+import { Doodle } from "./components/Art";
 import { consumeDiditReturn } from "./lib/didit";
 import { useFundora } from "./lib/store";
 import type { Product } from "./lib/catalog";
@@ -60,7 +64,9 @@ export type Page =
 export type Nav = {
   go: (page: Page, query?: string) => void;
   buy: (product: Product) => void;
+  details: (product: Product) => void;
   openWallet: () => void;
+  openWalletFor: (handoff: string) => void;
   /** "Simula tu compra". */
   simulate: () => void;
   /** Pay in a store (the QR button). */
@@ -71,18 +77,40 @@ export type Nav = {
 consumeDiditReturn();
 
 const readHash = (): { page: Page; query: string } => {
-  const [page, query = ""] = window.location.hash.replace(/^#\/?/, "").split("?");
-  return { page: (page || "inicio") as Page, query: decodeURIComponent(query) };
+  const raw = window.location.hash.replace(/^#\/?/, "");
+  const q = raw.indexOf("?");
+  const page = (q < 0 ? raw : raw.slice(0, q)) || "inicio";
+  const query = q < 0 ? "" : raw.slice(q + 1);
+  try {
+    return { page: page as Page, query: page === "pagar" ? query : decodeURIComponent(query) };
+  } catch {
+    return { page: page as Page, query: "" };
+  }
 };
 
 export function App() {
   const [route, setRoute] = useState(readHash);
   const [buying, setBuying] = useState<Product | null>(null);
+  const [productDetails, setProductDetails] = useState<Product | null>(null);
   const [walletOpen, setWalletOpen] = useState(false);
+  const [walletHandoff, setWalletHandoff] = useState<string>();
   const [simulating, setSimulating] = useState(false);
   const [inStore, setInStore] = useState(false);
-  const { deployed, demo } = useFundora();
-  const tour = useTour();
+  const [storeOrder, setStoreOrder] = useState<StoreOrder | null>();
+  const { deployed, demo, profile, keyHash } = useFundora();
+  const [paymentReceipt, setPaymentReceipt] = useState<PaymentReceiptData | null>(null);
+  const [frozenNoticeFor, setFrozenNoticeFor] = useState<string | null>(null);
+  const tour = useTour(route.page !== "pagar");
+
+  useEffect(() => {
+    const onPayment = (event: Event) => setPaymentReceipt((event as CustomEvent<PaymentReceiptData>).detail);
+    window.addEventListener("fundora:payment-sent", onPayment);
+    return () => window.removeEventListener("fundora:payment-sent", onPayment);
+  }, []);
+
+  useEffect(() => {
+    if (profile?.profile.frozen && keyHash) setFrozenNoticeFor(keyHash);
+  }, [profile?.profile.frozen, keyHash]);
 
   useEffect(() => {
     const onHash = () => {
@@ -98,19 +126,22 @@ export function App() {
       window.location.hash = `/${page}${query ? `?${encodeURIComponent(query)}` : ""}`;
     },
     buy: setBuying,
-    openWallet: () => setWalletOpen(true),
+    details: setProductDetails,
+    openWallet: () => { setWalletHandoff(undefined); setWalletOpen(true); },
+    openWalletFor: (handoff) => { setWalletHandoff(handoff); setWalletOpen(true); },
     simulate: () => setSimulating(true),
-    payInStore: () => setInStore(true),
+    payInStore: () => { setStoreOrder(undefined); setInStore(true); },
   };
 
   // A payment link (#/pagar?m=…&a=…) opens checkout over the home page.
   useEffect(() => {
     if (route.page !== "pagar") return;
-    const product = readPaymentLink(window.location.hash);
+    const order = readOrderLink(window.location.href);
     window.history.replaceState(null, "", "#/inicio");
     setRoute({ page: "inicio", query: "" });
-    if (product) setBuying(product);
-  }, [route.page]);
+    setStoreOrder(order);
+    setInStore(true);
+  }, [route.page, route.query]);
 
   const pages: Record<Page, JSX.Element> = {
     inicio: <HomePage nav={nav} />,
@@ -141,7 +172,7 @@ export function App() {
     return (
       <>
         <LandingPage nav={nav} />
-        {walletOpen && <WalletModal onClose={() => setWalletOpen(false)} />}
+        {walletOpen && <WalletModal handoff={walletHandoff} onClose={() => setWalletOpen(false)} />}
         <Toasts />
       </>
     );
@@ -165,9 +196,27 @@ export function App() {
       </div>
       <BottomNav page={route.page} nav={nav} />
       {buying && <BuyModal product={buying} onClose={() => setBuying(null)} nav={nav} />}
-      {walletOpen && <WalletModal onClose={() => setWalletOpen(false)} />}
+      {productDetails && <ProductDetailsModal product={productDetails} onClose={() => setProductDetails(null)} onBuy={() => { const product = productDetails; setProductDetails(null); setBuying(product); }} />}
+      {walletOpen && <WalletModal handoff={walletHandoff} onClose={() => setWalletOpen(false)} />}
       {simulating && <SimulatorModal onClose={() => setSimulating(false)} nav={nav} />}
-      {inStore && <StoreModal onClose={() => setInStore(false)} nav={nav} />}
+      {inStore && <StoreModal key={storeOrder ? `${storeOrder.merchant}-${storeOrder.reference ?? storeOrder.amount}` : "scanner"} initialOrder={storeOrder} onClose={() => setInStore(false)} nav={nav} />}
+      {paymentReceipt && <PaymentReceipt receipt={paymentReceipt} onClose={() => setPaymentReceipt(null)} />}
+      {frozenNoticeFor && frozenNoticeFor === keyHash && (
+        <Modal title={tt("Tu perfil está congelado")} onClose={() => setFrozenNoticeFor(null)}>
+          <div className="relative overflow-hidden rounded-[1.4rem] border border-red-200 bg-red-50 px-5 pb-4 pt-5">
+            <Doodle name="loving" className="absolute -right-2 -top-2 h-28 w-28 opacity-70" />
+            <div className="relative max-w-[75%]">
+              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-red-100 text-red-700"><span aria-hidden>!</span></span>
+              <h3 className="mt-3 font-display text-[21px] font-extrabold leading-tight">{tt("Lamentamos que hayas perdido tus beneficios")}</h3>
+              <p className="mt-2 text-[13.5px] leading-relaxed text-red-950">{tt("Un acuerdo pasó a mora y el protocolo congeló tu perfil en nivel 1. No puedes financiar compras nuevas. Revisa tus cuotas o contacta soporte para conocer el siguiente paso.")}</p>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <button className="btn-ghost h-10 px-4 text-[13px]" onClick={() => { setFrozenNoticeFor(null); nav.go("soporte"); }}>{tt("Hablar con soporte")}</button>
+            <button className="btn-ink h-10 px-5 text-[13px]" onClick={() => { setFrozenNoticeFor(null); nav.go("cuotas"); }}>{tt("Ver mis cuotas")}</button>
+          </div>
+        </Modal>
+      )}
       {tour.open && route.page !== "legal" && route.page !== "verificacion" && <WelcomeTour nav={nav} onClose={tour.close} />}
       <Toasts />
     </div>

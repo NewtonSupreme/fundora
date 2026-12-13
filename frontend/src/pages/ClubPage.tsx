@@ -105,7 +105,7 @@ export function ClubPage({ nav }: { nav: Nav }) {
                   </li>
                   <li className="flex justify-between">
                     <span className="text-slate">{tt("Cuotas")}</span>
-                    <b>{tt("{0} cada 14 días", l.installments)}</b>
+                    <b>{tt("{0} cada 15 días", l.installments)}</b>
                   </li>
                 </ul>
               </div>

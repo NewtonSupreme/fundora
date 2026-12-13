@@ -573,7 +573,7 @@ export function ProductRail({ nav }: { nav: Nav }) {
       <RailTitle title={tt("Productos en más cuotas")} onMore={() => nav.go("explorar")} />
       <div className="rail -mx-4 scroll-px-4 px-4 md:mx-0 md:scroll-px-0 md:px-0">
         {items.map((p) => (
-          <ProductWideCard key={p.id} p={p} onClick={() => nav.buy(p)} count={installments(Math.max(level, 5))} />
+          <ProductWideCard key={p.id} p={p} onClick={() => nav.details(p)} count={installments(Math.max(level, 5))} />
         ))}
       </div>
     </section>
@@ -624,7 +624,7 @@ export function Featured({ nav }: { nav: Nav }) {
       <RailTitle title={tt("Destacados de la semana")} onMore={() => nav.go("explorar")} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
         {items.map((p) => (
-          <ProductTallCard key={p.id} p={p} level={level} onClick={() => nav.buy(p)} />
+          <ProductTallCard key={p.id} p={p} level={level} onClick={() => nav.details(p)} />
         ))}
       </div>
     </section>

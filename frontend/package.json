@@ -27,6 +27,7 @@
     "@meshsdk/core": "2.0.1",
     "@phosphor-icons/react": "^2.1.10",
     "@zkpassport/sdk": "^0.22.1",
+    "jsqr": "1.4.0",
     "maplibre-gl": "^6.22.0",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",

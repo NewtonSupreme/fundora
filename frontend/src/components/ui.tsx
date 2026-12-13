@@ -14,10 +14,10 @@ export function Panel({ children, className = "" }: { children: ReactNode; class
 
 export function PageHeader({ title, subtitle, children, doodle }: { title: string; subtitle?: string; children?: ReactNode; doodle?: DoodleName }) {
   return (
-    <div className="relative flex flex-wrap items-end justify-between gap-4 px-4 pb-6 pt-2 md:px-7">
+    <div className="relative flex flex-wrap items-end justify-between gap-3 px-4 pb-4 pt-1.5 md:gap-4 md:px-7 md:pb-6 md:pt-2">
       <div className="min-w-0 flex-1">
-        <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight text-ink md:text-[34px]">{title}</h1>
-        {subtitle && <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-slate">{subtitle}</p>}
+        <h1 className="font-display text-[26px] font-bold leading-tight tracking-tight text-ink md:text-[34px]">{title}</h1>
+        {subtitle && <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-slate md:mt-1.5 md:text-[15px]">{subtitle}</p>}
       </div>
       {children}
       {doodle && (
@@ -131,7 +131,7 @@ export function ConnectPrompt({ onConnect, title = tt("Conecta tu wallet"), body
 }
 
 /** A dialog: a bottom sheet on phones, a centred card on larger screens. */
-export function Modal({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean | "xl" }) {
+export function Modal({ title, onClose, children, footer, wide = false }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean | "xl" }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -156,7 +156,8 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
             </button>
           </div>
         </div>
-        <div className="px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-1 sm:px-6 sm:pb-6">{children}</div>
+        <div className={`px-5 pt-1 sm:px-6 ${footer ? "pb-4" : "pb-[max(env(safe-area-inset-bottom),20px)] sm:pb-6"}`}>{children}</div>
+        {footer && <div className="sticky bottom-0 z-10 border-t border-mist bg-white px-5 pt-3 pb-[max(env(safe-area-inset-bottom),12px)] sm:px-6">{footer}</div>}
       </div>
     </div>,
     document.body,

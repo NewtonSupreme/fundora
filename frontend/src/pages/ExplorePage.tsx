@@ -35,7 +35,7 @@ export function ExplorePage({ nav, query }: { nav: Nav; query: string }) {
 
   return (
     <>
-      <PageHeader doodle="strolling" title={tt("Explorar ofertas")} subtitle={tt("Elige lo que necesitas, paga una inicial y lleva el resto en cuotas cada 14 días, con 0% de interés.")}>
+      <PageHeader doodle="strolling" title={tt("Explorar ofertas")} subtitle={tt("Elige lo que necesitas, paga una inicial y lleva el resto en cuotas cada 15 días, con 0% de interés.")}>
         <div className="flex h-12 w-full items-center gap-2.5 rounded-full bg-white sm:max-w-xs px-4 ring-1 ring-mist focus-within:ring-2 focus-within:ring-ink">
           <Search size={20} className="text-ink/70" />
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder={tt("Buscar en ofertas")} aria-label={tt("Buscar productos")} className="w-full bg-transparent text-[15px] outline-none placeholder:text-ink/50" />
@@ -66,7 +66,7 @@ export function ExplorePage({ nav, query }: { nav: Nav; query: string }) {
             const down = minDownPayment(level, p.price);
             const locked = need > level;
             return (
-              <button key={p.id} onClick={() => nav.buy(p)} className="card card-hover group flex flex-col overflow-hidden text-left">
+              <button key={p.id} onClick={() => nav.details(p)} className="card card-hover group flex flex-col overflow-hidden text-left">
                 <div className="relative">
                   <ProductPhoto image={p.image} alt={p.name} className="aspect-square w-full sm:aspect-[4/3]" />
                   <span className="absolute left-2.5 top-2.5 rounded-full border border-lav-line bg-lav-soft px-2.5 py-0.5 text-[12px] font-semibold text-lav-ink">

@@ -1,8 +1,10 @@
 import { formatUnits, parseUnits } from "fundora-off-chain";
-import { Copy, Droplets, ExternalLink, LogOut } from "../components/icons";
+import { useState } from "react";
+import { Copy, Droplets, ExternalLink, LogOut, QrCode } from "../components/icons";
+import { AdaTransfer } from "../components/AdaTransfer";
 
 import type { Nav } from "../App";
-import { ConnectPrompt, PageHeader, Panel, SectionTitle, TxButton } from "../components/ui";
+import { ConnectPrompt, Modal, PageHeader, Panel, SectionTitle, TxButton } from "../components/ui";
 import { explorerAddress, FAUCET_URL } from "../lib/chain";
 import { ada, usd } from "../lib/format";
 import { useFundora } from "../lib/store";
@@ -10,6 +12,7 @@ import { tt } from "../i18n";
 
 export function WalletPage({ nav }: { nav: Nav }) {
   const { wallet, address, balance, stableUnit, lpUnit, run, disconnect, notify, demo } = useFundora();
+  const [receive, setReceive] = useState(false);
   if (!wallet) {
     return (
       <>
@@ -52,6 +55,7 @@ export function WalletPage({ nav }: { nav: Nav }) {
               </a>
             )}
           </div>
+          {address && !demo && <button type="button" onClick={() => setReceive(true)} className="btn-ink mt-3 inline-flex min-h-11 items-center gap-2 px-4 text-sm"><QrCode size={17} aria-hidden />{tt("Recibir ADA por QR")}</button>}
         </div>
         <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
           {rows.map((r) => (
@@ -83,6 +87,7 @@ export function WalletPage({ nav }: { nav: Nav }) {
           <p className="mt-3 text-xs text-slate">{tt("fUSD solo existe en redes de prueba: su política de acuñación permite a cualquiera acuñar hasta 10,000 por transacción.")}</p>
         </div>
       </Panel>
+      {address && !demo && receive && <Modal title={tt("Recibir ADA por QR")} onClose={() => setReceive(false)}><AdaTransfer address={address} /></Modal>}
     </>
   );
 }

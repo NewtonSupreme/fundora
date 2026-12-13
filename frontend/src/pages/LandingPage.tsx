@@ -1,7 +1,7 @@
 // The Fundora marketing site (#/conoce): a full-bleed page outside the app
 // shell. Its signature is the store receipt that tears into installment stubs.
 import { downPaymentBps, installments, LEVELS, quote } from "fundora-off-chain";
-import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 
 import type { Nav } from "../App";
 import { Doodle, type DoodleName, LevelBadge, ProductPhoto } from "../components/Art";
@@ -36,8 +36,11 @@ import { MERCHANT_NAMES, PRODUCTS } from "../lib/catalog";
 import { usd } from "../lib/format";
 import { projectPurchase, purchaseEconomics } from "../lib/rewards";
 import { useFundora } from "../lib/store";
+import "../components/map/latamVision.css";
+import "./landingJourney.css";
 
 const DAY = 24 * 3600 * 1000;
+const LatamVisionMap = lazy(() => import("../components/map/LatamVisionMap"));
 const HERO_PRODUCTS = ["iphone-15-pro", "ps5", "sofa", "airpods-pro"].map((id) => PRODUCTS.find((p) => p.id === id)!).filter(Boolean);
 const shortDate = new Intl.DateTimeFormat(intlLocale, { day: "2-digit", month: "short" });
 const longDate = new Intl.DateTimeFormat(intlLocale, { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -74,7 +77,10 @@ export function LandingPage({ nav }: { nav: Nav }) {
     if (!demo) enterDemo();
     nav.go("inicio");
   };
-  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    block: "start",
+  });
 
   return (
     <div ref={root} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 12)} className="scroll-thin h-full overflow-y-auto overflow-x-hidden bg-paper text-ink">
@@ -82,7 +88,8 @@ export function LandingPage({ nav }: { nav: Nav }) {
       <main>
         <Hero tryDemo={tryDemo} nav={nav} />
         <CategoryBand />
-        <Steps />
+        <Steps tryDemo={tryDemo} />
+        <NetworkVision />
         <Levels />
         <Benefits nav={nav} />
         <Audiences nav={nav} />
@@ -101,6 +108,7 @@ function LandingNav({ scrolled, jump, nav }: { scrolled: boolean; jump: (id: str
   const [open, setOpen] = useState(false);
   const links: [string, string][] = [
     ["como", tt("Cómo funciona")],
+    ["vision", tt("Visión LATAM")],
     ["niveles", tt("Niveles")],
     ["beneficios", tt("Beneficios")],
     ["comercios", tt("Comercios")],
@@ -147,21 +155,18 @@ function LandingNav({ scrolled, jump, nav }: { scrolled: boolean; jump: (id: str
 function Hero({ tryDemo, nav }: { tryDemo: () => void; nav: Nav }) {
   return (
     <section id="top" className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_55%_at_78%_30%,#c6f8de_0%,rgb(244_246_245/0)_70%)]" aria-hidden />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(65%_80%_at_76%_55%,#cbf5db_0%,rgb(244_246_245/0)_75%)]" aria-hidden />
+      <span className="mark pointer-events-none absolute right-[-7rem] top-1/2 h-[52vw] max-h-[610px] w-[65vw] max-w-[780px] -translate-y-1/2 opacity-[.13] max-lg:top-auto max-lg:bottom-[-8%] max-lg:translate-y-0" aria-hidden />
       <div className="relative mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-12 px-5 pb-16 pt-8 md:px-8 lg:grid-cols-[1.15fr_0.85fr] lg:pb-24 lg:pt-14">
         <div>
-          <p className="rise inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-[13px] font-bold ring-1 ring-mist">
-            <CardanoDots size={16} color="#0e1311" />
-            {tt("Compra ahora, paga después · en Cardano")}
-          </p>
-          <h1 className="mt-6 font-display text-[clamp(44px,5.6vw,80px)] font-extrabold leading-[0.93] tracking-[-0.035em]">
+          <h1 className="font-display text-[clamp(41px,5.6vw,80px)] font-extrabold leading-[0.99] tracking-[-0.045em]">
             <span className="rise block">{tt("Lo quieres hoy.")}</span>
             <span className="rise block [animation-delay:120ms]">
               <span className="highlight px-1">{tt("Lo pagas en cuotas.")}</span>
             </span>
           </h1>
           <p className="rise mt-7 max-w-[34rem] text-[18px] leading-relaxed text-ink/75 [animation-delay:220ms]">
-            {tt("Paga una inicial y el resto cada 14 días, con 0% de interés. Cada cuota a tiempo sube tu línea y te devuelve cashback.")}
+            {tt("Paga una inicial y el resto cada 15 días, con 0% de interés. Cada cuota a tiempo sube tu línea y te devuelve cashback.")}
           </p>
           <div className="rise mt-8 flex flex-wrap gap-3 [animation-delay:300ms]">
             <button onClick={tryDemo} className="btn-neon inline-flex items-center gap-2 px-7 py-4 text-[16px]">
@@ -170,14 +175,9 @@ function Hero({ tryDemo, nav }: { tryDemo: () => void; nav: Nav }) {
             </button>
             <button onClick={() => nav.go("inicio")} className="btn-ghost px-7 py-4 text-[16px]">{tt("Abrir la app")}</button>
           </div>
-          <ul className="rise mt-9 flex flex-wrap gap-x-7 gap-y-2 text-[14.5px] font-semibold text-ink/80 [animation-delay:380ms]">
-            {[tt("0% de interés"), tt("Cuotas cada 14 días"), tt("El comercio cobra al instante")].map((s) => (
-              <li key={s} className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-neon-2" aria-hidden />
-                {s}
-              </li>
-            ))}
-          </ul>
+          <p className="rise mt-7 inline-flex items-center gap-2 border-t border-ink/15 pt-4 text-[13px] font-semibold text-ink/75 [animation-delay:380ms]">
+            <CardanoDots size={16} color="#087345" />{tt("Compra ahora, paga después · en Cardano")}
+          </p>
         </div>
         <Receipt />
       </div>
@@ -207,7 +207,7 @@ function Receipt() {
         <ProductPhoto key={product.id} image={product.image} className="pop h-full w-full rounded-full bg-transparent" eager />
       </div>
       <div className="relative drop-shadow-[0_28px_40px_rgba(14,19,17,0.18)]">
-        <Doodle name="sprinting" className="pointer-events-none absolute -left-28 bottom-16 z-10 hidden h-36 w-36 xl:block" />
+        <Doodle name="sprinting" className="receipt-mascot pointer-events-none absolute -left-3 -top-14 z-10 h-20 w-24 sm:-left-5 sm:h-24 sm:w-28 xl:-left-28 xl:top-auto xl:bottom-16 xl:h-36 xl:w-36" />
         <div className="receipt print px-6 pb-8 pt-8 font-mono text-[13px] text-ink" aria-label={tt("Ticket de ejemplo")}>
           <div className="text-center">
             <Lockup className="mx-auto h-[20px] sm:h-[22px]" />
@@ -229,7 +229,7 @@ function Receipt() {
           <div key={stubKey}>
             <Stub n={0} label={tt("HOY · inicial")} amount={usd(q.downPayment)} strong />
             {Array.from({ length: count }, (_, i) => (
-              <Stub key={i} n={i + 1} label={shortDate.format(now + 14 * DAY * (i + 1)).toUpperCase()} amount={usd(i === count - 1 ? last : shown)} />
+              <Stub key={i} n={i + 1} label={shortDate.format(now + 15 * DAY * (i + 1)).toUpperCase()} amount={usd(i === count - 1 ? last : shown)} />
             ))}
           </div>
           <Rule />
@@ -353,32 +353,94 @@ function Section({ id, eyebrow, title, body, children, className = "" }: { id?: 
   );
 }
 
-const STEPS: { doodle: DoodleName; title: string; body: string }[] = [
-  { doodle: "unboxing", title: tt("Elige lo que quieres"), body: tt("En una tienda Fundora, en la web o escaneando el QR de la caja.") },
-  { doodle: "strolling", title: tt("Paga solo la inicial"), body: tt("Desde 20% según tu nivel. El comercio recibe el resto al instante y te llevas tu compra.") },
-  { doodle: "levitate", title: tt("Paga a tiempo y sube"), body: tt("Cada cuota a tiempo suma puntos y cashback. Más nivel, menos inicial y más línea.") },
+function NetworkVision() {
+  const atlas = useRef<HTMLDivElement>(null);
+  const [showMap, setShowMap] = useState(false);
+
+  useEffect(() => {
+    const element = atlas.current;
+    if (!element || typeof IntersectionObserver === "undefined") {
+      setShowMap(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      setShowMap(true);
+      observer.disconnect();
+    }, { rootMargin: "320px 0px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const placeholder = <div className="vision-atlas vision-atlas-placeholder" aria-hidden="true"><div className="vision-map-frame" /><div className="vision-directory" /></div>;
+
+  return (
+    <section id="vision" aria-labelledby="vision-title" className="scroll-mt-16 bg-[#0c1b15] text-[#f3fbf6]">
+      <div className="mx-auto max-w-[1240px] px-5 py-14 sm:py-20 md:px-8 lg:py-24">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="mb-5 flex items-center gap-3">
+              <span className="mark h-6 w-8" aria-hidden />
+              <Wordmark className="h-[17px]" />
+              <span aria-hidden className="h-5 w-px bg-white/30" />
+              <span className="font-mono text-xs font-bold tracking-[.14em] text-[#84efb3]">LATAM</span>
+            </div>
+            <h2 id="vision-title" className="font-display text-[clamp(35px,5.5vw,65px)] font-extrabold leading-none tracking-[-.05em]">{tt("El futuro de FundOra")}</h2>
+          </div>
+          <p className="max-w-[22rem] text-[14px] leading-relaxed text-[#bed1c7]">{tt("Ciudades de referencia para una futura expansión de las compras en cuotas en América Latina.")}</p>
+        </div>
+        <div ref={atlas} className="mt-7 sm:mt-9">
+          {showMap ? <Suspense fallback={placeholder}><LatamVisionMap /></Suspense> : placeholder}
+        </div>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-white/15 pt-4 text-[13px]">
+          <p className="text-[#bed1c7]">{tt("Cashea y su red de comercios en Venezuela sirven como referencia de mercado.")}</p>
+          <a className="inline-flex min-h-10 items-center gap-2 font-bold text-[#84efb3] hover:underline" href="https://www.cashea.app/tiendas" target="_blank" rel="noreferrer">{tt("Ver directorio de Cashea")} <ArrowRight size={16} /></a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const STEPS: { doodle: DoodleName; label: string; title: string; body: string; tone: string; accent: string }[] = [
+  { doodle: "unboxing", label: tt("Elige"), title: tt("Elige lo que quieres"), body: tt("En una tienda Fundora, en la web o escaneando el QR de la caja."), tone: "mint", accent: "#1ee38a" },
+  { doodle: "strolling", label: tt("Divide"), title: tt("Paga solo la inicial"), body: tt("Desde 20% según tu nivel. El comercio recibe el resto al instante y te llevas tu compra."), tone: "lemon", accent: "#ffc84e" },
+  { doodle: "groovy", label: tt("Sube de nivel"), title: tt("Paga a tiempo y sube"), body: tt("Cada cuota a tiempo suma puntos y cashback. Más nivel, menos inicial y más línea."), tone: "lilac", accent: "#aa90ef" },
 ];
 
-function Steps() {
+function Steps({ tryDemo }: { tryDemo: () => void }) {
+  const [stepIndex, setStepIndex] = useState(0);
+  const step = STEPS[stepIndex]!;
   return (
     <Section id="como" eyebrow={tt("Cómo funciona")} title={tt("Tres pasos, cero intereses.")}>
-      <ol className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-0">
-        {STEPS.map((s, i) => (
-          <li key={s.title} data-reveal className="reveal relative md:px-6 md:first:pl-0 md:last:pr-0" style={{ ["--d" as string]: `${i * 120}ms` }}>
-            <div className="card relative h-full overflow-hidden p-7">
-              <span className="font-mono text-[13px] font-bold text-slate">{tt("Paso {0}", i + 1)}</span>
-              <Doodle name={s.doodle} className="bob mx-auto mt-2 h-44 w-44" />
-              <h3 className="mt-4 font-display text-[22px] font-bold leading-tight">{s.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-ink/70">{s.body}</p>
+      <div className="journey mt-7 sm:mt-9">
+        <ol className="journey-steps" aria-label={tt("Cómo funciona")}>
+          {STEPS.map((item, index) => (
+            <li key={item.doodle}>
+              <button type="button" aria-pressed={stepIndex === index} aria-controls="journey-scene" onClick={() => setStepIndex(index)}>
+                <span className="journey-step-number">{index + 1}</span>
+                {item.label}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div id="journey-scene" className={`journey-scene journey-${step.tone}`}>
+          <div className="journey-copy" aria-live="polite" aria-atomic="true">
+            <div key={step.title} className="journey-enter">
+              <h3 className="font-display text-[clamp(29px,4.4vw,52px)] font-extrabold leading-[1.04] tracking-[-.045em]">{step.title}</h3>
+              <p className="mt-3 max-w-[29rem] text-[15px] leading-relaxed text-ink/75 sm:text-[17px]">{step.body}</p>
             </div>
-            {i < STEPS.length - 1 && (
-              <span className="absolute -right-[46px] top-1/2 z-10 hidden -translate-y-1/2 rotate-[-4deg] rounded-full bg-ink px-3 py-1.5 font-mono text-[11.5px] font-bold text-neon md:block" aria-hidden>
-                {i === 0 ? tt("hoy") : tt("cada 14 días")}
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
+            <button type="button" className="btn-ink mt-6 inline-flex min-h-11 items-center gap-2 px-5 text-[13px]" onClick={() => stepIndex + 1 < STEPS.length ? setStepIndex(stepIndex + 1) : tryDemo()}>
+              {stepIndex + 1 < STEPS.length ? tt("Siguiente paso") : tt("Probar la demo")}
+              <ArrowRight size={16} aria-hidden />
+            </button>
+          </div>
+          <div className="journey-art" aria-hidden="true">
+            <div className="journey-halo" />
+            <span className="mark journey-mark" />
+            <Doodle key={step.doodle} name={step.doodle} accent={step.accent} className="journey-mascot journey-enter" />
+          </div>
+        </div>
+      </div>
     </Section>
   );
 }
@@ -522,7 +584,7 @@ function Audiences({ nav }: { nav: Nav }) {
 // ---------------------------------------------------------------- trust
 
 const TRUST: { icon: AppIcon; title: string; body: string; go: string }[] = [
-  { icon: ShieldCheck, title: tt("Reglas en contratos públicos"), body: tt("Cada compra, cuota y retiro lo valida un contrato Aiken en Cardano, probado con 59 tests."), go: "seguridad" },
+  { icon: ShieldCheck, title: tt("Reglas en contratos públicos"), body: tt("Cada compra, cuota y retiro lo valida un contrato Aiken en Cardano, probado con 78 tests."), go: "seguridad" },
   { icon: Lock, title: tt("Tus datos fuera de la cadena"), body: tt("Ningún nombre, documento ni teléfono va a la blockchain. Sin cookies ni rastreadores."), go: "privacidad" },
   { icon: BadgeCheck, title: tt("Verificación por niveles"), body: tt("Más crédito, más controles: correo y teléfono, y luego documento y selfie."), go: "kyc" },
   { icon: FileSignature, title: tt("Términos claros"), body: tt("Sin intereses ni letra pequeña: recargo del 5% solo si pagas tarde."), go: "terminos" },
@@ -592,7 +654,7 @@ function Languages() {
 function FinalCta({ tryDemo, nav }: { tryDemo: () => void; nav: Nav }) {
   return (
     <section className="mx-auto max-w-[1240px] px-5 pb-20 md:px-8 md:pb-28">
-      <div data-reveal className="reveal relative overflow-hidden rounded-[2rem] bg-neon px-7 py-12 md:px-14 md:py-20">
+      <div data-reveal className="reveal relative isolate overflow-hidden rounded-[2rem] bg-[#b8f5ce] px-7 pt-10 md:px-14 md:py-20">
         <div className="relative z-10 max-w-[40rem]">
           <h2 className="text-balance font-display text-[clamp(36px,5.4vw,72px)] font-extrabold leading-[0.98] tracking-[-0.035em]">{tt("Tu próxima compra, en cuotas.")}</h2>
           <p className="mt-4 text-[17px] text-ink/75">{tt("Pruébalo ahora en modo demo, sin wallet y sin registrarte.")}</p>
@@ -606,7 +668,11 @@ function FinalCta({ tryDemo, nav }: { tryDemo: () => void; nav: Nav }) {
             </button>
           </div>
         </div>
-        <Doodle name="dancing" accent="#ffffff" className="float pointer-events-none absolute -bottom-6 right-4 hidden h-56 w-56 opacity-95 md:right-16 md:block md:h-80 md:w-80" />
+        <div className="closing-mascots pointer-events-none" aria-hidden="true">
+          <span className="mark closing-mark" />
+          <Doodle name="dancing" accent="#ffffff" className="closing-dance" />
+          <Doodle name="loving" accent="#f5ccff" className="closing-love" />
+        </div>
       </div>
     </section>
   );

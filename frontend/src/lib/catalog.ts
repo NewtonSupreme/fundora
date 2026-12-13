@@ -85,6 +85,7 @@ export type Product = {
   image: string;
   blurb: string;
   featured?: boolean;
+  storeOrder?: { url: string; expiresAt?: number };
   /** Set for an insurance policy: issued when the purchase goes through. */
   policy?: import("./insurance").PolicyDraft;
 };

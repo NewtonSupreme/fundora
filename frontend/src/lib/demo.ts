@@ -41,7 +41,7 @@ const usdText = (v: bigint) => `$${(Number(v) / 1e6).toFixed(2)}`;
 export const DEMO_CONFIG: FundoraConfig = {
   paused: false,
   admin: "",
-  intervalMs: 14 * DAY,
+  intervalMs: 15 * DAY,
   graceMs: 3 * DAY,
   lateFeeBps: 500,
 } as FundoraConfig;

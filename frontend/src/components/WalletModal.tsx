@@ -1,12 +1,17 @@
-import { ExternalLink, FlaskConical, Loader2 } from "./icons";
+import { useState } from "react";
+import { Copy, ExternalLink, FlaskConical, Loader2, QrCode, RotateCcw } from "./icons";
+import { QrTile } from "./QrTile";
 
 import { NETWORK } from "../lib/chain";
 import { useFundora } from "../lib/store";
 import { Modal } from "./ui";
 import { tt } from "../i18n";
 
-export function WalletModal({ onClose }: { onClose: () => void }) {
-  const { wallets, connect, connecting, wallet, enterDemo, demo } = useFundora();
+export function WalletModal({ onClose, handoff }: { onClose: () => void; handoff?: string }) {
+  const { wallets, refreshWallets, connect, connecting, wallet, enterDemo, exitDemo, demo } = useFundora();
+  const [showHandoff, setShowHandoff] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const url = handoff ?? new URL(window.location.pathname + "#/wallet", window.location.origin).href;
   return (
     <Modal title={tt("Conecta tu wallet")} onClose={onClose}>
       <p className="text-sm text-slate">{tt("Fundora funciona con cualquier wallet Cardano compatible con CIP-30. Configúrala en la red")}{" "}<b>{NETWORK}</b>.
@@ -20,8 +25,10 @@ export function WalletModal({ onClose }: { onClose: () => void }) {
             key={w.key}
             disabled={connecting}
             onClick={async () => {
-              await connect(w.key);
-              onClose();
+              if (await connect(w.key)) {
+                if (demo) exitDemo();
+                onClose();
+              }
             }}
             className="flex items-center gap-3 rounded-xl border border-mist px-4 py-3 text-left font-semibold transition hover:border-ink hover:bg-mint"
           >
@@ -32,6 +39,17 @@ export function WalletModal({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" onClick={refreshWallets} className="btn-ghost inline-flex min-h-10 items-center gap-1.5 px-3 text-xs"><RotateCcw size={14} aria-hidden />{tt("Detectar wallets")}</button>
+        <button type="button" aria-expanded={showHandoff} onClick={() => setShowHandoff(!showHandoff)} className="btn-ghost inline-flex min-h-10 items-center gap-1.5 px-3 text-xs"><QrCode size={15} aria-hidden />{tt("Abrir en otro dispositivo")}</button>
+      </div>
+      {showHandoff && <div className="mt-3 rounded-2xl bg-mint/55 p-4 text-center">
+        <p className="mb-3 text-xs text-ink/75">{tt("Escanea el QR. Luego abre el enlace en el navegador de tu wallet compatible con CIP-30 y elige la red indicada.")}</p>
+        <QrTile value={url} label={tt("QR para abrir FundOra en otro dispositivo")} />
+        <button type="button" className="btn-ink mt-3 inline-flex min-h-10 items-center gap-1.5 px-3 text-xs" onClick={async () => {
+          try { await navigator.clipboard.writeText(url); setCopied(true); } catch { setCopied(false); }
+        }}><Copy size={14} aria-hidden />{copied ? tt("Copiado") : tt("Copiar enlace")}</button>
+      </div>}
       <a
         href="https://docs.cardano.org/cardano-testnets/tools/faucet"
         target="_blank"

@@ -1,10 +1,13 @@
-import { CheckCircle2, IconHandCoins, IconPercent, IconStore } from "../components/icons";
+import { useState } from "react";
+import { CheckCircle2, IconHandCoins, IconPercent, IconStore, QrCode } from "../components/icons";
 
 import type { Nav } from "../App";
 import { MerchantLogo, ProductPhoto } from "../components/Art";
 import { ChargeCard } from "../components/StoreModal";
-import { PageHeader, Panel, SectionTitle, Skeleton } from "../components/ui";
-import { CATEGORIES, MERCHANT_BRAND, MERCHANT_CATEGORY } from "../lib/catalog";
+import { AdaTransfer } from "../components/AdaTransfer";
+import { Modal, PageHeader, Panel, SectionTitle, Skeleton } from "../components/ui";
+import { CATEGORIES, MERCHANT_BRAND, MERCHANT_CATEGORY, MERCHANT_NAMES } from "../lib/catalog";
+import { NETWORK } from "../lib/chain";
 import { shortHash } from "../lib/format";
 import { useFundora } from "../lib/store";
 import { tt } from "../i18n";
@@ -13,6 +16,10 @@ const hexToText = (hex: string) => new TextDecoder().decode(new Uint8Array(hex.m
 
 export function MerchantsPage({ nav }: { nav: Nav }) {
   const { merchants, loading, demo } = useFundora();
+  const [openQR, setOpenQR] = useState<string | null>(null);
+  const [direct, setDirect] = useState(false);
+  const selected = merchants.find(({ merchant }) => merchant.merchantId === openQR)?.merchant;
+  const supportsDirect = !demo && NETWORK === "preprod" && Boolean(selected?.payout.startsWith("addr_test1"));
   return (
     <>
       <PageHeader doodle="groovy" title={tt("Comercios")} subtitle={tt("Comercios aprobados en el registro on-chain de Fundora. Reciben el precio completo al instante, menos su comisión, y Fundora asume el riesgo de cobro.")} />
@@ -23,7 +30,8 @@ export function MerchantsPage({ nav }: { nav: Nav }) {
             const id = hexToText(merchant.merchantId);
             const cat = CATEGORIES.find((c) => c.id === MERCHANT_CATEGORY[id]);
             return (
-              <button key={merchant.merchantId} onClick={() => nav.go("explorar", merchant.name)} className="card card-hover group overflow-hidden text-left">
+              <article key={merchant.merchantId} className="card overflow-hidden text-left">
+                <button type="button" onClick={() => nav.go("explorar", merchant.name)} className="group block w-full text-left">
                 <div className="relative">
                   <div className="h-32 overflow-hidden bg-fog">
                     {MERCHANT_BRAND[id]?.photo && <ProductPhoto image={MERCHANT_BRAND[id].photo} alt="" className="zoom-img h-full w-full object-cover" />}
@@ -41,13 +49,19 @@ export function MerchantsPage({ nav }: { nav: Nav }) {
                   </div>
                   {!demo && <p className="mt-2 font-mono text-[11px] text-slate">{tt("UTxO {0}#{1}", shortHash(utxo.input.txHash), utxo.input.outputIndex)}</p>}
                 </div>
-              </button>
+                </button>
+                {Object.hasOwn(MERCHANT_NAMES, id) && <div className="border-t border-mist px-4 py-3">
+                  <button type="button" onClick={() => { setDirect(false); setOpenQR(merchant.merchantId); }} className="btn-ghost inline-flex min-h-11 w-full items-center justify-center gap-2 px-3 text-sm">
+                    <QrCode size={18} aria-hidden />{tt("Ver QR de tienda")}
+                  </button>
+                </div>}
+              </article>
             );
           })}
         </div>
 
         <div className="mt-8">
-          <ChargeCard nav={nav} />
+          <ChargeCard />
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_1fr]">
@@ -82,6 +96,13 @@ export function MerchantsPage({ nav }: { nav: Nav }) {
           </div>
         </div>
       </Panel>
+      {selected && <Modal title={selected.name} onClose={() => setOpenQR(null)}>
+        {supportsDirect && <div className="mb-4 grid grid-cols-2 gap-2">
+          <button className={`${direct ? "btn-ghost" : "btn-ink"} min-h-11 px-2 text-xs`} aria-pressed={!direct} onClick={() => setDirect(false)}>{tt("Comprar en cuotas")}</button>
+          <button className={`${direct ? "btn-ink" : "btn-ghost"} min-h-11 px-2 text-xs`} aria-pressed={direct} onClick={() => setDirect(true)}>{tt("Transferencia tADA")}</button>
+        </div>}
+        {direct && supportsDirect ? <AdaTransfer key={selected.payout} address={selected.payout} /> : <ChargeCard key={selected.merchantId} compact initialMerchant={hexToText(selected.merchantId)} />}
+      </Modal>}
     </>
   );
 }

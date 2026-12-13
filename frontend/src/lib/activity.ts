@@ -3,6 +3,22 @@
 
 export type ActivityKind = "purchase" | "payment" | "profile" | "deposit" | "withdraw" | "faucet";
 
+export type PlanSnapshot = {
+  planId: string;
+  productId?: string;
+  title: string;
+  merchantId: string;
+  price: string;
+  downPayment: string;
+  principal: string;
+  installment: string;
+  installmentsTotal: number;
+  intervalMs: string;
+  firstDue: number;
+  graceMs: string;
+  lateFeeBps: string;
+};
+
 export type Activity = {
   kind: ActivityKind;
   title: string;
@@ -10,6 +26,12 @@ export type Activity = {
   amount?: string;
   /** How it was paid, e.g. "Pago móvil · Bs 107,554.20". */
   method?: string;
+  planId?: string;
+  installmentNumber?: number;
+  installmentsTotal?: number;
+  lateFee?: string;
+  onTime?: boolean;
+  planSnapshot?: PlanSnapshot;
   txHash: string;
   at: number;
 };

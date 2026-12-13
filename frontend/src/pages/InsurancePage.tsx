@@ -100,7 +100,7 @@ export function InsurancePage({ nav }: { nav: Nav }) {
 
   return (
     <>
-      <PageHeader title={tt("Seguros")} subtitle={tt("Protege tu carro, tu salud y tu hogar, y paga la prima en cuotas sin intereses. La aseguradora cobra completo hoy; tú pagas cada 14 días.")} />
+      <PageHeader title={tt("Seguros")} subtitle={tt("Protege tu carro, tu salud y tu hogar, y paga la prima en cuotas sin intereses. La aseguradora cobra completo hoy; tú pagas cada 15 días.")} />
       <Panel>
         <section className="card-dark on-dark relative overflow-hidden px-5 py-6 md:px-10 md:py-9">
           <div className="relative z-10 max-w-xl">
@@ -402,7 +402,7 @@ function QuoteModal({ kind, level, nav, onClose }: { kind: InsuranceKind; level:
   const count = installments(level);
   const used = profile?.profile.usedMain ?? 0n;
   const available = lineLimit("main", level) > used ? lineLimit("main", level) - used : 0n;
-  const interval = config?.intervalMs ?? 14 * DAY_MS;
+  const interval = config?.intervalMs ?? 15 * DAY_MS;
   const minFrom = open.length ? open.map(fromPremium).reduce((m, p) => (p < m ? p : m)) : null;
 
   const limits = VEHICLE_LIMITS[vType];

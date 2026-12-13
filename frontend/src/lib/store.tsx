@@ -10,7 +10,7 @@ import {
 } from "fundora-off-chain";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-import { type Activity, type ActivityKind, loadActivity, pushActivity } from "./activity";
+import { type Activity, type ActivityKind, type PlanSnapshot, loadActivity, pushActivity } from "./activity";
 import { asset } from "./catalog";
 import { createProvider, DEPLOYMENT, explorerTx, NETWORK } from "./chain";
 import { DEMO_KEY, DEMO_LP, DEMO_STABLE, DemoLedger } from "./demo";
@@ -48,7 +48,34 @@ const EMPTY: Snapshot = {
   keyHash: null,
 };
 
-type RunOptions = { kind: ActivityKind; title: string; detail?: string; amount?: string; method?: string; success: string };
+type RunOptions = {
+  kind: ActivityKind;
+  title: string;
+  detail?: string;
+  amount?: string;
+  method?: string;
+  success: string;
+  planId?: string;
+  installmentNumber?: number;
+  installmentsTotal?: number;
+  lateFee?: string;
+  onTime?: boolean;
+  planSnapshot?: PlanSnapshot;
+};
+
+const activityFields = (opts: RunOptions): Omit<Activity, "txHash" | "at"> => ({
+  kind: opts.kind,
+  title: opts.title,
+  detail: opts.detail,
+  amount: opts.amount,
+  method: opts.method,
+  planId: opts.planId,
+  installmentNumber: opts.installmentNumber,
+  installmentsTotal: opts.installmentsTotal,
+  lateFee: opts.lateFee,
+  onTime: opts.onTime,
+  planSnapshot: opts.planSnapshot,
+});
 
 type Store = Snapshot & {
   deployed: boolean;
@@ -62,7 +89,8 @@ type Store = Snapshot & {
   busy: string | null;
   activity: Activity[];
   toasts: Toast[];
-  connect: (key: string) => Promise<void>;
+  connect: (key: string) => Promise<boolean>;
+  refreshWallets: () => void;
   disconnect: () => void;
   refresh: () => Promise<void>;
   run: (label: string, build: (c: Fundora) => Promise<BuiltTx>, opts: RunOptions) => Promise<string | null>;
@@ -171,18 +199,29 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(t);
   }, [refresh]);
 
-  // Wallet extensions inject themselves after load: look a few times.
-  useEffect(() => {
-    const scan = () => setWallets(installedWallets());
-    scan();
-    const timers = [300, 1000, 2500].map((ms) => setTimeout(scan, ms));
-    return () => timers.forEach(clearTimeout);
+  const refreshWallets = useCallback(() => {
+    const list = installedWallets();
+    setWallets((previous) => previous.length === list.length && previous.every((wallet, index) => wallet.key === list[index]?.key) ? previous : list);
   }, []);
+
+  // Wallet extensions can inject after load or when the user returns to the tab.
+  useEffect(() => {
+    refreshWallets();
+    const timers = [300, 1000, 2500].map((ms) => setTimeout(refreshWallets, ms));
+    window.addEventListener("focus", refreshWallets);
+    return () => {
+      timers.forEach(clearTimeout);
+      window.removeEventListener("focus", refreshWallets);
+    };
+  }, [refreshWallets]);
 
   const connect = useCallback(
     async (key: string) => {
       const entry = window.cardano?.[key];
-      if (!entry) return;
+      if (!entry) {
+        refreshWallets();
+        return false;
+      }
       setConnecting(true);
       try {
         const enabled = (await entry.enable()) as unknown as TxWallet & { getNetworkId: () => Promise<number> };
@@ -194,13 +233,15 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
         setWallet({ key, name: entry.name, icon: entry.icon });
         localStorage.setItem(WALLET_KEY, key);
         notify({ tone: "success", title: tt("{0} conectada", entry.name), body: tt("Red {0}", NETWORK) });
+        return true;
       } catch (e) {
         notify({ tone: "error", title: tt("No se pudo conectar la wallet"), body: errorText(e) });
+        return false;
       } finally {
         setConnecting(false);
       }
     },
-    [notify],
+    [notify, refreshWallets],
   );
 
   // Reconnect silently to the wallet used last time.
@@ -231,7 +272,7 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
           await built.sign();
           await sleep(350);
           await built.submit();
-          pushActivity(DEMO_KEY, { kind: opts.kind, title: opts.title, detail: opts.detail, amount: opts.amount, method: opts.method, txHash: built.txHash, at: Date.now() });
+          pushActivity(DEMO_KEY, { ...activityFields(opts), txHash: built.txHash, at: Date.now() });
           setDemoTick((t) => t + 1);
           notify({ tone: "success", title: opts.success, body: tt("Simulado en modo demo, sin blockchain.") });
           return built.txHash;
@@ -253,7 +294,7 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
         await built.submit();
         const hash = built.txHash;
         if (snap.keyHash) {
-          setActivity(pushActivity(snap.keyHash, { kind: opts.kind, title: opts.title, detail: opts.detail, amount: opts.amount, method: opts.method, txHash: hash, at: Date.now() }));
+          setActivity(pushActivity(snap.keyHash, { ...activityFields(opts), txHash: hash, at: Date.now() }));
         }
         notify({ tone: "success", title: opts.success, body: tt("Confirmando en la blockchain…"), href: explorerTx(hash) });
         // Refresh as soon as the transaction is on chain.
@@ -261,7 +302,11 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
           for (let i = 0; i < 45; i++) {
             await new Promise((r) => setTimeout(r, 4000));
             const seen = await provider.fetchUTxOs(hash).then((u) => u.length > 0, () => false);
-            if (seen) break;
+            if (seen) {
+              await refresh();
+              window.dispatchEvent(new CustomEvent("fundora:payment-confirmed", { detail: { hash } }));
+              return;
+            }
           }
           await refresh();
         })();
@@ -311,6 +356,7 @@ export function FundoraProvider({ children }: { children: ReactNode }) {
     client,
     wallet: demoSnap ? DEMO_WALLET : wallet,
     wallets,
+    refreshWallets,
     connecting,
     busy,
     activity: demo ? demoActivity : activity,

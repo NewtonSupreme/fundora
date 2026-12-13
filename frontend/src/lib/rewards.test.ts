@@ -32,7 +32,7 @@ const plan = (nextDue: number): Plan => ({
   installment: 50_000_000n,
   installmentsTotal: 3,
   installmentsPaid: 0,
-  intervalMs: BigInt(14 * DAY_MS),
+  intervalMs: BigInt(15 * DAY_MS),
   nextDue: BigInt(nextDue),
   graceMs: BigInt(3 * DAY_MS),
   lateFeeBps: 500n,
